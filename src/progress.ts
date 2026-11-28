@@ -531,7 +531,7 @@ export function useShape(id: string) {
 // --- the Codex (see screens/codex.ts) -------------------------------------------------
 
 export const ENTRY_RESET_COST = 25; // to clear one entry
-export const ENTRY_RESET_ALL_COST = 100; // to clear them all, however many there are
+export const ENTRY_RESET_ALL_COST = 100; // to clear them all (or 25 each, when there are fewer than 4)
 
 // How many forces from solved a stage's entry can be, at most: Alpha 1, the last three stages 3,
 // every other stage 2. (An entry made earlier with more stays as it is.)
@@ -594,9 +594,10 @@ export function resetEntry(tier: Tier): boolean {
   return true;
 }
 
-// The price of clearing them all: always 100 (0 = there are none to clear); Alpha's stays
+// The price of clearing them all: 25 for each one that can be cleared (not Alpha's, which stays),
+// at most 100 (0 = there are none to clear)
 export const entryResetAllCost = () =>
-  (discoveredPatterns().some((p) => !isAutoEntry(p.tier)) ? ENTRY_RESET_ALL_COST : 0);
+  Math.min(ENTRY_RESET_ALL_COST, ENTRY_RESET_COST * discoveredPatterns().filter((p) => !isAutoEntry(p.tier)).length);
 
 export function resetAllEntries(): boolean {
   const cost = entryResetAllCost();
