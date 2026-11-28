@@ -1,7 +1,7 @@
 // The online leaderboards' server (netlify/leaderboard.ts), with a Map as its storage: what
 // it accepts, how it ranks, and that a device id never leaks.
 import { beforeEach, describe, expect, it } from "vitest";
-import { PETER_NAME, cleanName, forgetCache, handle, rebuild, type KeyValueStore } from "../netlify/leaderboard";
+import { PETER_NAME, cleanName, forgetCache, handle, pointsAt, rebuild, type KeyValueStore } from "../netlify/leaderboard";
 import { storeName } from "../netlify/blobStore";
 import { solveFlips } from "../src/game/flipTiles";
 import { fewestForcesSolution, makePuzzle, type RankedMode } from "../src/ranked/puzzles";
@@ -109,15 +109,41 @@ describe("the leaderboard server", () => {
     expect((await board(store, "flips-4")).entries[0].value).toBeCloseTo(expected, 6);
   });
 
-  it("overall: more leaderboards first, then the average place, then the average score", async () => {
-    // moves-4: Ann 1st, Bob 2nd, Cy 3rd. flips-5: Ann 1st, Cy 2nd. moves-5: only Cy, 1st.
+  it("points: 1 for the 1st, 0 for the last, smooth in between, the top counting most", () => {
+    expect(pointsAt(1, 1)).toBe(1); // (alone)
+    expect(pointsAt(1, 1000)).toBe(1);
+    expect(pointsAt(1000, 1000)).toBeCloseTo(0);
+    // (at POINTS_CURVE 4: the top 10% 0.66, the top quarter 0.36, the middle 0.12)
+    expect(pointsAt(101, 1001)).toBeCloseTo(0.664, 3);
+    expect(pointsAt(251, 1001)).toBeCloseTo(0.356, 3);
+    expect(pointsAt(501, 1001)).toBeCloseTo(0.119, 3);
+    // (one place more or less changes little: from 49% to 51% of 1,000 players, 0.01)
+    expect(pointsAt(490, 1000) - pointsAt(510, 1000)).toBeLessThan(0.02);
+    // (the top counts most: the first tenth of the places is worth more than the other nine)
+    expect(pointsAt(1, 1001) - pointsAt(101, 1001)).toBeLessThan(pointsAt(101, 1001));
+  });
+
+  it("overall: the average points over the leaderboards, out of 100; medals: the 1st, 2nd and 3rd places, counted", async () => {
+    // moves-4: Ann 1st, Bob 2nd, Cy 3rd (of 3). flips-5: Ann 1st, Cy 2nd (of 2). moves-5: Cy alone.
     await post(store, { deviceId: "device-ann", name: "Ann", games: [...games(MANY, "moves", 4, 20_000), ...games(MANY, "flips", 5, 50_000)] });
     await post(store, { deviceId: "device-bob", name: "Bob", games: games(MANY, "moves", 4, 30_000) });
     await post(store, { deviceId: "device-cy", name: "Cy", games: [...games(MANY, "moves", 4, 40_000), ...games(MANY, "flips", 5, 60_000), ...games(MANY, "moves", 5, 90_000)] });
     const lb = await board(store, "overall", "device-cy");
-    // Cy is on 3 leaderboards (average place 2), Ann on 2 (1), Bob on 1 (2): Cy, Ann, Bob
-    expect(lb.entries.map((e: { name: string; value: number }) => [e.name, e.value])).toEqual([["Cy", 2], ["Ann", 1], ["Bob", 2], [PETER_NAME, 3]]);
-    expect(lb.me).toMatchObject({ rank: 1, name: "Cy" });
+    // Over the three leaderboards (one not played: 0). Ann: 1st, 1st = 2/3; Cy: last, last, 1st
+    // (alone) = 1/3; Bob: the middle of 3 (0.119) = 0.04
+    expect(lb.entries.map((e: { name: string; value: number; medals: number[] }) => [e.name, +e.value.toFixed(1), e.medals])).toEqual([
+      ["Ann", 66.7, [2, 0, 0]], ["Cy", 33.3, [1, 1, 1]], ["Bob", 4.0, [0, 1, 0]], [PETER_NAME, 0, [0, 0, 0]],
+    ]);
+    expect(lb.me).toMatchObject({ rank: 2, name: "Cy" });
+  });
+
+  it("overall: 1st on every leaderboard is 100 points, last everywhere 0", async () => {
+    await post(store, { deviceId: "device-top", name: "Top", games: [...games(MANY, "moves", 4, 10_000), ...games(MANY, "flips", 5, 10_000)] });
+    await post(store, { deviceId: "device-two", name: "Two", games: [...games(MANY, "moves", 4, 20_000), ...games(MANY, "flips", 5, 20_000)] });
+    const lb = await board(store, "overall");
+    expect(lb.entries[0]).toMatchObject({ name: "Top", medals: [2, 0, 0] });
+    expect(lb.entries[0].value).toBeCloseTo(100);
+    expect(lb.entries[1].value).toBeCloseTo(0);
   });
 
   it("overall: the best on one leaderboard ranks below someone who plays many", async () => {
@@ -131,10 +157,10 @@ describe("the leaderboard server", () => {
     expect(lb.entries.map((e: { name: string }) => e.name)).toEqual(["Allround", "Ace", PETER_NAME]);
   });
 
-  it("overall: a tie on average place goes to the lowest average score", async () => {
+  it("overall: equal points go to the lowest average score", async () => {
     await post(store, { deviceId: "device-slow", name: "Slow", games: [...games(MANY, "moves", 4, 20_000), ...games(MANY, "flips", 5, 90_000)] });
     await post(store, { deviceId: "device-quick", name: "Quick", games: [...games(MANY, "moves", 4, 30_000), ...games(MANY, "flips", 5, 50_000)] });
-    // Both 1.5 on average; Quick's average score (games of 30 and 50 s) beats Slow's (20 and 90 s)
+    // Both a 1st and a 2nd of 2 (equal points); Quick's average score (30 and 50 s) beats Slow's (20 and 90 s)
     const lb = await board(store, "overall");
     expect(lb.entries.map((e: { name: string }) => e.name)).toEqual(["Quick", "Slow", PETER_NAME]);
   });
@@ -195,7 +221,8 @@ describe("the leaderboard server", () => {
   it("Peter Pathetic is on every leaderboard, last, with the worst score; below even a player who only lost", async () => {
     for (const id of ["overall", "moves-4", "flips-12"]) {
       const lb = await board(store, id);
-      expect(lb.entries).toEqual([{ rank: 1, id: "0000000000000000", name: PETER_NAME, value: id === "overall" ? 1 : TIME_LIMIT, games: 0, me: false }]);
+      expect(lb.entries).toEqual([{ rank: 1, id: "0000000000000000", name: PETER_NAME, value: id === "overall" ? 0 : TIME_LIMIT, games: 0, me: false,
+        ...(id === "overall" ? { medals: [0, 0, 0] } : {}) }]);
     }
     await post(store, { deviceId: "device-loser", name: "Lou", games: [game("moves", 4, 0, false)] });
     expect((await board(store, "moves-4")).entries.map((e: { name: string }) => e.name)).toEqual(["Lou", PETER_NAME]);

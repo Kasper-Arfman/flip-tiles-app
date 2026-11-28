@@ -279,9 +279,12 @@ test("a leaderboard in pages of 10, your position under it, and Around me", asyn
   await expect(page.locator(".page-next")).toBeDisabled();
   await page.locator(".page-top").click();
   await expect(page.locator(".page-range")).toHaveText("1–10 of 60");
-  // The #1: a crown right before the name, which stays in line with the others
+  // The first three: their medal right before the name (on a leaderboard; the crown is only on
+  // Top Ranked Players), which stays in line with the others
   await expect(rows.first()).toHaveClass(/first/);
-  await expect(rows.first().locator(".first-crown")).toHaveCount(1);
+  await expect(rows.first().locator(".first-crown")).toHaveCount(0);
+  for (const [i, medal] of ["🥇", "🥈", "🥉"].entries()) await expect(rows.nth(i).locator(".place-medal")).toHaveText(medal);
+  await expect(rows.nth(3).locator(".place-medal")).toHaveCount(0);
   const x = async (i: number) => (await rows.nth(i).locator(".name").boundingBox())!.x;
   expect(await x(0)).toBe(await x(1));
 });

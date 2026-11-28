@@ -98,9 +98,10 @@ export interface Entry {
   rank: number;
   id: string; // the player's public id (to report their name with)
   name: string;
-  value: number; // a leaderboard: the score (ms, see statsOf); overall: the average place (1 = first); bonus: the stars
+  value: number; // a leaderboard: the score (ms, see statsOf); overall: the points, 0 to 100 (see pointsAt); bonus: the stars
   games: number; // (bonus: 0)
   me: boolean;
+  medals?: Medals; // overall: the player's golds, silvers and bronzes (1st, 2nd and 3rd places)
 }
 
 const TOP = 100; // entries in a leaderboard
@@ -178,6 +179,25 @@ interface Row {
   name: string;
   value: number; // see Entry
   games: number;
+  medals?: Medals; // overall: see Entry
+}
+
+// The overall ranking: points, 0 to 100, smooth in a player's place. On each leaderboard a player
+// at place r of N real players (Peter doesn't count) earns, with x = (r - 1) / (N - 1) from 0 (1st)
+// to 1 (last):  (e^(-POINTS_CURVE x) - e^(-POINTS_CURVE)) / (1 - e^(-POINTS_CURVE)),  from 1 (1st) to 0
+// (last); alone on a leaderboard: 1. POINTS_CURVE sets the curve: near 0 it is straight (each place
+// the same), larger gives the top places more. At 4: the middle of a leaderboard earns 0.12, the top
+// quarter 0.35, the top 10% 0.66. A place more or less changes little: no jumps. Overall: the average
+// over all leaderboards that have players, one not played counting 0 (so 100: 1st everywhere; 0:
+// last everywhere, or nowhere; playing one more never costs points). Medals are simply the 1st, 2nd
+// and 3rd places of each leaderboard (golds, silvers, bronzes, counted overall: shown, but the
+// points decide the order).
+export type Medals = [number, number, number]; // how many golds, silvers, bronzes
+export const POINTS_CURVE = 4;
+export function pointsAt(place: number, players: number): number {
+  const x = players > 1 ? (place - 1) / (players - 1) : 0;
+  const low = Math.exp(-POINTS_CURVE);
+  return (Math.exp(-POINTS_CURVE * x) - low) / (1 - low);
 }
 interface StoredBoard {
   updated: number; // ms since 1970
@@ -204,35 +224,31 @@ function rank(index: Index, hidden: Map<string, string>): Map<BoardId, Row[]> {
   // A leaderboard: the lowest score first (more games first when equal)
   for (const list of boards.values()) list.sort((a, b) => a.value - b.value || b.games - a.games);
 
-  // Overall: first the number of leaderboards a player is on (more is higher: someone on 6
-  // leaderboards is above anyone on 1), then their average place on them (lower is higher), then
-  // their average score on them (faster is higher). Peter comes last, at his
-  // average place on the leaderboards that have real players (1 when there are none): on a
-  // leaderboard nobody played he is first, which mustn't lift him overall.
-  const players = new Map<string, Row & { score: number; boards: number; places: number[] }>();
-  const peterPlaces: number[] = [];
+  // Overall: by points (see pointsAt), the most first; equal points: the lowest average score.
+  // Medals: the 1st, 2nd and 3rd places. Peter comes last, with no points.
+  const players = new Map<string, Row & { score: number; boards: number; medals: Medals }>();
+  let played = 0; // (the leaderboards with players: the average is over these)
   for (const list of boards.values()) {
+    const real = list.length - 1;
+    if (real > 0) played++;
     list.forEach((row, i) => {
-      if (row.k === PETER.k) {
-        if (list.length > 1) peterPlaces.push(i + 1);
-        return;
-      }
-      const p = players.get(row.k) ?? { ...row, value: 0, games: 0, score: 0, boards: 0, places: [] };
-      p.places.push(i + 1);
+      if (row.k === PETER.k) return;
+      const p = players.get(row.k) ?? { ...row, value: 0, games: 0, score: 0, boards: 0, medals: [0, 0, 0] };
+      p.value += pointsAt(i + 1, real);
+      if (i < 3) p.medals[i]++;
       p.games += row.games;
       p.score += row.score;
       p.boards++;
       players.set(row.k, p);
     });
   }
-  const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 1);
-  const overall = [...players.values()].map((p) => ({ ...p, value: mean(p.places) }));
-  overall.sort((a, b) => b.boards - a.boards || a.value - b.value || a.score / a.boards - b.score / b.boards);
+  const overall = [...players.values()].map((p) => ({ ...p, value: 100 * p.value / played }));
+  overall.sort((a, b) => b.value - a.value || a.score / a.boards - b.score / b.boards);
 
   const result = new Map<BoardId, Row[]>();
   const row = ({ k, id, name, value, games }: Row): Row => ({ k, id, name, value, games });
   for (const [id, list] of boards) result.set(id, list.map(row));
-  result.set("overall", [...overall.map(row), { ...PETER, value: mean(peterPlaces) }]);
+  result.set("overall", [...overall.map((p) => ({ ...row(p), medals: p.medals })), { ...PETER, value: 0, medals: [0, 0, 0] }]);
 
   // Bonus stars: every player with at least one, the most first (equal: by name, then id, so the
   // order stays the same between rebuilds). No Peter: it's no contest of times, and an empty one
@@ -391,7 +407,9 @@ export async function handle(request: Request, store: KeyValueStore, now = Date.
       // A page of it: `offset` entries skipped, at most `limit` (TOP when not asked: older apps)
       const offset = Math.max(0, Math.min(rows.length, Math.floor(Number(params.get("offset")) || 0)));
       const limit = Math.max(1, Math.min(TOP, Math.floor(Number(params.get("limit")) || TOP)));
-      const entry = (r: Row, i: number): Entry => ({ rank: i + 1, id: r.id, name: r.name, value: r.value, games: r.games, me: r.k === myKey });
+      const entry = (r: Row, i: number): Entry => ({
+        rank: i + 1, id: r.id, name: r.name, value: r.value, games: r.games, me: r.k === myKey, ...(r.medals ? { medals: r.medals } : {}),
+      });
       const entries = rows.slice(offset, offset + limit).map((r, i) => entry(r, offset + i));
       const mine = myKey ? rows.findIndex((r) => r.k === myKey) : -1;
       // (updated: when the leaderboards were last worked out, ms since 1970)

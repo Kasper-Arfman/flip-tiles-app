@@ -1,3 +1,4 @@
+import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import "@fontsource/lilita-one/latin-400.css"; // the title's font, inside the app (works offline)
 import "./game/flip-tiles.css";
@@ -95,6 +96,31 @@ app.addEventListener("click", (e) => {
   const up = (e.target as Element).closest<HTMLElement>("[data-up]");
   if (up) goUp(up.dataset.up!);
 });
+
+// Android's back button (in the app). Without this, the app closed whenever the web view had no
+// history to go back to, e.g. on a stage, the shop or the Codex opened after a screen that
+// replaced itself. Now: an open popup closes (as Escape would: one that only its own button may
+// close stays); else the screen's back arrow is used (up: from a level to its stage, from a stage,
+// the shop or the Codex to home); else back in the history; only on the home screen (or with no
+// history at all) does the app close.
+if (Capacitor.isNativePlatform()) {
+  void App.addListener("backButton", ({ canGoBack }) => {
+    const dialogs = [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")];
+    const dialog = dialogs.at(-1);
+    if (dialog) {
+      // (a cancel event, as for Escape: a popup that refuses it stays)
+      if (dialog.dispatchEvent(new Event("cancel", { cancelable: true }))) dialog.close();
+      return;
+    }
+    const up = app.querySelector<HTMLElement>(".topbar [data-up]");
+    if (up) {
+      goUp(up.dataset.up!);
+      return;
+    }
+    if (currentRoute().screen !== "home" && canGoBack) history.back();
+    else void App.exitApp();
+  });
+}
 
 onNavigate(render);
 

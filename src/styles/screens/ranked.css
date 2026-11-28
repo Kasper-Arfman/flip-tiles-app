@@ -275,11 +275,23 @@
   margin-top: 0.5rem;
 }
 
+/* The columns' names above a leaderboard: small, grey, in the rows' own columns */
+.leaderboard-head {
+  display: grid;
+  grid-template-columns: 2.2rem minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  padding: 0 0.9rem 0.3rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .leaderboard-list li {
   display: grid;
-  /* (each row is its own grid: the games column has a fixed width, so the scores line up
-     whatever the number of games) */
-  grid-template-columns: 2.2rem minmax(0, 1fr) auto 4.8rem;
+  /* (the place, the name, and the score on the right; Top Ranked Players: no score) */
+  grid-template-columns: 2.2rem minmax(0, 1fr) auto;
   gap: 0.6rem;
   align-items: baseline;
   padding: 0.55rem 0.9rem;
@@ -353,19 +365,53 @@
   font-weight: 600;
 }
 
-.leaderboard-list .games {
-  grid-column: 4; /* (also on Top Ranked Players, which has no score column) */
-  color: var(--muted);
-  font-size: 0.8rem;
-  text-align: right;
+/* Medals: on a leaderboard, the first three places have theirs at the right end of the place's
+   column, as the crown on Top Ranked Players (the name doesn't move); on Top Ranked Players, the
+   medals held, each kind in a column of its own, and then the points */
+.leaderboard-list .value {
   white-space: nowrap;
 }
 
-/* Bonus stars: in the games' column, the stars instead, blue, a little bolder */
-.leaderboard-list .games.bonus-count {
+.leaderboard-list .rank:has(.place-medal) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  align-self: center;
+}
+
+.leaderboard-list .place-medal {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.leaderboard-list .medals {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 2.3rem) 3.2rem;
+  justify-items: end;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.leaderboard-list .medal-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+.leaderboard-list .medal-count.none {
+  visibility: hidden;
+}
+
+.leaderboard-list .points {
+  color: var(--ink);
+}
+
+/* Bonus stars: in the score's column, the stars, blue */
+.leaderboard-list .value.bonus-count {
   color: var(--ink);
   font-size: 0.9rem;
   font-weight: 700;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 

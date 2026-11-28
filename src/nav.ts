@@ -9,9 +9,9 @@
 //                       stage: 100 + its difficulty, see Tier.id)
 //   #/level/4/7         level 7 of tier 4
 //   #/final             the final puzzle (7x7): its two stars; #/final/moves, #/final/flips a try
-// Going to a screen adds it to the browser's history, so the back button (in the browser, and
-// Android's back button in the app) goes back a screen. On the first screen, Android's back
-// button closes the app.
+// Going to a screen adds it to the browser's history, so the browser's back button goes back a
+// screen. Android's back button in the app is handled in main.ts: it closes a popup, else does
+// what the screen's back arrow does (up), else goes back; on the home screen it closes the app.
 //
 // The back arrow in a screen's top bar goes *up* (from a level to its tier, from a tier to home).
 // When the screen above is the one we came from, that is the same as going back in the history;

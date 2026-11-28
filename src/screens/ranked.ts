@@ -394,6 +394,9 @@ export function rankedPlay(rerender: () => void) {
 
 let shownBoard: BoardId = "overall";
 const PAGE = 10; // entries on a page of a leaderboard
+// The medals: the 1st, 2nd and 3rd places of a leaderboard (counted on Top Ranked Players)
+const MEDALS = ["🥇", "🥈", "🥉"];
+const PETER_ID = "0000000000000000"; // (the made-up player on every leaderboard: netlify/leaderboard.ts)
 const NAME_REFUSED = "That name can't be used on the leaderboards. Please pick another one.";
 
 // A tap on someone's name: report it as offensive? (It is hidden for you at once: see reportName.)
@@ -456,13 +459,23 @@ export function rankedLeaderboard(rerender: () => void) {
     try {
       const data = await fetchLeaderboard(board, { offset: from, limit: PAGE });
       if (shownBoard !== board || offset !== from || !element.isConnected) return;
-      // (Top Ranked Players: the name and games only; a leaderboard also the score; Bonus stars:
-      // the name and the stars, blue, instead of games)
+      // (a clean list of names and scores: no number of games, which players aren't proud of;
+      // that stays on their own record. Top Ranked Players: the names only; Bonus stars: the
+      // stars, blue)
       const bonus = board === "bonus";
-      const value = (v: number) => (board === "overall" || bonus ? "" : `<span class="value">${formatScore(v)}</span>`);
-      const games = (e: Entry) => bonus
-        ? `<span class="games bonus-count blue-stars">${star(true)} ${e.value}</span>`
-        : `<span class="games">${plural(e.games, "game")}</span>`;
+      // (Top Ranked Players: the medals held, golds, silvers, bronzes, each in a column of its own
+      // (none of a kind: an empty space), and the points, rounded; they decide the order)
+      const overall = board === "overall";
+      const medals = (m: Entry["medals"]) => (m ?? [0, 0, 0])
+        .map((n, i) => `<span class="medal-count${n ? "" : " none"}">${MEDALS[i]}${n}</span>`).join("");
+      const value = (e: Entry) => overall
+        ? `<span class="value medals">${medals(e.medals)}<span class="points">${e.value.toFixed(1)}</span></span>`
+        : bonus ? `<span class="value bonus-count blue-stars">${star(true)} ${e.value}</span>`
+          : `<span class="value">${formatScore(e.value)}</span>`;
+      // (the place: on a leaderboard the first three have their medal instead of the crown; Top
+      // Ranked Players keeps the crown. Peter, the made-up player, gets no medal)
+      const place = (e: Entry) => overall ? `${e.rank}${e.rank === 1 ? CROWN : ""}`
+        : `${e.rank}${e.rank <= 3 && e.id !== PETER_ID ? `<span class="place-medal">${MEDALS[e.rank - 1]}</span>` : ""}`;
       // (a name: a button to report it, except your own and Peter's, the made-up player with no
       // games; a name you reported is hidden for you)
       const name = (e: Entry) =>
@@ -471,8 +484,8 @@ export function rankedLeaderboard(rerender: () => void) {
             : e.id && (e.games > 0 || bonus) ? `<button type="button" class="name" data-id="${e.id}" data-name="${escape(e.name)}">${escape(e.name)}</button>`
               : `<span class="name">${escape(e.name)}</span>`;
       const row = (e: Entry) =>
-        `<li class="${[e.me ? "me" : "", e.rank === 1 ? "first" : ""].join(" ").trim()}"><span class="rank">${e.rank}${e.rank === 1 ? CROWN : ""}</span>${name(e)}` +
-        `${value(e.value)}${games(e)}</li>`;
+        `<li class="${[e.me ? "me" : "", e.rank === 1 ? "first" : ""].join(" ").trim()}"><span class="rank">${place(e)}</span>${name(e)}` +
+        `${value(e)}</li>`;
       if (!data.entries.length) {
         list.innerHTML = `<p class="ranked-label">${bonus ? "No one has bonus stars yet." : "No one is ranked here yet."}</p>`;
         return;
@@ -487,7 +500,10 @@ export function rankedLeaderboard(rerender: () => void) {
           : `<ol class="leaderboard-list mine">${row(data.me)}</ol>`
         : hasJoined() ? `<p class="ranked-label my-position">${bonus
           ? "Earn a bonus star to be on this leaderboard." : "You're not on this leaderboard yet."}</p>` : "";
-      list.innerHTML = `<ol class="leaderboard-list">${data.entries.map(row).join("")}</ol>
+      // (the columns' names above the list, in the rows' own columns)
+      const head = `<div class="leaderboard-head" aria-hidden="true"><span>#</span><span>Name</span><span>${
+        overall ? "Points" : bonus ? "Stars" : "Score"}</span></div>`;
+      list.innerHTML = `${head}<ol class="leaderboard-list">${data.entries.map(row).join("")}</ol>
         ${mine}
         <nav class="pager" aria-label="Pages">
           <button type="button" class="page-prev" aria-label="Higher places"${first > 1 ? "" : " disabled"}>‹</button>
