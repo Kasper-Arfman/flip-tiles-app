@@ -1,12 +1,12 @@
 // The final challenge: one 6x6 board, the game's last three stars. Its three goals are three
-// levels: Solve it (within 15 moves, at most 3 forces: a gold star, the stages' 700th), flips only
+// levels: Solve it (within 12 moves, at most 2 forces: a gold star, the stages' 700th), flips only
 // and fewest moves (blue, the bonus stars' 4999th and 5000th). Each try is against a clock
 // counting down from 3:00, like ranked mode.
 //
 // The board and its solutions are in levels/final.json (found by scripts/final-puzzle.mjs):
 // flips only takes 18 flips (half the tiles: the most combinations there are), fewest moves 11
-// (flips and forces), each with only one solution; Solve it has 442 ways within its limits (its
-// hints show one of them, 14 moves).
+// (flips and forces), each with only one solution; so has Solve it within its limits (10 flips + 2
+// forces, a different one).
 //
 // It plays like a level, and looks like one: the same tiles turning over with a ripple, the forces
 // given (as many as the fewest-moves solution uses), the board lighting up when solved, and the
@@ -87,8 +87,8 @@ const scramble = (board: string) => {
 // The final challenge's screen: what it is, and its levels, a square each, with its name and star
 // above it: Solve it, and once every bonus star is earned also flips only and fewest moves (before
 // that they aren't shown). Until its star is earned the square is a question mark (the board is
-// kept a secret); then the square becomes the board as played with every hint shown (a picture:
-// public/final/solution-<goal>.png, a screenshot of the play board with all its hints bought).
+// kept a secret); then the square becomes the board, without its solution (a picture:
+// public/final/board.png, a screenshot of the play board before any move).
 export function finalScreen() {
   const level = (goal: FinalGoal) => {
     if (!isFinalGoalOpen(goal)) return "";
@@ -99,7 +99,7 @@ export function finalScreen() {
       ${name}
       <a class="final-level${won ? " won" : ""}" href="#/final/${goal}"
         aria-label="${GOALS[goal].name}${won ? ", star earned" : ""}"
-        ${won ? `style="background-image: url('final/solution-${goal}.png')"` : ""}>${won ? "" : QUESTION}</a>
+        ${won ? `style="background-image: url('final/board.png')"` : ""}>${won ? "" : QUESTION}</a>
     </li>`;
   };
   // (nothing says how big the board is: that is for the first try to show)

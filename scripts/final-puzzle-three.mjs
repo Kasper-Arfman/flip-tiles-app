@@ -1,13 +1,15 @@
 // A second final-challenge board, for three puzzles in one: a search for a 6x6 board where
 //   flips only:    one solution, 18 flips (half the tiles: the hardest to guess)
 //   fewest moves:  one solution, with at least MIN_FORCES forces
-//   Solve it:      at most F flips and X forces (X below the fewest-moves solution's forces, F below
-//                  18), so neither bonus solution can be played there; between MIN_WAYS and
-//                  MAX_WAYS solutions fit; and no light chase (4 sides x 2 colors x 64 first
-//                  rows) fits, so the standard method doesn't find one.
+//   Solve it:      at most M moves (SOLVE_MOVES, more than fewest moves) and X forces (SOLVE_FORCES,
+//                  fewer than the fewest-moves solution's), so neither bonus solution can be played
+//                  there; every solution within them uses all X forces; between MIN_WAYS and
+//                  MAX_WAYS of them; and no light chase (4 sides x 2 colors x 64 first rows) fits,
+//                  so the standard method doesn't find one.
 // Run: node scripts/final-puzzle-three.mjs [minutes] (default 10). Prints each board found.
 const N = 6, R = 1 << N, FULL = R - 1;
-const MIN_FORCES = 5, MIN_WAYS = 10, MAX_WAYS = 60;
+const MIN_FORCES = 5, MIN_WAYS = 2, MAX_WAYS = 9;
+const SOLVE_FORCES = [2, 3], SOLVE_MOVES = [12, 13, 14, 15];
 const MAXF = 18, MAXX = 9; // (counted up to these flips and forces)
 const minutes = Number(process.argv[2] ?? 10);
 
@@ -113,16 +115,21 @@ while (Date.now() - t0 < minutes * 60_000) {
   }
   if (ways !== 1 || bestForces < MIN_FORCES) continue;
   passed++;
-  // Solve it: limits that leave out both bonus solutions, hold MIN_WAYS..MAX_WAYS ways, no chase
+  // Solve it: limits that leave out both bonus solutions, where every way uses all the forces,
+  // MIN_WAYS..MAX_WAYS ways, no chase
   const cs = chases(rows);
   const boxes = [];
-  for (let X = 1; X < bestForces; X++) {
-    for (let F = 1; F < 18; F++) {
-      let n = 0;
-      for (let fl = 0; fl <= F; fl++) for (let x = 0; x <= X; x++) n += c[fl * (MAXX + 1) + x];
-      if (n < MIN_WAYS || n > MAX_WAYS) continue;
-      if (cs.some(([fl, x]) => fl <= F && x <= X)) continue;
-      boxes.push({ F, X, n });
+  for (const X of SOLVE_FORCES) {
+    if (X >= bestForces) continue;
+    for (const M of SOLVE_MOVES) {
+      if (M <= best || M >= 18) continue;
+      let n = 0, fewer = 0;
+      for (let x = 0; x <= X; x++) for (let fl = 0; fl + x <= M && fl <= MAXF; fl++) {
+        if (x === X) n += c[fl * (MAXX + 1) + x]; else fewer += c[fl * (MAXX + 1) + x];
+      }
+      if (fewer || n < MIN_WAYS || n > MAX_WAYS) continue;
+      if (cs.some(([fl, x]) => fl + x <= M && x <= X)) continue;
+      boxes.push({ F: M - X, X, n });
     }
   }
   if (!boxes.length) continue;
@@ -131,13 +138,13 @@ while (Date.now() - t0 < minutes * 60_000) {
   kept.push({ rows: show(rows), best, bestForces, bits, boxes });
   console.log(`\nFound: ${show(rows)}`);
   console.log(`  flips only: 18 (one way, 33.1 bits); fewest moves: ${best} = ${best - bestForces} flips + ${bestForces} forces (one way, ${bits.toFixed(1)} bits)`);
-  console.log(`  Solve it, limits that work: ${boxes.slice(0, 6).map((b) => `${b.F} flips & ${b.X} forces: ${b.n} ways`).join("; ")}`);
+  console.log(`  Solve it, limits that work: ${boxes.slice(0, 6).map((b) => `${b.F + b.X} moves & ${b.X} forces: ${b.n} ways`).join("; ")}`);
 }
 // The best: the fewest-moves star hardest (most moves), then the most forces in it
 kept.sort((a, b) => b.bits - a.bits || b.bestForces - a.bestForces);
 console.log("\nBest boards:");
 for (const k of kept.slice(0, 5)) {
   console.log(`  ${k.rows}: fewest moves ${k.best} (${k.best - k.bestForces} flips + ${k.bestForces} forces, ${k.bits.toFixed(1)} bits); ` +
-    `Solve it: ${k.boxes.map((b) => `${b.F} flips & ${b.X} forces: ${b.n}`).join("; ")}`);
+    `Solve it: ${k.boxes.map((b) => `${b.F + b.X} moves & ${b.X} forces: ${b.n}`).join("; ")}`);
 }
 console.log(`\n${tried} boards tried, ${passed} with one 18-flip and one ${MIN_FORCES}+ force fewest-moves solution, ${found} with a Solve it, in ${((Date.now() - t0) / 60000).toFixed(1)} min`);
