@@ -13,7 +13,7 @@
 // nothing left in it.
 import { DEV_MODE } from "../dev";
 import {
-  SKIN_COST, UNLOCK_ALL_COST, activeLook, activeShape, activeSkin, buyMysteryShapes,
+  BOX_BUNDLE, SKIN_COST, UNLOCK_ALL_COST, activeLook, activeShape, activeSkin, buyMysteryShapes,
   buyMysterySkins, buyUnlockAll, coins, ownsAll, ownsShape, ownsSkin, shapesLeft, skinsLeft, useShape, useSkin,
 } from "../progress";
 import { SHAPES, SKINS, SKIN_GROUPS, applySkin, findShape, findSkin, skinStyle, type Shape, type Skin } from "../skins";
@@ -119,18 +119,25 @@ export function shopScreen(rerender: () => void) {
     </li>`;
   };
 
-  // A mystery box: none once there is nothing left to find
+  // A mystery box: none once there is nothing left to find. Open one, or several at once: as many
+  // as the coins pay for, up to BOX_BUNDLE (and the number left to find); with coins for fewer
+  // than 2, Open 10, grayed out.
   const box = (kind: Kind) => {
     const k = KINDS[kind];
     const left = k.left();
     if (!left) return "";
+    const most = Math.min(BOX_BUNDLE, left);
+    const several = Math.min(most, Math.floor(coins() / SKIN_COST));
+    const count = several >= 2 ? several : most;
     return `<section class="mystery-card">
-        ${BOX}
+        <div class="mystery-side">${BOX}<p class="mystery-left">${left} left</p></div>
         <div class="mystery-text">
           <h2>${k.title}</h2>
           <div class="box-buttons">
-            <button type="button" class="primary open-box" data-kind="${kind}" data-count="1"
-              ${coins() < SKIN_COST ? "disabled" : ""}>Open · ${coin()} ${SKIN_COST}</button>
+            <button type="button" class="open-box open-one" data-kind="${kind}" data-count="1"
+              ${coins() < SKIN_COST ? "disabled" : ""}><span>Open</span><small>${coin()} ${SKIN_COST}</small></button>
+            ${count >= 2 ? `<button type="button" class="primary open-box" data-kind="${kind}" data-count="${count}"
+              ${several < 2 ? "disabled" : ""}><span>Open ${count}</span><small>${coin()} ${count * SKIN_COST}</small></button>` : ""}
           </div>
         </div>
       </section>`;
@@ -220,7 +227,7 @@ export function shopScreen(rerender: () => void) {
 // The box being opened, in a popup: it shakes, its lid pops off, and what was in it comes out:
 // a skin in the shape in use, a shape in the skin in use. They are already the player's.
 //   - One: its preview board flips in, with its name; Use it puts it on.
-//   - Several (no longer offered: the shop opens one box at a time; kept for if it comes back):
+//   - Several (Open 2 to Open 10): the box opens once, then it goes, and they all come out:
 //     the box goes, and they come out one after the other, in a grid, each with its name;
 //     tapping one picks it, Use it puts the picked one on.
 // Without motion (the player asked for less), they are shown right away.
@@ -262,7 +269,7 @@ function openBox(kind: Kind, found: Found[], rerender: () => void) {
     stage.addEventListener("animationend", reveal, { once: true });
   }
 
-  // (one of the ten picked to put on)
+  // (one of several picked to put on)
   let picked: string | null = many ? null : found[0].id;
   for (const item of dialog.querySelectorAll<HTMLButtonElement>(".haul-item")) {
     item.addEventListener("click", () => {

@@ -162,7 +162,6 @@ function openEditor(tier: Tier, done: () => void) {
     slotRow.setAttribute("aria-label", `${placed.length} of ${plural(forces, "force")} placed`);
     previous.disabled = reset.disabled = placed.length === 0;
     discoverButton.disabled = placed.length !== forces;
-    discoverButton.textContent = `Discover (${forces})`;
   };
 
   tiles.forEach((tile, k) => tile.addEventListener("click", () => {

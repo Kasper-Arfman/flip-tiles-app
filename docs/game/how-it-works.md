@@ -235,8 +235,8 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   popup that points at the Codex button (`claimAutoEntry` in `progress.ts`); it can't be reset. Flips alone solve only one board in four, so tiles that can't
   lead to a solvable pattern are gray, worked out again after every force (`tilesToForce`). The solution is calculated on the phone (`solveFlips` in
   `flipTiles.ts`): the flips of the first row, 32 ways, decide all the others, for both solved
-  colors, and the shortest is kept. (Saved under the key `discoveries-v1`, the feature's old name: renaming a saved key would lose what players made.) One entry can be cleared for 50 coins, all of them for 50
-  each up to 200 in all. Only a completed stage earns a new one.
+  colors, and the shortest is kept. (Saved under the key `discoveries-v1`, the feature's old name: renaming a saved key would lose what players made.) One entry can be cleared for 25 coins, all of them for 100
+  (however many there are; Alpha's stays). Only a completed stage earns a new one.
 
 **Adding a plugin** (as was done for Preferences): `npm install @capacitor/<name>`, then
 `npm run sync` so the native projects get its native half. In the browser, most plugins fall

@@ -53,6 +53,7 @@ export const GRADE_UNLOCK_COST = 50; // to open the next group of levels in a di
 // (what a hint costs, and everything else about money: monetization.ts)
 export { HINT_COST };
 export const SKIN_COST = 25; // a mystery box in the shop: a random new skin, or a new shape
+export const BOX_BUNDLE = 10; // at most this many boxes opened at once (Open 2 to Open 10: as many as the coins pay for)
 // Everything at once, in the shop: every stage, group of levels, skin and shape. Bought one by
 // one that is 11 stages x 100 + 25 skins and 12 shapes x 25 = 2,025 coins, plus the groups of
 // levels (50 each).
@@ -510,8 +511,8 @@ function buyMystery<T extends { id: string }>(left: T[], owned: string[], count:
   return found;
 }
 
-// Open mystery boxes: random skins, or random shapes, the player doesn't have yet (the shop
-// opens one at a time)
+// Open mystery boxes: random skins, or random shapes, the player doesn't have yet (1, or up to
+// BOX_BUNDLE at once, all different)
 export const buyMysterySkins = (count = 1): Skin[] => buyMystery(skinsLeft(), wallet.skins, count);
 export const buyMysteryShapes = (count = 1): Shape[] => buyMystery(shapesLeft(), wallet.shapes, count);
 
@@ -529,8 +530,8 @@ export function useShape(id: string) {
 
 // --- the Codex (see screens/codex.ts) -------------------------------------------------
 
-export const ENTRY_RESET_COST = 50; // to clear one entry
-export const ENTRY_RESET_ALL_COST = 200; // to clear them all (or less, when there are few)
+export const ENTRY_RESET_COST = 25; // to clear one entry
+export const ENTRY_RESET_ALL_COST = 100; // to clear them all, however many there are
 
 // How many forces from solved a stage's entry can be, at most: Alpha 1, the last three stages 3,
 // every other stage 2. (An entry made earlier with more stays as it is.)
@@ -593,9 +594,9 @@ export function resetEntry(tier: Tier): boolean {
   return true;
 }
 
-// The price of clearing them all: 50 each, at most 200 (0 = there are none); Alpha's stays
+// The price of clearing them all: always 100 (0 = there are none to clear); Alpha's stays
 export const entryResetAllCost = () =>
-  Math.min(ENTRY_RESET_ALL_COST, ENTRY_RESET_COST * discoveredPatterns().filter((p) => !isAutoEntry(p.tier)).length);
+  (discoveredPatterns().some((p) => !isAutoEntry(p.tier)) ? ENTRY_RESET_ALL_COST : 0);
 
 export function resetAllEntries(): boolean {
   const cost = entryResetAllCost();
