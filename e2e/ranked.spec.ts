@@ -395,8 +395,8 @@ test("a complete stage's bonus levels are bought on its screen; then they open f
   // (every stage is complete in this test's save, and its rewards paid: coins enough)
   await expect(page.locator('.tier-card[data-tier="5"] .bonus-progress')).toHaveCount(0); // (not bought yet)
   await expect(page.locator(".wealth .bonus-pill")).toHaveCount(0);
-  // Offered on the home screen, under the card, with the price (the strip opens the same offer)
-  await expect(page.locator('.bonus-strip[data-bonus="105"]')).toContainText("Unlock for 200");
+  // Offered on the home screen, under the card, with the price (Epsilon's: 50; the strip opens the same offer)
+  await expect(page.locator('.bonus-strip[data-bonus="105"]')).toContainText("Unlock for 50");
   await page.locator('.bonus-strip[data-bonus="105"]').click();
   await expect(page.locator(".bonus-offer-dialog")).toBeVisible();
   await page.locator(".bonus-offer-dialog .close").click();
