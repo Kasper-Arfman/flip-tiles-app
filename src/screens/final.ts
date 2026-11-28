@@ -16,7 +16,7 @@
 import data from "../levels/final.json";
 import { createFlipTiles } from "../game/createFlipTiles";
 import type { FlipTilesChange } from "../game/FlipTilesElement";
-import { TIERS } from "../levels/levels";
+import warmupData from "../levels/warmups.json";
 import { go } from "../nav";
 import {
   FINAL_HINT_COST, FINAL_RUN_STARS, awardFinalStar, buyFinalHint, coins, finalHintSeed, finalHintsBought, finalSolve,
@@ -64,9 +64,9 @@ const GOALS: Record<FinalGoal, { name: string; target: number; forces: number; b
 
 const QUESTION = `<span class="final-question" aria-hidden="true">?</span>`;
 
-// Solve it's run: first WARMUPS of Gamma's levels (3 flips: quick), then the board
+// Solve it's run: first WARMUPS quick boards (3 flips, as Gamma's, but not levels of the game:
+// warmups.json, made by scripts/curate-levels.mjs), then the board
 const WARMUPS = 10;
-const WARMUP_TIER = TIERS.find((t) => t.difficulty === 3)!;
 // A 5x5 board ("01000 11100 ..."), turned, mirrored and its colors swapped at random: the same
 // puzzle, not to be recognized
 const scramble = (board: string) => {
@@ -256,7 +256,10 @@ export function finalPlay(goal: FinalGoal, rerender: () => void) {
     li.classList.toggle("done", i < warm);
     li.classList.toggle("current", i === warm);
   });
-  const gammas = WARMUP_TIER.levels.slice().sort(() => Math.random() - 0.5).slice(0, WARMUPS);
+  // WARMUPS different boards, at random from the 200 warm-up boards (each also turned, mirrored and
+  // maybe color-swapped, see scramble)
+  const pool = warmupData.boards.slice();
+  const gammas = Array.from({ length: WARMUPS }, () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
   const nextWarmup = () => {
     if (ended) return;
     showLine();
@@ -269,7 +272,7 @@ export function finalPlay(goal: FinalGoal, rerender: () => void) {
       return;
     }
     const widget = createFlipTiles({
-      solver: false, newGame: false, start: scramble(gammas[warm].board), maxMoves: 50, allowForce: true,
+      solver: false, newGame: false, start: scramble(gammas[warm]), maxMoves: 50, allowForce: true,
     });
     // (each in a skin and a tile shape picked at random, on this board only: one more thing that
     // changes, so the warm-ups never settle into a rhythm)

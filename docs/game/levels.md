@@ -25,7 +25,11 @@ The difficulty (the tier, or stage) is minFlips: the flips-only star is the hard
 level whose flips-only solution is longer is harder. Within a stage, levels are graded by
 minMoves (fewer moves first); in the app a line between them says their number of moves. From γ
 Gamma on, every stage has 16 to 32 levels: a stage with 1 grade has 16, with 2 or 3 grades 8 per
-grade, with 4 or more grades 4 per grade (`perGrade` in the script). A grade with fewer boards
+grade, with 4 or more grades 4 per grade (`perGrade` in the script). The exceptions: Gamma and
+Delta are easy, so they have only 8 and 12 (`STAGE_COUNT`), Zeta only 4 of its easiest
+grade, 3 moves, and Kappa none of its 2 moves (left out of its bonus levels too); the 20 levels
+they gave up went to harder grades, 8 instead of 4: Eta's 6 moves, Theta's 7 moves, and Mu's 6, 7
+and 8 moves (`GRADE_COUNT`). A grade with fewer boards
 than its share is left out (it happens twice: one 2-move board at 11 flips, one 4-move board at
 12 flips). The first stage, α Alpha, is a tutorial made by hand (`TUTORIAL`): the
 two puzzles of How to play (a plus in the middle, 1 flip; a single odd tile in the middle, 1
@@ -61,16 +65,16 @@ Result of the current run:
 |---|---|---|---|
 | α Alpha (1) | made by hand | 1 | 3 |
 | β Beta (2) | made by hand | 2 | 4 |
-| γ Gamma (3) | 318 | 3 | 16 |
-| δ Delta (4) | 1,660 | 4 | 16 |
+| γ Gamma (3) | 318 | 3 | 8 |
+| δ Delta (4) | 1,660 | 4 | 12 |
 | ε Epsilon (5) | 87 | 3–4 | 16 (8 + 8) |
-| ζ Zeta (6) | 2,176 | 3–5 | 24 (8 + 8 + 8) |
-| η Eta (7) | 25,454 | 2–6 | 20 |
-| θ Theta (8) | 108,323 | 3–7 | 20 |
+| ζ Zeta (6) | 2,176 | 3–5 | 20 (4 + 8 + 8) |
+| η Eta (7) | 25,454 | 2–6 | 24 (4 + 4 + 4 + 4 + 8) |
+| θ Theta (8) | 108,323 | 3–7 | 24 (4 + 4 + 4 + 4 + 8) |
 | ι Iota (9) | 166,473 | 2–8 | 28 |
-| κ Kappa (10) | 121,222 | 2–9 | 32 |
+| κ Kappa (10) | 121,222 | 3–9 | 28 |
 | λ Lambda (11) | 24,458 | 3–9 | 28 |
-| μ Mu (12) | 1,625 | 5–8 | 16 |
+| μ Mu (12) | 1,625 | 5–8 | 28 (4 + 8 + 8 + 8) |
 
 No board needs more than 9 moves when forces are allowed. The script reads its numbers from the
 solution tables; a sample of the levels was also checked with a separate brute-force solver.
@@ -96,6 +100,11 @@ levels:
 | κ Kappa | 200 | 32 each (3–7), 8: 28, 9: 12 |
 | λ Lambda | 200 | 3: 4, 40 each (4–7), 8: 36 |
 | μ Mu | 200 | 5: 52, 6: 52, 7: 48, 8: 48 |
+
+Gamma gets 200 such boards too, but not as levels: they are the final challenge's **warm-ups**
+(`src/levels/warmups.json`, `WARMUP_COUNT` in the script). Each run of the final challenge draws
+its 10 warm-ups from them at random, each turned, mirrored and maybe color-swapped; they earn
+nothing and nothing is saved about them.
 
 In the game:
 - **They are bought with coins, once their stage is complete** (every star): 150 coins, and

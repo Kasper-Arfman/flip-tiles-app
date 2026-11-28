@@ -88,7 +88,11 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   the app, but not uninstalling it, and every browser and address is a separate player too (the
   dev server, a draft deploy, the website, each phone's app). The old entry stays on the server,
   under the old id. Test deploys (an address with `--`, see `netlify/functions/ranked.mts`) keep
-  their games in a separate store (`ranked-test`), apart from the real leaderboards.
+  their games in a separate store (`ranked-test`), apart from the real leaderboards. Their
+  leaderboards also show the live site's players, read from its store but never written there
+  (`live` in `netlify/functions/ranked.mts`, `LiveView` in `netlify/leaderboard.ts`), ranked by the
+  test deploy's own code: a new version of the ranking can be judged on the real leaderboards
+  before it goes live.
 
 - **Screens.** Each screen has an address after the `#` in the URL: `#/` (home), `#/how-to-play`,
   `#/tier/4`, `#/level/4/7`. When the address changes, `main.ts` builds that screen. Because
@@ -237,6 +241,11 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   `flipTiles.ts`): the flips of the first row, 32 ways, decide all the others, for both solved
   colors, and the shortest is kept. (Saved under the key `discoveries-v1`, the feature's old name: renaming a saved key would lose what players made.) One entry can be cleared for 25 coins, all of them for 100
   (or 25 each when there are fewer than four; Alpha's stays). Only a completed stage earns a new one.
+  **The Codex lesson:** once Beta is complete, its entry must be made before anything else (Alpha's
+  often comes later): every screen leads to the Codex, grayed out around Beta's card with no back
+  arrow, and its editor closes only by Discover, also after the app is closed and opened again
+  (`codexLessonDue` in `progress.ts`, saved as `codex-lesson-v1`; once only, a reset later doesn't
+  bring it back).
 
 **Adding a plugin** (as was done for Preferences): `npm install @capacitor/<name>`, then
 `npm run sync` so the native projects get its native half. In the browser, most plugins fall

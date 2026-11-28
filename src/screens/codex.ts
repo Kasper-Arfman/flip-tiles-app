@@ -9,8 +9,8 @@
 import { solveFlips, tilesToForce } from "../game/flipTiles";
 import { TIERS, type Tier } from "../levels/levels";
 import {
-  ENTRY_RESET_COST, autoEntryLevel, coins, discover, entryForces, entryOf, hasEntrySlot,
-  entryResetAllCost, isAutoEntry, resetAllEntries, resetEntry,
+  ENTRY_RESET_COST, autoEntryLevel, codexLessonDue, coins, discover, entryForces, entryOf, hasEntrySlot,
+  entryResetAllCost, isAutoEntry, isLessonTier, resetAllEntries, resetEntry,
 } from "../progress";
 import { LOCK, coin, plural, screen, stageTitle, topbar } from "./ui";
 
@@ -96,7 +96,7 @@ export function openCodex() {
 
 // Alpha's entry (made by itself: progress.ts, claimAutoEntry): what earns it, and the popup that
 // tells the player it is in the Codex now, with its pattern and the flips-only solution
-const autoEntryLocked = () => `Earn the Only flips star on ${TIERS[0].name} ${autoEntryLevel().number} to add this entry.`;
+const autoEntryLocked = () => `Complete ${TIERS[0].name} ${autoEntryLevel().number} to earn this`;
 export function announceAutoEntry(onClose?: () => void) {
   const tier = TIERS[0];
   const board = entryOf(tier)!;
@@ -128,9 +128,10 @@ export function announceAutoEntry(onClose?: () => void) {
 // number of forces, fixed), filled as they are placed; tap a tile of the solved board to force it
 // (tap it again, or Undo, to take it back; Reset takes them all). Tiles that can't lead to a
 // pattern flips can solve are gray.
-function openEditor(tier: Tier, done: () => void) {
+function openEditor(tier: Tier, done: () => void, lesson = false) {
   const forces = entryForces(tier);
   const dialog = popup("entry-editor", `<div class="force-slots" role="img"></div>`, `
+    ${lesson ? `<p class="lesson-text">Tap ${plural(forces, "tile")} to make a pattern, then press Discover.</p>` : ""}
     <div class="entry-grid">
       ${TILES.map((k) => `<button type="button" class="entry-tile" data-tile="${k}"
         aria-label="Tile ${k + 1}"><i class="force-gem" hidden></i></button>`).join("")}
@@ -183,10 +184,21 @@ function openEditor(tier: Tier, done: () => void) {
     dialog.close();
     done();
   });
+  if (lesson) {
+    // (the lesson: only Discover closes it, no ×, no tap next to it, no Escape or back button)
+    dialog.querySelector<HTMLElement>(".dialog-head .close")!.remove();
+    dialog.addEventListener("click", (e) => {
+      if (e.target === dialog) e.stopImmediatePropagation();
+    }, { capture: true });
+    dialog.addEventListener("cancel", (e) => e.preventDefault());
+  }
   draw();
 }
 
 export function codexScreen(rerender: () => void) {
+  // The Codex lesson (progress.ts, codexLessonDue): the screen grayed out around Beta's card, no
+  // way back, and only its Discover works
+  const lesson = codexLessonDue();
   const row = (tier: Tier) => {
     const board = entryOf(tier);
     const head = `<h2>${stageTitle(tier)}</h2>`;
@@ -203,6 +215,13 @@ export function codexScreen(rerender: () => void) {
       </li>`;
     }
     if (isAutoEntry(tier)) return `<li class="entry-card locked">${EMPTY_BOARD}<div>${head}<p>${LOCK} ${autoEntryLocked()}</p></div></li>`;
+    if (lesson && isLessonTier(tier)) {
+      return `<li class="entry-card ready lesson-card"><div>${head}
+        <p class="lesson-text">Stage complete! You earned a Codex entry: draw a pattern, and its solution
+          stays here for good.</p>
+        <button type="button" class="primary new-entry" data-difficulty="${tier.difficulty}">Discover</button>
+      </div></li>`;
+    }
     if (hasEntrySlot(tier)) {
       return `<li class="entry-card ready"><div>${head}
         <button type="button" class="primary new-entry" data-difficulty="${tier.difficulty}">Discover</button>
@@ -212,8 +231,8 @@ export function codexScreen(rerender: () => void) {
   };
 
   const resetAll = entryResetAllCost();
-  const element = screen("codex-screen", `
-    ${topbar("Codex", "#/", `${coin()} ${coins()}`)}
+  const element = screen(`codex-screen${lesson ? " codex-lesson" : ""}`, `
+    ${topbar("Codex", lesson ? undefined : "#/", `${coin()} ${coins()}`)}
     ${resetAll ? `<button type="button" class="reset-all-entries" ${coins() < resetAll ? "disabled" : ""}>
       Reset all · ${coin()} ${resetAll}</button>` : ""}
     <p class="codex-intro">Draw a pattern to permanently reveal its solution.
@@ -225,9 +244,12 @@ export function codexScreen(rerender: () => void) {
     const target = e.target as Element;
     const create = target.closest<HTMLElement>(".new-entry");
     if (create) {
-      openEditor(tierOf(create), rerender);
+      const tier = tierOf(create);
+      if (lesson && !isLessonTier(tier)) return;
+      openEditor(tier, rerender, lesson);
       return;
     }
+    if (lesson) return; // (the lesson: nothing else)
     const reset = target.closest<HTMLElement>(".reset-entry");
     if (reset) {
       const tier = tierOf(reset);
@@ -240,5 +262,7 @@ export function codexScreen(rerender: () => void) {
         && resetAllEntries()) rerender();
     }
   });
+  // (the lesson's card in view, once the screen is on the page)
+  if (lesson) requestAnimationFrame(() => element.querySelector(".lesson-card")?.scrollIntoView({ block: "center" }));
   return element;
 }

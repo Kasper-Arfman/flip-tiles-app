@@ -6,7 +6,7 @@ import "./styles/index.css"; // (what is where: the top of that file)
 import { findLevel, findTier } from "./levels/levels";
 import { currentRoute, go, goUp, onNavigate } from "./nav";
 import { log, startLog } from "./log";
-import { activeLook, isFinalGoalOpen, isFinalOpen, isLevelOpen, isTierOpen, loadProgress, tutorialStep } from "./progress";
+import { activeLook, codexLessonDue, isFinalGoalOpen, isFinalOpen, isLevelOpen, isTierOpen, loadProgress, tutorialStep } from "./progress";
 import { initPurchases } from "./purchases";
 import { initAds } from "./ads";
 import { loadAdRewards } from "./adRewards";
@@ -46,6 +46,13 @@ function render() {
   const step = tutorialStep();
   if (step && route.screen !== "debug" && !(route.screen === "level" && route.tier === step.tier && route.number === step.number)) {
     go(`#/level/${step.tier}/${step.number}`, true);
+    return;
+  }
+
+  // Beta complete and its Codex entry not made yet: to the Codex, to make it (progress.ts,
+  // codexLessonDue), whatever screen the player goes to, until they do
+  if (codexLessonDue() && route.screen !== "codex" && route.screen !== "debug") {
+    go("#/codex", true);
     return;
   }
 

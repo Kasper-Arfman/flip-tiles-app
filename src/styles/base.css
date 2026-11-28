@@ -12,6 +12,10 @@ html {
   /* No scrollbar for the page: phones show none (it only appears on a computer, where it would
      narrow the screen as it comes and goes); the page still scrolls with the wheel or a drag */
   scrollbar-width: none;
+  /* The text at its own size: a phone's browser mustn't enlarge it (the layout is made for these
+     sizes; the Android app: MainActivity, setTextZoom) */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 html::-webkit-scrollbar {

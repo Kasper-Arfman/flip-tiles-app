@@ -137,6 +137,32 @@ describe("the leaderboard server", () => {
     expect(lb.me).toMatchObject({ rank: 2, name: "Cy" });
   });
 
+  it("a test deploy shows the live site's players too (read only), with its own games", async () => {
+    // The live site: two players. The test deploy (store): one player of its own.
+    const live = memoryStore();
+    await post(live, { deviceId: "device-live1", name: "Liv", games: games(MANY, "moves", 4, 10_000), bonusStars: 30 });
+    await post(live, { deviceId: "device-live2", name: "Lou", games: games(MANY, "flips", 5, 40_000) });
+    await post(store, { deviceId: "device-test", name: "Tester", games: games(MANY, "moves", 4, 20_000) });
+    const liveBefore = new Map(live.data);
+    const read = (id: string, at = Date.now()) =>
+      handle(new Request(`${URL_BASE}/leaderboard?board=${id}&deviceId=device-test`), store, at, { rebuildOnRead: true, live })
+        .then((r) => r.json());
+    const names = (lb: { entries: { name: string }[] }) => lb.entries.map((e) => e.name);
+    expect(names(await read("overall"))).toEqual(expect.arrayContaining(["Liv", "Lou", "Tester", PETER_NAME]));
+    expect(names(await read("moves-4"))).toEqual(["Liv", "Tester", PETER_NAME]);
+    expect(names(await read("bonus"))).toEqual(["Liv"]);
+    expect((await read("moves-4")).me).toMatchObject({ name: "Tester", rank: 2 });
+    // (nothing written on the live site; no live player copied as a player of the test deploy)
+    expect(live.data).toEqual(liveBefore);
+    expect([...store.data.keys()].filter((k) => k.startsWith("players/"))).toHaveLength(1);
+    // A new live player shows once the live players are read again (at most once a minute)
+    await post(live, { deviceId: "device-live3", name: "Lea", games: games(MANY, "moves", 4, 5_000) });
+    forgetCache();
+    expect(names(await read("moves-4"))).not.toContain("Lea");
+    forgetCache();
+    expect(names(await read("moves-4", Date.now() + 61_000))[0]).toBe("Lea");
+  });
+
   it("overall: 1st on every leaderboard is 100 points, last everywhere 0", async () => {
     await post(store, { deviceId: "device-top", name: "Top", games: [...games(MANY, "moves", 4, 10_000), ...games(MANY, "flips", 5, 10_000)] });
     await post(store, { deviceId: "device-two", name: "Two", games: [...games(MANY, "moves", 4, 20_000), ...games(MANY, "flips", 5, 20_000)] });

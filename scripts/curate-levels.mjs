@@ -8,7 +8,9 @@
 //
 // How many levels per grade (the levels between two divider lines in the app), from Gamma on:
 //   1 grade: 16;  2 grades: 8 + 8;  3 grades: 8 + 8 + 8;  4 or more: 4 per grade
-// so a stage has 16 to 32 levels. A grade with fewer boards than its share is left out (it would
+// so a stage has 16 to 32 levels (except: Gamma has 8, Delta 12, Zeta 4 fewer of 3 moves and
+// Kappa none of 2 moves;
+// Eta, Theta and Mu have more in their hardest grades: see STAGE_COUNT and GRADE_COUNT). A grade with fewer boards than its share is left out (it would
 // be a short row on its own), and the shares are worked out again for the grades left.
 //
 // A tier is the length of the flips-only solution (minFlips: the second star, the hardest one),
@@ -323,11 +325,16 @@ tiers.set(BETA, beta.map((s) => {
 // grade still has room for them; new boards fill up what is left.
 // Each tier has its own random generator (seeded with SEED and its difficulty), so adding or
 // removing a tier doesn't change the levels picked for the others.
-const MIN_PER_TIER = 16;
+const MIN_PER_TIER = 8;
 const MAX_PER_TIER = 32;
 const perGrade = (grades) => (grades === 1 ? 16 : grades <= 3 ? 8 : 4);
-// A stage with more levels than its share (none now; e.g. { 3: 26 } gives Gamma 26)
-const STAGE_COUNT = {};
+// A one-grade stage with another number of levels than its share: Gamma (3 flips) and Delta
+// (4 flips) are easy, so they have fewer
+const STAGE_COUNT = { 3: 8, 4: 12 };
+// A grade with another number of levels than its share (0: left out): the levels Gamma, Delta,
+// Zeta's easiest grade (3 moves) and Kappa's (2 moves) gave up go to harder grades, 4 each: Eta's
+// 6 moves, Theta's 7 moves and Mu's 6, 7 and 8 moves
+const GRADE_COUNT = { 6: { 3: 4 }, 7: { 6: 8 }, 8: { 7: 8 }, 10: { 2: 0 }, 12: { 6: 8, 7: 8, 8: 8 } };
 
 function pickGraded(all, rand, difficulty) {
   const groups = new Map(); // minMoves -> boards
@@ -341,8 +348,10 @@ function pickGraded(all, rand, difficulty) {
     grades = left;
   }
   const share = grades.length === 1 && STAGE_COUNT[difficulty] ? STAGE_COUNT[difficulty] : perGrade(grades.length);
-  if (grades.length * share < MIN_PER_TIER || grades.length * share > MAX_PER_TIER) {
-    throw new Error(`Difficulty ${difficulty} would get ${grades.length * share} levels, not ${MIN_PER_TIER} to ${MAX_PER_TIER}`);
+  const shareOf = (grade) => Math.min(GRADE_COUNT[difficulty]?.[grade] ?? share, groups.get(grade).length);
+  const total = grades.reduce((n, grade) => n + shareOf(grade), 0);
+  if (total < MIN_PER_TIER || total > MAX_PER_TIER) {
+    throw new Error(`Difficulty ${difficulty} would get ${total} levels, not ${MIN_PER_TIER} to ${MAX_PER_TIER}`);
   }
   return grades.flatMap((grade) => {
     const group = groups.get(grade);
@@ -352,7 +361,7 @@ function pickGraded(all, rand, difficulty) {
     }
     const released = group.filter((b) => RELEASED.has(b.state));
     const fresh = group.filter((b) => !RELEASED.has(b.state));
-    return [...released, ...fresh].slice(0, share).sort((x, y) => x.state - y.state);
+    return [...released, ...fresh].slice(0, shareOf(grade)).sort((x, y) => x.state - y.state);
   });
 }
 
@@ -526,7 +535,8 @@ if (!FRESH) {
 }
 
 output.bonus = [...tiers.keys()].filter((d) => d >= BONUS_FROM).sort((x, y) => x - y).map((difficulty) => {
-  const all = tiers.get(difficulty);
+  // (not a grade left out of the stage, GRADE_COUNT 0: it isn't wanted in the bonus levels either)
+  const all = tiers.get(difficulty).filter((b) => GRADE_COUNT[difficulty]?.[b.minMoves] !== 0);
   const picked = pickBonus(all, random(SEED * 1000 + 500 + difficulty), RELEASED_BONUS, BONUS_COUNT[difficulty] ?? BONUS_PER_STAGE);
   for (const board of picked) inGame.add(board.state);
   return writeTier(difficulty, all, picked, { released: RELEASED_BONUS, prefix: "b", seed: SEED * 7919 + 500 + difficulty });
@@ -534,6 +544,22 @@ output.bonus = [...tiers.keys()].filter((d) => d >= BONUS_FROM).sort((x, y) => x
 
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, JSON.stringify(output, null, 2) + "\n");
+
+// --- the final challenge's warm-ups -----------------------------------------------------------
+// The final challenge's run starts with quick boards: WARMUP_COUNT Gamma boards (3 flips) that are
+// not in the game (not levels, so they earn nothing), picked like bonus levels; final.ts draws its
+// warm-ups from them at random. Their own file (warmups.json), read only by the final challenge.
+// Picked anew on every run: nothing is saved about them.
+const WARMUP_DIFFICULTY = 3;
+const WARMUP_COUNT = 200;
+const WARMUPS_OUT = join(ROOT, "src", "levels", "warmups.json");
+const warmups = pickBonus(tiers.get(WARMUP_DIFFICULTY), random(SEED * 1000 + 900), new Map(), WARMUP_COUNT);
+writeFileSync(WARMUPS_OUT, JSON.stringify({
+  _comment: "Made by scripts/curate-levels.mjs (npm run curate): the final challenge's warm-up boards. Don't edit by hand.",
+  difficulty: WARMUP_DIFFICULTY,
+  boards: warmups.map((b) => toBoardString(b.state)),
+}, null, 2) + "\n");
+console.log(`\nWrote ${warmups.length} warm-up boards (${WARMUP_DIFFICULTY} flips, not in the game) to ${WARMUPS_OUT}`);
 
 const fmt = (n) => n.toLocaleString("en-US").padStart(12);
 console.log(`

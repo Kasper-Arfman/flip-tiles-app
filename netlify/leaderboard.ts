@@ -155,6 +155,38 @@ interface Summary {
 interface Index {
   fullAt: number; // when the index was last made from all players
   players: Record<string, Summary>; // by key
+  ranking?: number; // the RANKING the stored leaderboards were worked out with
+}
+
+// The way the leaderboards are worked out (rank): one more whenever it changes, so the first
+// rebuild after such an update works them all out again at once (else the stored ones, made the
+// old way, would stay until someone plays or the daily rebuild). 2: points and medals.
+const RANKING = 2;
+
+// A test deploy shows the live site's players too (functions/ranked.mts: live), so a new version
+// of the ranking can be judged on the real leaderboards before it goes live. Their summaries are
+// read from the live store, never written there: kept in the test store (LIVE), read again at most
+// once every LIVE_MS. A player who also played on the test deploy shows with their test games.
+interface LiveView {
+  at: number; // when the live players were last read
+  players: Record<string, Summary>; // by key
+  hidden: [string, string][]; // the live site's hidden names: [public id, name]
+}
+const LIVE = "live-view";
+const LIVE_MS = 60_000;
+
+async function readLive(live: KeyValueStore, now: number): Promise<LiveView> {
+  const players: Record<string, Summary> = {};
+  await each((await live.list("players/")).filter((k) => PLAYER_KEY.test(k)), async (key) => {
+    const player = await live.get(key);
+    if (player) players[key] = await summarize(key, JSON.parse(player));
+  });
+  const hidden: [string, string][] = [];
+  await each(await live.list("hidden/"), async (key) => {
+    const h = await live.get(key);
+    if (h) hidden.push([key.slice("hidden/".length), JSON.parse(h).name]);
+  });
+  return { at: now, players, hidden };
 }
 
 async function summarize(key: string, player: Player): Promise<Summary> {
@@ -266,12 +298,25 @@ function rank(index: Index, hidden: Map<string, string>): Map<BoardId, Row[]> {
 // Bring the leaderboards up to date: the players changed since the last time (or all of them:
 // the first time, once a day, or with full), then every leaderboard worked out and stored.
 // Nothing is done when nothing changed. Run every minute (functions/ranked-rebuild.mts).
-export async function rebuild(store: KeyValueStore, now = Date.now(), { full = false } = {}) {
+export async function rebuild(store: KeyValueStore, now = Date.now(), { full = false, live }: { full?: boolean; live?: KeyValueStore } = {}) {
   const text = await store.get(INDEX);
   let index: Index | null = text ? JSON.parse(text) : null;
   const marks = await store.list(MARK);
-  const fully = full || !index || now - index.fullAt > FULL_REBUILD_MS;
-  if (!fully && !marks.length) return { players: Object.keys(index!.players).length, changed: 0, full: false };
+  // (also when the way of ranking changed: see RANKING)
+  const fully = full || !index || now - index.fullAt > FULL_REBUILD_MS || index.ranking !== RANKING;
+  // A test deploy: the live site's players, read again when it's time (see LiveView)
+  let view: LiveView | null = null;
+  let viewChanged = false;
+  if (live) {
+    const saved = await store.get(LIVE);
+    view = saved ? JSON.parse(saved) : null;
+    if (!view || fully || now - view.at > LIVE_MS) {
+      view = await readLive(live, now);
+      await store.set(LIVE, JSON.stringify(view));
+      viewChanged = true;
+    }
+  }
+  if (!fully && !marks.length && !viewChanged) return { players: Object.keys(index!.players).length, changed: 0, full: false };
   // The marks go first: a player changing after this is marked again, for the next rebuild
   await each(marks, (m) => store.delete(m));
   let keys: string[];
@@ -280,7 +325,7 @@ export async function rebuild(store: KeyValueStore, now = Date.now(), { full = f
     // serve`) on Windows leaves half-written copies under other names, which would show the same
     // player twice
     keys = (await store.list("players/")).filter((k) => PLAYER_KEY.test(k));
-    index = { fullAt: now, players: {} };
+    index = { fullAt: now, players: {}, ranking: RANKING };
   } else {
     keys = marks.filter((m) => PLAYER_MARK.test(m)).map((m) => `players/${m.slice(MARK.length)}`);
   }
@@ -295,7 +340,9 @@ export async function rebuild(store: KeyValueStore, now = Date.now(), { full = f
     const h = await store.get(key);
     if (h) hidden.set(key.slice("hidden/".length), JSON.parse(h).name);
   });
-  const boards = rank(index!, hidden);
+  // (a test deploy: the live site's players too, see LiveView)
+  for (const [id, name] of view?.hidden ?? []) if (!hidden.has(id)) hidden.set(id, name);
+  const boards = rank(view ? { ...index!, players: { ...view.players, ...index!.players } } : index!, hidden);
   await each([...boards], ([id, rows]) => store.set(boardKey(id), JSON.stringify({ updated: now, rows } satisfies StoredBoard)));
   await store.set(INDEX, JSON.stringify(index));
   forgetCache();
@@ -340,6 +387,8 @@ export interface Options {
   // The token for /admin/... (the Netlify environment variable RANKED_ADMIN_TOKEN): without one
   // there is no admin
   adminToken?: string;
+  // A test deploy: the live site's store, to show its players too (read only: see LiveView)
+  live?: KeyValueStore;
 }
 
 export async function handle(request: Request, store: KeyValueStore, now = Date.now(), options: Options = {}): Promise<Response> {
@@ -400,7 +449,7 @@ export async function handle(request: Request, store: KeyValueStore, now = Date.
       const params = new URL(request.url).searchParams;
       const board = params.get("board") as BoardId;
       if (board !== "overall" && board !== "bonus" && !ALL_BOARDS.includes(board)) return json({ error: "no such leaderboard" }, 404);
-      if (options.rebuildOnRead) await rebuild(store, now);
+      if (options.rebuildOnRead) await rebuild(store, now, { live: options.live });
       const deviceId = params.get("deviceId");
       const myKey = validId(deviceId) ? await playerKey(deviceId) : null;
       const { updated, rows } = await readBoard(store, board, now);

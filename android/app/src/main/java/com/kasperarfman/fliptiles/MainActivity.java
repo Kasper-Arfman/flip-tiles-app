@@ -22,6 +22,12 @@ public class MainActivity extends BridgeActivity {
         Configuration config = getResources().getConfiguration();
         float shortSide = Math.min(config.screenWidthDp, config.screenHeightDp);
         float longSide = Math.max(config.screenWidthDp, config.screenHeightDp);
+        // The text at its own size, whatever the phone's font size (Settings, Display, Font size):
+        // the web view would scale all text by it, and the game is laid out for its sizes (the
+        // board, screens that don't scroll), so larger text pushed things off the screen
+        if (bridge != null && bridge.getWebView() != null) {
+            bridge.getWebView().getSettings().setTextZoom(100);
+        }
         float zoom = Math.min(shortSide / MIN_WIDTH, longSide / MIN_HEIGHT);
         if (zoom > 1.01f && bridge != null && bridge.getWebView() != null) {
             // setInitialScale counts in screen pixels per CSS pixel (in percent), not in dp

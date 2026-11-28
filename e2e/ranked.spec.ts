@@ -237,7 +237,7 @@ test("the leaderboards: join, and see yourself", async ({ page }) => {
   await page.locator(".join-form input").fill("Kasper");
   await page.locator(".join-form button").click();
   // (joining sends the games, then fetches the leaderboard: slower when all tests run at once)
-  await expect(page.locator(".leaderboard-list li.me")).toContainText("Kasper (you)", { timeout: 10_000 });
+  await expect(page.locator(".leaderboard-list li.me")).toContainText("Kasper", { timeout: 10_000 });
   expect(sent).toHaveLength(1);
   expect(sent[0]).toMatchObject({ name: "Kasper", games: [{ won: false }], scores: { "moves-4": 300_000 } });
 });
@@ -264,7 +264,7 @@ test("a leaderboard in pages of 10, your position under it, and Around me", asyn
   await expect(rows).toHaveCount(10);
   await expect(page.locator(".page-range")).toHaveText("1–10 of 60");
   await expect(page.locator(".page-prev")).toBeDisabled();
-  await expect(page.locator(".leaderboard-list.mine li")).toContainText("Kasper (you)");
+  await expect(page.locator(".leaderboard-list.mine li")).toContainText("Kasper");
   await expect(page.locator(".leaderboard-list.mine .rank")).toHaveText("40");
   await page.locator(".page-next").click();
   await expect(page.locator(".page-range")).toHaveText("11–20 of 60");
@@ -279,10 +279,10 @@ test("a leaderboard in pages of 10, your position under it, and Around me", asyn
   await expect(page.locator(".page-next")).toBeDisabled();
   await page.locator(".page-top").click();
   await expect(page.locator(".page-range")).toHaveText("1–10 of 60");
-  // The first three: their medal right before the name (on a leaderboard; the crown is only on
-  // Top Ranked Players), which stays in line with the others
+  // The #1: a crown right before the name, which stays in line with the others; the first three:
+  // their medal right after the name
   await expect(rows.first()).toHaveClass(/first/);
-  await expect(rows.first().locator(".first-crown")).toHaveCount(0);
+  await expect(rows.first().locator(".first-crown")).toHaveCount(1);
   for (const [i, medal] of ["🥇", "🥈", "🥉"].entries()) await expect(rows.nth(i).locator(".place-medal")).toHaveText(medal);
   await expect(rows.nth(3).locator(".place-medal")).toHaveCount(0);
   const x = async (i: number) => (await rows.nth(i).locator(".name").boundingBox())!.x;

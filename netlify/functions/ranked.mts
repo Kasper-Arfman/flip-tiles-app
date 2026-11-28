@@ -15,6 +15,10 @@ export default async (request: Request) => {
     // leaderboards are worked out on each request
     rebuildOnRead: name === "ranked-test" || process.env.NETLIFY_DEV === "true",
     adminToken: process.env.RANKED_ADMIN_TOKEN || undefined,
+    // A test deploy's leaderboards show the live site's players too, ranked by this version's
+    // code (read from the live store, never written there), with the games played on the test
+    // deploy itself
+    live: name === "ranked-test" ? blobStore("ranked") : undefined,
   });
 };
 

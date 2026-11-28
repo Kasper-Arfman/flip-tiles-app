@@ -307,3 +307,45 @@
     box-shadow: 0 0 0 100vmax rgba(20, 24, 40, 0.75), 0 0 0 4px rgba(255, 194, 50, 0.9);
   }
 }
+
+/* The Codex lesson (codex.ts, codexScreen: Beta's first entry, which must be made): the screen
+   grayed out by Beta's card's own shadow (big enough for the whole page, the top bar too), its
+   Discover pulsing; the rest takes no taps (codexScreen) */
+.codex-lesson .lesson-card {
+  position: relative;
+  z-index: 2; /* (over the top bar) */
+  box-shadow: 0 0 0 300vh rgba(20, 24, 40, 0.75);
+}
+
+/* (stacked: the name, the text, Discover) */
+.entry-card.ready.lesson-card > div {
+  flex-direction: column;
+  text-align: center;
+}
+
+.lesson-card .lesson-text {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.lesson-card .new-entry {
+  animation: lesson-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes lesson-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 194, 50, 0.9); transform: scale(1); }
+  50% { box-shadow: 0 0 0 6px rgba(255, 194, 50, 0.9); transform: scale(1.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-card .new-entry {
+    animation: none;
+    box-shadow: 0 0 0 4px rgba(255, 194, 50, 0.9);
+  }
+}
+
+.entry-editor .lesson-text {
+  margin: 0 0 0.6rem;
+  text-align: center;
+  font-size: 0.9rem;
+}
