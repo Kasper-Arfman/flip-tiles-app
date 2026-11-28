@@ -77,7 +77,7 @@ an HTML element. Capacitor wraps the built web app (`dist/`) in the Android and 
 | `ranked/puzzles.ts` | makes random puzzles of an exact difficulty |
 | `ranked/rules.ts` | the rules, shared by the app and the server: time limit, scores, checking a game |
 | `ranked/ranked.ts` | the player's ranked games on the device |
-| `ranked/unlock.ts` | which difficulties are open (by stars earned) |
+| `ranked/unlock.ts` | which difficulties are open (each with a stage) |
 | `ranked/online.ts` | sending games to the server and fetching the leaderboards |
 | `netlify/leaderboard.ts` | the server's logic: storing games, working out the leaderboards |
 | `netlify/functions/ranked.mts`, `netlify.toml` | the Netlify Function that serves it at `/api/ranked/*` |

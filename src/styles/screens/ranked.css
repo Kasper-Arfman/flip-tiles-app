@@ -557,82 +557,94 @@
   stroke-linejoin: round;
 }
 
-/* A difficulty whose stage isn't complete yet: a lock */
+/* A difficulty whose stage isn't open yet: a gray disc sunk into the card (a shadow inside it,
+   lighter at the bottom), with the letter of that stage pressed into it like a stamp in wax: white,
+   a little too big, cut off by the circle. A small slate lock as a badge on its bottom right, which
+   shakes when tapped. */
 .difficulty-picker button.locked {
+  position: relative;
   display: grid;
   place-items: center;
-  opacity: 0.45;
+  border: none;
+  background: linear-gradient(180deg, #dfe2e8, #eceef2);
+  box-shadow: inset 0 2px 4px rgba(20, 24, 40, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.8);
+  cursor: pointer;
 }
 
-.difficulty-picker button.locked svg {
+.difficulty-picker .locked-symbol {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.92);
+  font-family: "Times New Roman", serif;
+  font-size: 2.7rem;
+  font-style: italic;
+  line-height: 1;
+  /* (pressed in: a dark edge above each stroke, a light one below) */
+  text-shadow: 0 -1px 0 rgba(20, 24, 40, 0.12), 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.difficulty-picker .locked-symbol span {
+  transform: translateY(-0.5rem); /* (the letters sit low on their line: up to the middle) */
+}
+
+.difficulty-picker .locked-badge {
+  position: absolute;
+  right: -0.2rem;
+  bottom: -0.15rem;
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: linear-gradient(180deg, #8f97a5, #6f7786);
+  box-shadow: 0 1px 2px rgba(20, 24, 40, 0.25);
+  color: var(--white);
+}
+
+.difficulty-picker .locked-badge svg {
+  width: 0.58rem;
+  height: 0.58rem;
+}
+
+/* (tapped: the lock rattles, as a locked door does) */
+.difficulty-picker button.locked:active .locked-badge {
+  animation: lock-rattle 0.3s ease-in-out;
+}
+
+@keyframes lock-rattle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-14deg); }
+  50% { transform: rotate(12deg); }
+  75% { transform: rotate(-8deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .difficulty-picker button.locked:active .locked-badge {
+    animation: none;
+  }
+}
+
+/* A locked difficulty's popup: its stage, and how many stars it still needs */
+.unlock-dialog .unlock-stage .lock {
   width: 0.9rem;
   height: 0.9rem;
+  vertical-align: -0.1rem;
 }
 
-/* A locked difficulty's popup: the groups of levels to complete, each a link to it */
-.unlock-list {
-  display: grid;
-  gap: 0.4rem;
-  max-height: 60dvh;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-}
-
-.unlock-list .unlock-row {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.6rem 0.9rem;
-  border: 2px solid var(--line);
-  border-radius: 12px;
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.unlock-list .unlock-name {
-  flex: 1;
-}
-
-.unlock-list .stage-locked .unlock-row {
-  border-style: dashed;
+.unlock-dialog .unlock-left {
+  margin-top: 0.4rem;
   color: var(--muted);
 }
 
-.unlock-list .lock {
-  width: 0.9rem;
-  height: 0.9rem;
-  margin-right: -0.4rem;
-}
-
-.unlock-list .unlock-count {
-  margin-left: auto;
-  color: inherit; /* (the same as the group's name: grey on a locked stage) */
-  font-variant-numeric: tabular-nums;
-}
-
-/* A group not complete yet: a blue progress bar, filled as far as its levels have the star
-   (--done, set on the row) */
-.unlock-list li:not(.complete) .unlock-row {
-  background: linear-gradient(to right, rgba(59, 130, 246, 0.32) var(--done, 0%), transparent var(--done, 0%));
-}
-
-/* ... with a dark blue outline when its stage is open (a locked stage keeps the grey one) */
-.unlock-list li:not(.complete):not(.stage-locked) .unlock-row {
-  border-color: #1e4fa3;
-}
-
-/* A group already complete: filled green, white text */
-.unlock-list .complete .unlock-row {
-  border-color: var(--green);
-  background: var(--green);
-  color: var(--white);
-}
-
-.unlock-list .complete .unlock-count {
-  color: var(--white);
-  font-weight: 700;
+.unlock-dialog .unlock-left .star {
+  width: 1rem;
+  height: 1rem;
+  vertical-align: -0.15rem;
 }
 
 /* A ranked game: no "Click to flip..." line under the board, and the line over it only when it

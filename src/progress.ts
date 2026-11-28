@@ -104,11 +104,13 @@ let replays: Record<string, Recorded> = {};
 let tutorialDone = false;
 // The player made their first Codex entry, Beta's, guided (see codexLessonDue)
 let codexLessonDone = false;
+// The popup that ranked is open was shown (see rankedNewsDue)
+let rankedAnnounced = false;
 
 const KEYS = {
   stars: "progress-v1", wallet: "wallet-v1", hints: "hints-v1", replays: "replays-v1", tutorial: "tutorial-done-v1",
   starTimes: "star-times-v1", entries: "discoveries-v1" /* (the Codex; the old name stays, so saved entries are kept) */,
-  codexLesson: "codex-lesson-v1",
+  codexLesson: "codex-lesson-v1", rankedAnnounced: "ranked-announced-v1",
 };
 
 async function read<T>(key: string, fallback: T): Promise<T> {
@@ -124,7 +126,7 @@ const write = (key: string, value: unknown) => void Preferences.set({ key, value
 
 export async function loadProgress() {
   let saved: Partial<ReturnType<typeof NEW_WALLET>>;
-  [stars, saved, hints, replays, tutorialDone, starTimes, entries, codexLessonDone] = await Promise.all([
+  [stars, saved, hints, replays, tutorialDone, starTimes, entries, codexLessonDone, rankedAnnounced] = await Promise.all([
     read(KEYS.stars, {}),
     read(KEYS.wallet, {}),
     read(KEYS.hints, {}),
@@ -133,6 +135,7 @@ export async function loadProgress() {
     read(KEYS.starTimes, {}),
     read(KEYS.entries, {}),
     read(KEYS.codexLesson, false),
+    read(KEYS.rankedAnnounced, false),
   ]);
   // (a player who made Beta's entry before the lesson existed has had it)
   if (entryOf(TIERS[1]) !== undefined) codexLessonDone = true;
@@ -220,6 +223,7 @@ export async function resetProgress() {
   entries = {};
   tutorialDone = false;
   codexLessonDone = false;
+  rankedAnnounced = false;
   await Promise.all(Object.values(KEYS).map((key) => Preferences.remove({ key })));
   write(KEYS.wallet, wallet);
 }
@@ -605,6 +609,16 @@ export function discover(tier: Tier, board: number): boolean {
 // reset later doesn't bring it back.
 const LESSON_TIER = () => TIERS[1];
 export const isLessonTier = (tier: Tier) => tier === LESSON_TIER();
+// Ranked opens with stage Delta (its first difficulty, 4, opens with Delta too: ranked/unlock.ts);
+// until then its card on the home screen is locked. Once open, a popup says so, once (home.ts).
+export const rankedStage = () => TIERS[3];
+export const isRankedOpen = () => isTierOpen(rankedStage());
+export const rankedNewsDue = () => isRankedOpen() && !rankedAnnounced;
+export function markRankedAnnounced() {
+  rankedAnnounced = true;
+  write(KEYS.rankedAnnounced, true);
+}
+
 export const codexLessonDue = () =>
   !codexLessonDone && isTierComplete(LESSON_TIER()) && entryOf(LESSON_TIER()) === undefined;
 

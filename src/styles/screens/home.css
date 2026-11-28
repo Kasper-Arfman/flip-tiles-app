@@ -826,6 +826,30 @@ a.tier-card:active {
   column-gap: 0.8rem;
 }
 
+/* Ranked not open yet (it opens with stage Delta): the look of a locked stage's card (.locked),
+   with a line under its title with a lock */
+.ranked-row .ranked-locked {
+  cursor: default;
+}
+
+/* The leaderboard button beside it: square, at the top of the row (not stretched to the card's
+   height when the card has a second line) */
+.ranked-row .leaderboard-button {
+  align-self: flex-start;
+  height: 3.4rem;
+}
+
+.ranked-opens {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.ranked-opens .lock {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .title-tile.flip-in,
   .title-tile.flipping,

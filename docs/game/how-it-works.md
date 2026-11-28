@@ -18,14 +18,16 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   picks a mode (*Flips only*, the default, or *Fewest moves*) and a difficulty (the number of
   moves of the solution: 4 to 12 flips, or 4 to 8 moves), and gets a random puzzle made on the spot
   (`puzzles.ts`: random moves on a solved board, kept only when the solvers confirm it can't be
-  done in fewer). A difficulty opens with stars (`unlock.ts`):
-  - *Flips only* n: every level of the stage of number n (4 Delta, ..., 12 Mu) has its flips-only
-    star; the stage's other stars don't matter;
-  - *Fewest moves* n: every level with an n-move solution, in every stage (the groups labelled
-    "n moves" on the stage screens: Delta's, Epsilon's, ...), has its fewest-moves star.
+  done in fewer). Ranked itself opens with stage Delta: until then its card on the home screen
+  is locked ("Unlock stage Delta to open", `isRankedOpen` in `progress.ts`), and once Delta opens
+  a popup says so, once, which only *Got it* closes (`announceRanked` in `home.ts`). Each
+  difficulty opens with a stage, as soon as that stage is open: its stars don't matter
+  (`unlock.ts`):
+  - *Flips only* n: stage n (4 Delta, 5 Epsilon, ..., 12 Mu);
+  - *Fewest moves* n: stage 2n − 4, every other stage (4 Delta, 5 Zeta, 6 Theta, 7 Kappa, 8 Mu).
 
-  Tapping a locked difficulty opens a popup listing those groups with how many of their levels
-  have the star; each one links to its group on the stage's screen.
+  A locked difficulty shows a lock and the Greek letter of its stage; tapping it opens a popup
+  with the stage's name and how many more stars it needs.
 
   The lobby has *How ranked works* as underlined text under Play; it opens the rules in a popup.
   Its buttons: the trophy (top right) opens Top Ranked Players, the high-scores list (in Your

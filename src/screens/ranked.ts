@@ -19,10 +19,9 @@ import type { Entry } from "../../netlify/leaderboard";
 import {
   FORCE, HINT_AFTER, HINT_EVERY, NAME_MAX, RECOVER_GAMES, SCORE_UPDATE_RATE, hintsAt, TIME_LIMIT, boardId, formatScore, formatTime, type BoardId,
 } from "../ranked/rules";
-import { STAR_NAME, earned, isDifficultyOpen, requirements } from "../ranked/unlock";
+import { isDifficultyOpen, unlockStage } from "../ranked/unlock";
 import { openCodex, popup } from "./codex";
 import { starsToUnlock } from "../progress";
-import { showGrade } from "./tier";
 import { BULB, LOCK, plural, screen, star, topbar } from "./ui";
 
 const MODE_NAMES: Record<RankedMode, string> = { moves: "Fewest moves", flips: "Flips only" };
@@ -71,7 +70,6 @@ export function rankedLobby(rerender: () => void) {
   const anyOpen = open.length > 0;
   const stats = myStats()[boardId(mode, difficulty)];
   const cutOff = takeCutOff();
-  const anyLocked = DIFFICULTIES[mode].some((d) => !isDifficultyOpen(mode!, d));
 
   const element = screen("ranked-screen", `
     ${topbar("Ranked", "#/", `<a class="leaderboard-button global-link" href="#/ranked/leaderboard" aria-label="Top Ranked Players">${TROPHY}</a>`)}
@@ -88,9 +86,10 @@ export function rankedLobby(rerender: () => void) {
         ${DIFFICULTIES[mode].map((d) => isDifficultyOpen(mode!, d)
           ? `<button type="button" role="radio" data-difficulty="${d}" aria-checked="${d === difficulty}">${d}</button>`
           : `<button type="button" class="locked" data-locked="${d}"
-              aria-label="${d}, locked: see which stars open it">${LOCK}</button>`).join("")}
+              aria-label="${d}, locked: opens with stage ${unlockStage(mode!, d)?.name}"><span
+              class="locked-symbol" aria-hidden="true"><span>${unlockStage(mode!, d)?.symbol ?? ""}</span></span><span
+              class="locked-badge">${LOCK}</span></button>`).join("")}
       </div>
-      ${anyLocked ? `<p class="ranked-label">Tap a lock to see which stars open it.</p>` : ""}
     </section>
     <section class="ranked-card record-card">
       <div class="record-text">
@@ -162,37 +161,14 @@ export function rankedLobby(rerender: () => void) {
   return element;
 }
 
-// A locked difficulty's popup: the groups of levels whose stars open it, each with how many of
-// its levels have the star, and a link to it (to the group on its stage's screen)
+// A locked difficulty's popup: the stage that opens it, and how many stars that stage still needs
 function showUnlock(mode: RankedMode, d: number) {
-  const needed = requirements(mode, d);
-  const rows = needed.map((r, i) => {
-    const done = earned(mode, r);
-    const complete = done === r.levels.length;
-    const name = r.minMoves === undefined ? `Stage ${r.tier.stage}` : `${r.tier.stage} · ${plural(r.minMoves, "move")}`;
-    // (the row is a progress bar: the share of the group's levels with the star)
-    const bar = `style="--done: ${(100 * done) / r.levels.length}%"`;
-    const inner = `<span class="unlock-name">${name}</span>
-      <span class="unlock-count">${complete ? "✓" : `${done}/${r.levels.length}`}</span>`;
-    // (no link for a stage not open yet: its screen can't be opened; nor for a group already
-    // complete: nothing to do there)
-    if (starsToUnlock(r.tier) > 0) {
-      return `<li class="stage-locked"><span class="unlock-row" ${bar} aria-label="${name}, stage locked">${LOCK}${inner}</span></li>`;
-    }
-    if (complete) return `<li class="complete"><span class="unlock-row" aria-label="${name}, complete">${inner}</span></li>`;
-    return `<li><a class="unlock-row" ${bar} href="#/tier/${r.tier.id}" data-i="${i}">${inner}</a></li>`;
-  }).join("");
-  const dialog = popup("unlock-dialog", `<h2>${MODE_NAMES[mode]} · ${label(mode, d)}</h2>`, `
-    <p class="hint-dialog-text">${mode === "flips"
-      ? `Earn the ${STAR_NAME[mode]} star on every level of the following stage.`
-      : `Earn the ${STAR_NAME[mode]} star on every level of ${needed.length === 1 ? "this group" : "these groups"} to unlock it.`}</p>
-    <ul class="unlock-list">${rows}</ul>`);
-  for (const link of dialog.querySelectorAll<HTMLAnchorElement>("[data-i]")) {
-    link.addEventListener("click", () => {
-      const r = needed[Number(link.dataset.i)];
-      if (r.minMoves !== undefined) showGrade(r.minMoves);
-    });
-  }
+  const stage = unlockStage(mode, d);
+  if (!stage) return;
+  const left = starsToUnlock(stage);
+  popup("unlock-dialog", `<h2>${MODE_NAMES[mode]} · ${label(mode, d)}</h2>`, `
+    <p class="hint-dialog-text unlock-stage">${LOCK} Unlock stage ${stage.name} to play this.</p>
+    ${left > 0 ? `<p class="hint-dialog-text unlock-left">${plural(left, "more star")} to go ${star(true)}</p>` : ""}`);
 }
 
 // --- a game --------------------------------------------------------------------------------

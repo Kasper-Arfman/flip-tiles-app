@@ -3,6 +3,7 @@
 import { BONUS_TIERS, TIERS, bonusOf, findTier, type Tier } from "../levels/levels";
 import {
   UNLOCK_COST, activeLook, bonusCostOf, hasFinalStar, isFinalGoalOpen, isFinalOpen, bonusStars, buyTier, canBuyBonus, coins, entriesToClaim, isTierOpen, maxStars, payStageRewards, resetProgress,
+  isRankedOpen, markRankedAnnounced, rankedNewsDue, rankedStage,
   rewardOf, stageStars, starsToUnlock, tierSolved, tierStars, totalStars,
 } from "../progress";
 import { TEST_BUILD } from "../dev";
@@ -17,6 +18,7 @@ import { fetchTopPlayer, knownTopPlayer } from "../ranked/online";
 import { STOPWATCH, TROPHY, showLeaderboard } from "./ranked";
 import { BULB, LOCK, coin, difficultyMarks, plural, screen, stageTitle, star } from "./ui";
 import { offerBonus } from "./tier";
+import { popup } from "./codex";
 
 // The game's title: every letter on a tile of the puzzle, green and gold in turn (`first` is
 // the place of the first letter in the whole title, so the colors run on to the second row).
@@ -145,11 +147,18 @@ export function homeScreen(rerender: () => void) {
     </header>
     <ul class="tiers">
       <li class="ranked-row">
-        <a class="tier-card ranked-entry" href="#/ranked">
+        ${(() => {
+          // (not open yet, until stage Delta opens: a card without a link, with a line under its
+          // title saying so, as a locked stage's card)
+          const open = isRankedOpen();
+          const tag = open ? `a href="#/ranked"` : `div`;
+          return `<${tag} class="tier-card ranked-entry${open ? "" : " locked ranked-locked"}">
           <span class="tier-title">${STOPWATCH} Ranked</span>
           <span class="top-player"${knownTopPlayer() ? "" : " hidden"}>#1
             <span class="top-name">${escapeText(knownTopPlayer() ?? "")}</span></span>
-        </a>
+          ${open ? "" : `<span class="tier-meta ranked-opens">${LOCK} Unlock stage ${rankedStage().name} to open</span>`}
+        </${open ? "a" : "div"}>`;
+        })()}
         <a class="leaderboard-button" href="#/ranked/leaderboard" aria-label="Leaderboards">${TROPHY}</a>
       </li>
       ${cards}
@@ -255,6 +264,13 @@ export function homeScreen(rerender: () => void) {
   // (the bonus stars: a tap opens their leaderboard)
   element.querySelector(".bonus-pill")?.addEventListener("click", () => showLeaderboard("bonus"));
 
+  // Ranked just opened (with stage Delta): a popup says so, once, after the stage rewards' coins
+  if (rankedNewsDue()) {
+    window.setTimeout(() => {
+      if (element.isConnected && !document.querySelector("dialog[open]")) announceRanked();
+    }, 1200 + rewarded.length * 900);
+  }
+
   // The world's #1, on the Ranked card (the last one known shows at once; offline it stays)
   const topPlayer = element.querySelector<HTMLElement>(".top-player")!;
   fetchTopPlayer().then((name) => {
@@ -263,6 +279,30 @@ export function homeScreen(rerender: () => void) {
     topPlayer.querySelector(".top-name")!.textContent = name ?? "";
   }, () => {});
   return element;
+}
+
+// The popup that ranked is open (progress.ts, rankedNewsDue): only Got it closes it (no ×, no tap
+// next to it, no Escape or back button); the screen grayed out around the Ranked card, which
+// pulses, as the Codex button does for Alpha's entry (codex.ts, announceAutoEntry)
+function announceRanked() {
+  markRankedAnnounced();
+  const dialog = popup("entry-new-dialog ranked-news", `<h2>Ranked is open!</h2>`, `
+    <p class="hint-dialog-text">Race the clock on fresh puzzles and climb the leaderboards against
+      players from all over the world.</p>
+    <p class="hint-dialog-text">More difficult ranked modes will become available as you unlock new
+      stages (${TIERS[4].name} through ${TIERS[TIERS.length - 1].name}).</p>
+    <div class="dialog-buttons"><button type="button" class="primary got-it">Got it</button></div>`);
+  dialog.querySelector(".got-it")!.addEventListener("click", () => dialog.close());
+  dialog.querySelector<HTMLElement>(".dialog-head .close")!.remove();
+  dialog.addEventListener("click", (e) => {
+    if (e.target === dialog) e.stopImmediatePropagation();
+  }, { capture: true });
+  dialog.addEventListener("cancel", (e) => e.preventDefault());
+  const card = document.querySelector<HTMLElement>(".ranked-entry");
+  card?.scrollIntoView({ block: "nearest" });
+  card?.classList.add("codex-spotlight");
+  dialog.classList.toggle("spotlit", card !== null);
+  dialog.addEventListener("close", () => card?.classList.remove("codex-spotlight"));
 }
 
 // A reward on its way: "+50" (or what it is) rises from the card, and its coins burst out of the card's

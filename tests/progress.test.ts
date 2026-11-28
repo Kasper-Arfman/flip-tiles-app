@@ -297,25 +297,28 @@ describe("saves from older versions", () => {
 });
 
 describe("ranked difficulties", () => {
-  it("each opens with the stage of its number: flips by its flips-only stars, moves by its fewest-moves stars", async () => {
+  it("each opens with a stage, once it is open: flips d with stage d, moves m with stage 2m - 4", async () => {
     const app = await startApp();
-    const { isDifficultyOpen } = await import("../src/ranked/unlock");
-    const delta = app.TIERS.find((t) => t.difficulty === 4)!;
+    const { isDifficultyOpen, unlockStage } = await import("../src/ranked/unlock");
+    expect([4, 5, 6, 7, 8].map((m) => unlockStage("moves", m)?.name)).toEqual(["Delta", "Zeta", "Theta", "Kappa", "Mu"]);
+    expect([4, 12].map((d) => unlockStage("flips", d)?.name)).toEqual(["Delta", "Mu"]);
     expect(isDifficultyOpen("flips", 4)).toBe(false);
-    // Every flips-only star of Delta but one: still closed
-    for (const level of delta.levels.slice(1)) app.award(level, app.STAR_SOLVED | app.STAR_FLIPS);
-    expect(isDifficultyOpen("flips", 4)).toBe(false);
-    app.award(delta.levels[0], app.STAR_SOLVED | app.STAR_FLIPS);
+    expect(isDifficultyOpen("moves", 4)).toBe(false);
+    // Every star before a stage: that stage open (none of its own stars needed)
+    const openUpTo = (difficulty: number) => {
+      for (const tier of app.TIERS.filter((t) => t.difficulty < difficulty)) {
+        for (const level of tier.levels) app.award(level, app.ALL_STARS);
+      }
+    };
+    openUpTo(4); // Delta
     expect(isDifficultyOpen("flips", 4)).toBe(true);
-    expect(isDifficultyOpen("flips", 5)).toBe(false);
-    // Fewest moves 4: every 4-move level of every stage (Delta's, Epsilon's, ...), nothing else
-    expect(isDifficultyOpen("moves", 4)).toBe(false); // (no fewest-moves stars yet)
-    for (const level of delta.levels) app.award(level, app.STAR_MOVES);
-    expect(isDifficultyOpen("moves", 4)).toBe(false); // (the 4-move levels of later stages too)
-    const fourMoves = app.TIERS.flatMap((t) => t.levels).filter((l) => l.minMoves === 4);
-    for (const level of fourMoves) app.award(level, app.STAR_MOVES);
     expect(isDifficultyOpen("moves", 4)).toBe(true);
+    expect(isDifficultyOpen("flips", 5)).toBe(false);
     expect(isDifficultyOpen("moves", 5)).toBe(false);
+    openUpTo(6); // Zeta
+    expect(isDifficultyOpen("flips", 6)).toBe(true);
+    expect(isDifficultyOpen("moves", 5)).toBe(true);
+    expect(isDifficultyOpen("moves", 6)).toBe(false);
   });
 });
 

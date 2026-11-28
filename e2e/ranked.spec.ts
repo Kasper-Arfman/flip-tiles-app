@@ -39,6 +39,9 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate((stars) => {
     localStorage.clear();
     localStorage.setItem("CapacitorStorage.tutorial-done-v1", "true");
+    // (past the Codex lesson and the popup that ranked is open, which would come first)
+    localStorage.setItem("CapacitorStorage.codex-lesson-v1", "true");
+    localStorage.setItem("CapacitorStorage.ranked-announced-v1", "true");
     localStorage.setItem("CapacitorStorage.progress-v1", JSON.stringify(stars));
   }, stars);
   await page.goto("about:blank");
@@ -76,45 +79,38 @@ async function play(page: Page, mode: "moves" | "flips", difficulty: number) {
   await expect(page.locator(".ranked-play .tile").first()).toBeVisible();
 }
 
-test("a difficulty is locked until its levels have the mode's star; the popup says which", async ({ page }) => {
-  // Every star except: one 4-move level of Epsilon (5) without its fewest-moves star, and one
-  // level of Zeta (6) without its flips-only star
-  const stars = Object.fromEntries(TIERS.flatMap((t) => t.levels).map((l) => [l.key, 7]));
-  const epsilon = TIERS.find((t) => t.difficulty === 5)!.levels.find((l) => l.minMoves === 4)!;
-  stars[epsilon.key] = 3;
-  stars[TIERS.find((t) => t.difficulty === 6)!.levels[0].key] = 5;
-  await page.evaluate((stars) => localStorage.setItem("CapacitorStorage.progress-v1", JSON.stringify(stars)), stars);
-  await page.goto("about:blank");
-  await page.goto("./#/ranked");
-  // Flips only comes first, and is the default
-  await expect(page.locator(".shop-tab").first()).toHaveText("Flips only");
-  await expect(page.locator('[data-mode="flips"]')).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator(".difficulty-picker .locked")).toHaveCount(1);
-  await expect(page.locator('[data-locked="6"]')).toBeVisible();
-  await page.locator('[data-mode="moves"]').click();
-  // Fewest moves 4: locked by the 4-move group of Epsilon; 5 open
-  await expect(page.locator('[data-difficulty="5"]')).toBeEnabled();
-  await expect(page.locator(".difficulty-picker .locked")).toHaveCount(1);
-  await page.locator('[data-locked="4"]').click();
-  const popup = page.locator(".unlock-dialog");
-  await expect(popup).toBeVisible();
-  await expect(popup.locator("li:not(.complete)")).toHaveCount(1);
-  await expect(popup.locator("li:not(.complete)")).toContainText("Epsilon · 4 moves");
-  // The link: to that group on Epsilon's screen
-  await popup.locator("li:not(.complete) a").click();
-  await expect(page).toHaveURL(/#\/tier\/5$/);
-  await expect(page.locator(".unlock-dialog")).toHaveCount(0);
-  // ... scrolled to and flashing: the 4-move levels, not the others
-  await expect(page.locator('li[data-moves="4"] .level-tile.flash').first()).toBeVisible();
-  await expect(page.locator('li[data-moves="3"] .level-tile.flash')).toHaveCount(0);
-  await expect(page.locator('.grade-section[data-moves="4"] .level-grid')).toBeInViewport();
-  await expect(page.locator(".grade-name")).toHaveText("4 moves");
-  // A new player: everything locked, Play too
+test("ranked opens with stage Delta, each difficulty with its stage; a locked one shows and names that stage", async ({ page }) => {
+  // A new player: the Ranked card locked, and its address leads home
   await page.evaluate(() => localStorage.removeItem("CapacitorStorage.progress-v1"));
   await page.goto("about:blank");
   await page.goto("./#/ranked");
-  await expect(page.locator(".play-ranked")).toBeDisabled();
-  await expect(page.locator(".ranked-screen")).toContainText("Tap a lock to see which stars open it.");
+  await expect(page).toHaveURL(/#\/$/);
+  await expect(page.locator(".ranked-entry")).toContainText("Unlock stage Delta to open");
+  await expect(page.locator("a.ranked-entry")).toHaveCount(0);
+  // Every star of Alpha, Beta and Gamma: Delta open, and so ranked, with 4 in both modes
+  const stars = Object.fromEntries(TIERS.filter((t) => t.difficulty <= 3).flatMap((t) => t.levels).map((l) => [l.key, 7]));
+  await page.evaluate((stars) => localStorage.setItem("CapacitorStorage.progress-v1", JSON.stringify(stars)), stars);
+  await page.goto("about:blank");
+  await page.goto("./#/ranked");
+  await expect(page).toHaveURL(/#\/ranked$/);
+  // Flips only comes first, and is the default
+  await expect(page.locator(".shop-tab").first()).toHaveText("Flips only");
+  await expect(page.locator('[data-mode="flips"]')).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator('[data-difficulty="4"]')).toBeVisible();
+  await expect(page.locator(".difficulty-picker .locked")).toHaveCount(8); // (5 to 12)
+  await expect(page.locator('[data-locked="5"]')).toContainText("ε");
+  await page.locator('[data-mode="moves"]').click();
+  // Fewest moves: 5 opens with Zeta, 6 with Theta
+  await expect(page.locator(".difficulty-picker .locked")).toHaveCount(4);
+  await expect(page.locator('[data-locked="5"]')).toContainText("ζ");
+  await expect(page.locator('[data-locked="6"]')).toContainText("θ");
+  await page.locator('[data-locked="5"]').click();
+  const popup = page.locator(".unlock-dialog");
+  await expect(popup).toBeVisible();
+  await expect(popup).toContainText("Unlock stage");
+  await expect(popup).toContainText("Zeta");
+  await expect(popup).toContainText("more stars to go");
+  await expect(page.locator(".play-ranked")).toBeEnabled();
 });
 
 test("a game won in the right number of moves", async ({ page }) => {
