@@ -6,7 +6,7 @@
 // bought with coins.
 import { bonusOf, type Level, type Tier } from "../levels/levels";
 import {
-  ALL_STARS, BONUS_REWARD, BONUS_UNLOCK_COST, GRADE_UNLOCK_COST, buyBonus, buyGrade, canBuyBonus, canBuyGrade, coins,
+  ALL_STARS, GRADE_UNLOCK_COST, bonusCostOf, bonusRewardOf, buyBonus, buyGrade, canBuyBonus, canBuyGrade, coins,
   countStars, isTierOpen, maxStars, starsOf, starsToUnlockGrade, tierStars,
 } from "../progress";
 import { go } from "../nav";
@@ -19,14 +19,14 @@ import { LOCK, coin, miniBoard, plural, screen, stageTitle, star, starRow, topba
 // they cost, what completing them pays back). Short of coins: how many, and Top up. (From the
 // strip under the stage's card on the home screen, and from the stage's swap button.)
 export function offerBonus(bonus: Tier, rerender: () => void) {
-  const short = coins() < BONUS_UNLOCK_COST;
+  const short = coins() < bonusCostOf(bonus);
   const dialog = popup("bonus-offer-dialog blue-stars", `<h2>Bonus levels</h2>`, `<div class="bonus-offer">
       <ul class="bonus-offer-list">
         <li>${bonus.levels.length} new ${bonus.main!.name} puzzles</li>
         <li>${star(true)} ${maxStars(bonus)} stars to earn</li>
-        <li>Complete them all and get ${coin()} ${BONUS_REWARD} back</li>
+        <li>Complete them all and get ${coin()} ${bonusRewardOf(bonus)} back</li>
       </ul>
-      <button type="button" class="button buy-bonus"${short ? " disabled" : ""}>Unlock for ${coin()} ${BONUS_UNLOCK_COST}</button>
+      <button type="button" class="button buy-bonus"${short ? " disabled" : ""}>Unlock for ${coin()} ${bonusCostOf(bonus)}</button>
       ${short ? `<p class="bonus-offer-short">You have ${coin()} ${coins()}.
         ${canTopUp() ? `<button type="button" class="link-button top-up-link">Top up</button>` : ""}</p>` : ""}
     </div>`);

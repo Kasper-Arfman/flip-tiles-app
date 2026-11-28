@@ -212,3 +212,20 @@ main:has(.level-screen) {
 .level-screen .hint {
   display: none;
 }
+
+/* The Codex button (a level, a ranked game): the home screen's light bulb in front of its name */
+.open-codex {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.open-codex .bulb {
+  width: 1.05em;
+  height: 1.05em;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

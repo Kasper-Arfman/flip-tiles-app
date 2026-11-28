@@ -58,12 +58,17 @@ export const SKIN_COST = 25; // a mystery box in the shop: a random new skin, or
 // levels (50 each).
 export const UNLOCK_ALL_COST = 10_000;
 export const STAGE_REWARD = 50; // for completing a stage: every star in it
-// A stage's bonus levels: bought with coins once the stage is complete, and paying most of it
-// back for completing them (every bonus star). With the stage's own reward, a stage and its bonus
-// levels pay 200, what the bonus levels cost: they cost nothing in the end; but they are many
-// and hard, and the more a player plays, the more hints they want.
-export const BONUS_UNLOCK_COST = 200;
-export const BONUS_REWARD = 150;
+// A stage's bonus levels: bought with coins once the stage is complete, and paying part of it
+// back for completing them (every bonus star): 150, and 75 back. Epsilon's are fewer (66
+// levels, not 200): 50, and 25 back. The stages' rewards (12 x 50 = 600) are just short of all
+// of them (600 - 8 x 75 - 25 = -25): even a player who never needs a hint watches a few videos
+// to play everything; hints, and the shop, take many more (or coin packs).
+export const BONUS_UNLOCK_COST = 150;
+export const BONUS_REWARD = 75;
+const SHORT_BONUS = { stage: "Epsilon", cost: 50, reward: 25 };
+// What a stage's bonus levels cost, and pay back once complete
+export const bonusCostOf = (tier: Tier) => (tier.stage === SHORT_BONUS.stage ? SHORT_BONUS.cost : BONUS_UNLOCK_COST);
+export const bonusRewardOf = (tier: Tier) => (tier.stage === SHORT_BONUS.stage ? SHORT_BONUS.reward : BONUS_REWARD);
 
 // The two solutions a level's hints show: "flips" (only flips, the second star) and "moves"
 // (the fewest moves, the third star)
@@ -136,6 +141,7 @@ export async function loadProgress() {
   if (!wallet.shapes.includes(wallet.shape)) wallet.shape = SQUARE;
   migrate();
   enforceForceLimits();
+  claimAutoEntry(); // (Alpha's entry, for a flips star on Alpha 2 earned before it was made by itself)
 }
 
 // --- updates of the game: what the player has stays theirs ----------------------------------
@@ -348,8 +354,8 @@ export const isTierComplete = (tier: Tier) => tierStars(tier) === maxStars(tier)
 
 // --- the reward for completing a stage ------------------------------------------------------
 
-// What completing a tier pays: a stage STAGE_REWARD, its bonus levels BONUS_REWARD
-export const rewardOf = (tier: Tier) => (tier.main ? BONUS_REWARD : STAGE_REWARD);
+// What completing a tier pays: a stage STAGE_REWARD, its bonus levels bonusRewardOf
+export const rewardOf = (tier: Tier) => (tier.main ? bonusRewardOf(tier) : STAGE_REWARD);
 
 // Pay the reward of each completed tier not paid for yet (once per tier, also for a stage
 // completed before this reward existed; by Tier.id, so a stage's is its difficulty, as before);
@@ -412,7 +418,7 @@ export function buyGrade(tier: Tier, grade: number): boolean {
 }
 
 // A tier can be played: a stage once enough stars are earned before it (or it is bought); a
-// stage's bonus levels once the stage is complete and they are bought (BONUS_UNLOCK_COST)
+// stage's bonus levels once the stage is complete and they are bought (bonusCostOf)
 export const isTierOpen = (tier: Tier) =>
   starsToUnlock(tier) === 0 && (!tier.main || wallet.unlocked.includes(tier.id));
 
@@ -422,7 +428,7 @@ export const canBuyBonus = (tier: Tier) =>
 
 // Buy a stage's bonus levels; false when they can't be bought (yet) or coins are short
 export function buyBonus(tier: Tier): boolean {
-  if (!canBuyBonus(tier) || !spend(BONUS_UNLOCK_COST)) return false;
+  if (!canBuyBonus(tier) || !spend(bonusCostOf(tier))) return false;
   wallet.unlocked.push(tier.id);
   write(KEYS.wallet, wallet);
   return true;
@@ -535,8 +541,33 @@ export function entryForces(tier: Tier): number {
 }
 export const entryOf = (tier: Tier): number | undefined => entries[tier.difficulty];
 
+// Alpha's entry isn't made by the player: it is Alpha 2's board (the solved board with one tile
+// forced), put in the Codex by itself when Alpha 2 earns its flips-only star, with that level's
+// flips-only solution. It can't be reset.
+export const isAutoEntry = (tier: Tier) => tier === TIERS[0];
+export const autoEntryLevel = () => TIERS[0].levels[1];
+// (a level's board as a pattern: the tiles not of its main color, tile k = bit k)
+function patternOf(level: Level): number {
+  const bits = level.board.replace(/\s/g, "");
+  const ones = [...bits].filter((b) => b === "1").length;
+  const odd = ones * 2 > bits.length ? "0" : "1";
+  return [...bits].reduce((board, b, k) => (b === odd ? board | (1 << k) : board), 0);
+}
+// Put Alpha's entry in the Codex once Alpha 2's flips-only star is earned; true when it is new
+export function claimAutoEntry(): boolean {
+  const level = autoEntryLevel();
+  const tier = TIERS[0];
+  if (!(starsOf(level) & STAR_FLIPS)) return false;
+  const pattern = patternOf(level);
+  if (entryOf(tier) === pattern) return false;
+  entries[tier.difficulty] = pattern;
+  write(KEYS.entries, entries);
+  return true;
+}
+
 // A completed stage earns an entry; one already made stays, also if the stage gets new levels
-export const hasEntrySlot = (tier: Tier) => isTierComplete(tier) || entryOf(tier) !== undefined;
+// (Alpha: only its own entry, made by itself)
+export const hasEntrySlot = (tier: Tier) => (!isAutoEntry(tier) && isTierComplete(tier)) || entryOf(tier) !== undefined;
 
 // How many entries are earned and not made yet (the home screen's red bubble)
 export const entriesToClaim = () => TIERS.filter((tier) => hasEntrySlot(tier) && entryOf(tier) === undefined).length;
@@ -556,20 +587,21 @@ export function discover(tier: Tier, board: number): boolean {
 }
 
 export function resetEntry(tier: Tier): boolean {
-  if (entryOf(tier) === undefined || !spend(ENTRY_RESET_COST)) return false;
+  if (isAutoEntry(tier) || entryOf(tier) === undefined || !spend(ENTRY_RESET_COST)) return false;
   delete entries[tier.difficulty];
   write(KEYS.entries, entries);
   return true;
 }
 
-// The price of clearing them all: 50 each, at most 200 (0 = there are none)
+// The price of clearing them all: 50 each, at most 200 (0 = there are none); Alpha's stays
 export const entryResetAllCost = () =>
-  Math.min(ENTRY_RESET_ALL_COST, ENTRY_RESET_COST * discoveredPatterns().length);
+  Math.min(ENTRY_RESET_ALL_COST, ENTRY_RESET_COST * discoveredPatterns().filter((p) => !isAutoEntry(p.tier)).length);
 
 export function resetAllEntries(): boolean {
   const cost = entryResetAllCost();
   if (cost === 0 || !spend(cost)) return false;
-  entries = {};
+  const alpha = TIERS[0].difficulty;
+  entries = entries[alpha] === undefined ? {} : { [alpha]: entries[alpha] };
   write(KEYS.entries, entries);
   return true;
 }
@@ -596,14 +628,16 @@ export function buyHint(level: Level, goal: HintGoal): boolean {
 }
 
 // The final challenge's hints (screens/final.ts): FINAL_HINT_COST each, kept like a level's (under
-// "final"), at most `total` per goal (its solution's moves). Its goals: Solve it (within 15 moves,
+// "final"), at most `total` per goal (its solution's moves). Its goals: Solve it (within 12 moves,
 // a gold star, counted with the stages'), and flips only and fewest moves (blue, with the bonus
 // stars).
 export type FinalGoal = "solve" | "flips" | "moves";
 export const FINAL_HINT_COST = 100;
 // Its goals open to play: Solve it always; flips only and fewest moves (the blue stars) once
 // every bonus star is earned (all of every stage's bonus levels)
-export const isFinalGoalOpen = (goal: FinalGoal) => goal === "solve" || BONUS_TIERS.every(isTierComplete);
+// The final challenge itself: not there at all (no card, no screen) until every stage is complete
+export const isFinalOpen = () => TIERS.every(isTierComplete);
+export const isFinalGoalOpen = (goal: FinalGoal) => isFinalOpen() && (goal === "solve" || BONUS_TIERS.every(isTierComplete));
 // Its stars, kept with the levels' stars (under "final:solve", "final:flips", "final:moves")
 export const hasFinalStar = (goal: FinalGoal) => (stars[`final:${goal}`] ?? 0) !== 0;
 export function awardFinalStar(goal: FinalGoal) {
@@ -630,6 +664,15 @@ export function buyFinalHint(goal: FinalGoal, total: number): boolean {
   hints.final = { ...hints.final, [goal]: finalHintsBought(goal) + 1 };
   write(KEYS.hints, hints);
   return true;
+}
+// The solve that earned a goal's star, to watch back (Replay): kept with the replays, under
+// "final:<goal>", as moves (tile, + 64 for a force: its tiles go up to 35, past a level's 32)
+export function recordFinalSolve(goal: FinalGoal, moves: Move[]) {
+  replays[`final:${goal}`] = { moves: moves.map((m) => m.tile + (m.kind === "force" ? 64 : 0)) };
+  write(KEYS.replays, replays);
+}
+export function finalSolve(goal: FinalGoal): Move[] | undefined {
+  return replays[`final:${goal}`]?.moves?.map((n) => ({ kind: n & 64 ? "force" : "flip", tile: n & 63 }));
 }
 
 // --- replays --------------------------------------------------------------------------------

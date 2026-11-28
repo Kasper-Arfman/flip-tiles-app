@@ -5,6 +5,11 @@ import { describe, expect, it } from "vitest";
 import { readSaved, restartApp, saved, startApp } from "./helpers";
 
 const ALL = 7; // all three stars (STAR_SOLVED | STAR_FLIPS | STAR_MOVES)
+const AD_REWARD = 10; // coins for one video (monetization.ts)
+// Videos a perfect player (no hints, nothing from the shop) watches to play everything: the
+// coins fall 25 short in all, but the last bonus stage takes 150 up front, before its 75 comes back
+const VIDEOS_SOON = 10;
+const VIDEOS_LATE = 10;
 
 describe("a new player", () => {
   it("starts with no coins, no stars, the tutorial, and only Alpha open", async () => {
@@ -127,6 +132,54 @@ describe("unlocking", () => {
     expect(app.coins()).toBe(before + app.BONUS_REWARD);
     expect((await restartApp()).payStageRewards()).toEqual([]);
   });
+
+  it("Epsilon's bonus levels (fewer) cost 50 and pay 25 back; the others 150 and 75", async () => {
+    const app = await startApp();
+    for (const bonus of app.BONUS_TIERS) {
+      const short = bonus.stage === "Epsilon";
+      expect(app.bonusCostOf(bonus)).toBe(short ? 50 : 150);
+      expect(app.rewardOf(bonus)).toBe(short ? 25 : 100 - 25);
+    }
+  });
+
+  // Nearly free to play: a perfect player (no hints, nothing from the shop) reaches every level,
+  // every bonus level and the final challenge with the coins the game pays for completing stages
+  // and bonus levels, plus a few videos (AD_REWARD each, watched only when a bonus stage can't be
+  // paid for), whether the bonus levels are bought as soon as they can be or only after every
+  // stage. A change to prices or rewards shows up here.
+  for (const [order, videos] of [["bonus levels as soon as possible", VIDEOS_SOON], ["every stage first, then the bonus levels", VIDEOS_LATE]] as const) {
+    it(`the whole game takes ${videos} videos without hints (${order})`, async () => {
+      const app = await startApp();
+      let watched = 0;
+      const pay = (cost: number) => {
+        while (app.coins() < cost) {
+          app.earnCoins(AD_REWARD);
+          watched++;
+        }
+      };
+      const complete = (tier: (typeof app.TIERS)[number]) => {
+        for (const level of tier.levels) {
+          expect(app.isLevelOpen(tier, level)).toBe(true); // (opened by stars alone)
+          app.award(level, ALL);
+        }
+        app.payStageRewards();
+      };
+      const playBonus = (bonus: (typeof app.BONUS_TIERS)[number]) => {
+        pay(app.bonusCostOf(bonus));
+        expect(app.buyBonus(bonus)).toBe(true);
+        complete(bonus);
+      };
+      for (const stage of app.TIERS) {
+        complete(stage);
+        const bonus = app.BONUS_TIERS.find((b) => b.main === stage);
+        if (bonus && order.startsWith("bonus")) playBonus(bonus);
+      }
+      if (!order.startsWith("bonus")) app.BONUS_TIERS.forEach(playBonus);
+      expect(app.isFinalOpen()).toBe(true);
+      expect(app.isFinalGoalOpen("flips")).toBe(true);
+      expect(watched).toBe(videos);
+    });
+  }
 
   it("bonus levels added in an update: open to whoever bought them, and their reward isn't paid twice", async () => {
     // A player who bought Gamma's bonus levels and was paid for completing them, before more were
@@ -277,17 +330,31 @@ describe("the Codex", () => {
 
   it("a completed stage earns one entry, of 1 up to its number of forces, that flips can solve", async () => {
     const app = await startApp();
-    const alpha = app.TIERS[0];
-    expect(app.discover(alpha, 1)).toBe(false); // (not completed yet)
-    for (const level of alpha.levels) app.award(level, ALL);
+    const beta = app.TIERS[1];
+    expect(app.discover(beta, 1)).toBe(false); // (not completed yet)
+    for (const level of beta.levels) app.award(level, ALL);
     expect(app.entriesToClaim()).toBe(1);
-    expect(app.discover(alpha, 0)).toBe(false); // (no forces)
-    expect(app.discover(alpha, 0b11)).toBe(false); // (Alpha: at most 1)
-    const tile = [...Array(25).keys()].find((k) => app.discover(alpha, 1 << k));
+    expect(app.discover(beta, 0)).toBe(false); // (no forces)
+    expect(app.discover(beta, 0b111)).toBe(false); // (Beta: at most 2)
+    const tile = [...Array(25).keys()].find((k) => app.discover(beta, 1 << k));
     expect(tile).toBeDefined();
-    expect(app.entryOf(alpha)).toBe(1 << tile!);
+    expect(app.entryOf(beta)).toBe(1 << tile!);
     expect(app.entriesToClaim()).toBe(0);
-    expect((await restartApp()).entryOf((await restartApp()).TIERS[0])).toBe(1 << tile!);
+    expect((await restartApp()).entryOf((await restartApp()).TIERS[1])).toBe(1 << tile!);
+  });
+
+  it("Alpha's entry makes itself: Alpha 2's pattern, once its flips-only star is earned", async () => {
+    const app = await startApp();
+    const alpha = app.TIERS[0];
+    for (const level of alpha.levels) app.award(level, app.STAR_SOLVED);
+    expect(app.claimAutoEntry()).toBe(false); // (no flips star on Alpha 2 yet)
+    expect(app.entriesToClaim()).toBe(0); // (nothing to make by hand)
+    app.award(alpha.levels[1], app.STAR_FLIPS);
+    expect(app.claimAutoEntry()).toBe(true);
+    expect(app.claimAutoEntry()).toBe(false); // (once)
+    expect(app.entryOf(alpha)).toBe(1 << 18); // (Alpha 2: the solved board with tile 18 forced)
+    expect(app.discover(alpha, 1)).toBe(false);
+    expect(app.resetEntry(alpha)).toBe(false); // (can't be reset)
   });
 });
 

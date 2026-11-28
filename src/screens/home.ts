@@ -2,7 +2,7 @@
 // progress. A tier that is still locked says what opens it: more stars in all, or coins.
 import { BONUS_TIERS, TIERS, bonusOf, findTier, type Tier } from "../levels/levels";
 import {
-  BONUS_UNLOCK_COST, FINAL_RUN_STARS, UNLOCK_COST, activeLook, hasFinalStar, isFinalGoalOpen, bonusStars, buyTier, canBuyBonus, coins, entriesToClaim, isTierOpen, maxStars, payStageRewards, resetProgress,
+  UNLOCK_COST, activeLook, bonusCostOf, hasFinalStar, isFinalGoalOpen, isFinalOpen, bonusStars, buyTier, canBuyBonus, coins, entriesToClaim, isTierOpen, maxStars, payStageRewards, resetProgress,
   rewardOf, stageStars, starsToUnlock, tierSolved, tierStars, totalStars,
 } from "../progress";
 import { TEST_BUILD } from "../dev";
@@ -15,7 +15,7 @@ import { setSoundOn, sound, soundOn } from "../sound";
 import { homeArt } from "./homeArt";
 import { fetchTopPlayer, knownTopPlayer } from "../ranked/online";
 import { STOPWATCH, TROPHY, showLeaderboard } from "./ranked";
-import { LOCK, coin, difficultyMarks, plural, screen, stageTitle, star } from "./ui";
+import { BULB, LOCK, coin, difficultyMarks, plural, screen, stageTitle, star } from "./ui";
 import { offerBonus } from "./tier";
 
 // The game's title: every letter on a tile of the puzzle, green and gold in turn (`first` is
@@ -30,10 +30,6 @@ const titleTiles = (word: string, first: number) =>
 // The shop's button: a shopping bag
 const BAG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z" />` +
   `<path d="M9 10V6.5a3 3 0 0 1 6 0V10" fill="none" /></svg>`;
-
-// The Codex button: a light bulb
-const BULB = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6.5 6.5 0 0 0-3.8 11.8c.8.6 1.3 1.4 1.3 2.2h5c0-.8.5-1.6 1.3-2.2A6.5 6.5 0 0 0 12 3z" />` +
-  `<path d="M10 20.5h4" fill="none" /></svg>`;
 
 // The sound button: a speaker, with waves when the sound is on, crossed out when it's off
 const speaker = (on: boolean) => `<svg viewBox="0 0 24 24" aria-hidden="true">` +
@@ -51,9 +47,8 @@ const escapeText =(text: string) =>
 
 export function homeScreen(rerender: () => void) {
   const total = totalStars();
-  // The stars at the top: the stages' (of all they have), and once a stage's bonus levels are
-  // open, the bonus stars apart, in blue (the color of the bonus bars)
-  const stageLevels = TIERS.reduce((n, t) => n + t.levels.length, 0);
+  // The stars at the top: the stages' (just the number earned, not how many there are), and once a
+  // stage's bonus levels are open, the bonus stars apart, in blue (the color of the bonus bars)
   const bonusOpen = BONUS_TIERS.some(isTierOpen);
   const toClaim = entriesToClaim();
   // Stages (or bonus levels) just completed: their reward is paid now, and the pouch shows the
@@ -104,7 +99,7 @@ export function homeScreen(rerender: () => void) {
     const offer = forSale
       ? `<button type="button" class="bonus-strip" data-bonus="${forSale.id}">
           <span class="bonus-strip-text"><strong>Bonus levels</strong> ${forSale.levels.length} new puzzles</span>
-          <span class="bonus-strip-price">Unlock for ${coin()} ${BONUS_UNLOCK_COST}</span>
+          <span class="bonus-strip-price">Unlock for ${coin()} ${bonusCostOf(forSale)}</span>
         </button>`
       : "";
     return `<li><a class="tier-card${complete ? " complete" : ""}${mastered ? " mastered" : ""}${forSale ? " has-offer" : ""}"
@@ -139,8 +134,8 @@ export function homeScreen(rerender: () => void) {
         <span class="title-row">${titleTiles("TILES", 4)}</span>
       </h1>
       <p class="wealth">
-        <span class="pill" aria-label="${stageStars()} stars">${star(true)} ${stageStars()} / ${3 * stageLevels + FINAL_RUN_STARS}</span>
-        ${bonusOpen ? `<span class="pill bonus-pill blue-stars" aria-label="${bonusStars()} bonus stars">${star(true)} ${bonusStars()}</span>` : ""}
+        <span class="pill" aria-label="${stageStars()} stars">${star(true)} ${stageStars()}</span>
+        ${bonusOpen ? `<a class="pill bonus-pill blue-stars" href="#/ranked/leaderboard" aria-label="${bonusStars()} bonus stars: the leaderboard">${star(true)} ${bonusStars()}</a>` : ""}
         ${canTopUp()
           ? `<button type="button" class="pill coin-pill" aria-label="${coins()} coins: top up">${coin()}
               <span class="coin-total">${shownCoins}</span></button>`
@@ -159,7 +154,7 @@ export function homeScreen(rerender: () => void) {
       </li>
       ${cards}
     </ul>
-    <a class="final-card" href="#/final">
+    ${isFinalOpen() ? `<a class="final-card" href="#/final">
       <span class="final-card-eyebrow">The final challenge</span>
       <span class="final-card-title">Are you ready?</span>
       ${(() => {
@@ -169,7 +164,7 @@ export function homeScreen(rerender: () => void) {
           star(hasFinalStar("solve"))}${goals.length > 1
           ? `<span class="blue-stars">${star(hasFinalStar("flips"))}${star(hasFinalStar("moves"))}</span>` : ""}</span>`;
       })()}
-    </a>
+    </a>` : ""}
     <footer class="home-footer">
       <button type="button" class="reset-progress">Reset progress</button>
       ${privacyOptionsRequired() ? `<button type="button" class="reset-progress privacy-settings">Privacy settings</button>` : ""}
@@ -257,6 +252,8 @@ export function homeScreen(rerender: () => void) {
 
   // The gold button opens Top Ranked Players
   element.querySelector(".leaderboard-button")!.addEventListener("click", () => showLeaderboard("overall"));
+  // (the bonus stars: a tap opens their leaderboard)
+  element.querySelector(".bonus-pill")?.addEventListener("click", () => showLeaderboard("bonus"));
 
   // The world's #1, on the Ranked card (the last one known shows at once; offline it stays)
   const topPlayer = element.querySelector<HTMLElement>(".top-player")!;

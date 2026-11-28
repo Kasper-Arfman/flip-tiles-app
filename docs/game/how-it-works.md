@@ -111,7 +111,7 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   menu by itself, where "+50" rises from the stage's card and its coins burst out and fly into
   the coin pouch, which counts up (`payStageRewards` in `progress.ts`, `flyCoins` in `home.ts`;
   the wallet remembers which stages were paid, so each pays once). A stage's bonus levels, bought
-  for 200 coins once it is complete, pay 150 back the same way when every bonus star is earned (see
+  for 150 coins (Epsilon's 50) once it is complete, pay 75 back (Epsilon's 25) the same way when every bonus star is earned (see
   [the levels](levels.md#bonus-levels)). After a stage's last level
   otherwise, the button under the stars says *Menu* and leads home.
 - **Unlocking.** A stage opens when 80% of all the stars of the stages before it are earned
@@ -226,11 +226,13 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   aren't recorded, so that star can't be checked and stays.
 - **Codex** (`#/codex`: the light-bulb button on the home screen, with a red bubble counting the entries earned and not made yet). Every completed stage
   earns one. Its pattern is at most that many forces from a solved board: Alpha 1, the last three stages 3, all others 2
-  (`entryForces` in `progress.ts`). The player picks how many forces to use with − and + (the gray tiles depend on it), places them (red diamonds on top show how many are left; < and Reset take them back) and presses Discover;
+  (`entryForces` in `progress.ts`). The number is fixed: the player places exactly that many forces (red diamonds on top show how many are left; Undo and Reset take them back) and presses Discover;
   the flips-only solution then stays visible, as gold diamonds, on this screen and in the
   *Codex* popup on every level. That popup shows all 12 as a grid of boards with nothing but
-  their solutions (gray until made), and a pill switches between the flips-only and the fewest-moves
-  solutions (`solveMoves` in `flipTiles.ts`: gold to flip, red to force). Flips alone solve only one board in four, so tiles that can't
+  their flips-only solutions (gray until made). (Not the fewest moves: for these patterns that is
+  nearly always just forcing their tiles, nothing to learn.) Alpha's entry isn't made by the
+  player: it is Alpha 2's pattern, added by itself when Alpha 2 earns its flips-only star, with a
+  popup that points at the Codex button (`claimAutoEntry` in `progress.ts`); it can't be reset. Flips alone solve only one board in four, so tiles that can't
   lead to a solvable pattern are gray, worked out again after every force (`tilesToForce`). The solution is calculated on the phone (`solveFlips` in
   `flipTiles.ts`): the flips of the first row, 32 ways, decide all the others, for both solved
   colors, and the shortest is kept. (Saved under the key `discoveries-v1`, the feature's old name: renaming a saved key would lose what players made.) One entry can be cleared for 50 coins, all of them for 50

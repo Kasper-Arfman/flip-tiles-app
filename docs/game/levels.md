@@ -98,13 +98,16 @@ levels:
 | μ Mu | 200 | 5: 52, 6: 52, 7: 48, 8: 48 |
 
 In the game:
-- **They are bought with coins, once their stage is complete** (every star): 200 coins
-  (`BONUS_UNLOCK_COST` in `progress.ts`). They are offered on the home screen, on a blue strip
+- **They are bought with coins, once their stage is complete** (every star): 150 coins, and
+  Epsilon's, which are fewer, 50 (`bonusCostOf` in `progress.ts`). They are offered on the home screen, on a blue strip
   joined to the bottom of the stage's card ("Bonus levels, 56 new puzzles", and *Unlock for
-  200*), and on the stage's screen (the swap button in its top bar, with a small lock). Getting
-  every bonus star pays 150 back (`BONUS_REWARD`); with the stage's own 50 (`STAGE_REWARD`),
-  that is the 200 they cost. So in the end they cost nothing, but they are many and hard, so
-  players want hints, which is where the game earns. *Unlock all* in the shop doesn't include
+  150*), and on the stage's screen (the swap button in its top bar, with a small lock). Getting
+  every bonus star pays 75 back, Epsilon's 25 (`bonusRewardOf`). The stages' own rewards (50
+  each, `STAGE_REWARD`: 600 in all) fall just short of buying them all: 25 coins in total, but
+  the last bonus stage takes 150 up front, so a perfect player (no hints, nothing from the shop)
+  watches 10 videos to play everything (a test checks this: `tests/progress.test.ts`, "the whole
+  game takes 10 videos without hints"). As soon as a player wants hints, or the shop, it takes
+  many more videos, or coin packs. *Unlock all* in the shop doesn't include
   them. Both the purchase and the reward are saved per stage (by the bonus levels' id), not per
   level: bonus levels added in an update are open to whoever bought them, and completing them
   again doesn't pay a second time.

@@ -86,6 +86,9 @@ export function miniBoard(board: string) {
 
 const CHEVRON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>`;
 export const LOCK = `<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>`;
+// The Codex: a light bulb (the home screen's Codex button, and in front of Codex on the others)
+export const BULB = `<svg class="bulb" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6.5 6.5 0 0 0-3.8 11.8c.8.6 1.3 1.4 1.3 2.2h5c0-.8.5-1.6 1.3-2.2A6.5 6.5 0 0 0 12 3z" />` +
+  `<path d="M10 20.5h4" fill="none" /></svg>`;
 
 // The bar at the top of a screen: a back arrow that goes up to `up` (none on the home screen),
 // the title, and something on the right

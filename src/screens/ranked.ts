@@ -23,7 +23,7 @@ import { STAR_NAME, earned, isDifficultyOpen, requirements } from "../ranked/unl
 import { openCodex, popup } from "./codex";
 import { starsToUnlock } from "../progress";
 import { showGrade } from "./tier";
-import { LOCK, plural, screen, star, topbar } from "./ui";
+import { BULB, LOCK, plural, screen, star, topbar } from "./ui";
 
 const MODE_NAMES: Record<RankedMode, string> = { moves: "Fewest moves", flips: "Flips only" };
 const unit = (mode: RankedMode) => (mode === "flips" ? "flip" : "move");
@@ -212,7 +212,7 @@ export function rankedPlay(rerender: () => void) {
     ${game.mode === "flips" ? "" : `<p class="available-forces" role="img">Available forces:
       ${forced ? `<span class="force-slots">${Array.from({ length: game.maxForces }, () => `<i class="force-slot filled"></i>`).join("")}</span>` : "none"}</p>`}
     <div class="board-slot"></div>
-    <button type="button" class="open-codex">Codex</button>
+    <button type="button" class="open-codex">${BULB} Codex</button>
     <div class="result ranked-result" hidden aria-live="polite">
       <p class="result-title" hidden>Time's up</p>
       <div class="score-change" aria-label="">

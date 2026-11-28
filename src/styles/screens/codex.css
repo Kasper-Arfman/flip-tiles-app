@@ -200,30 +200,6 @@
   transform: none;
 }
 
-/* The one switch: two halves of a pill, the chosen one dark */
-.solution-switch {
-  display: inline-flex;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--line);
-}
-
-.solution-switch button {
-  padding: 0.3rem 0.8rem;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  box-shadow: none;
-  color: var(--ink);
-  font-size: 0.85rem;
-  transform: none;
-}
-
-.solution-switch button[aria-checked="true"] {
-  background: var(--anthracite);
-  color: var(--cream-light);
-}
-
 .entry-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -274,16 +250,6 @@
 }
 
 /* How many forces to use (the number is on Discover): on the right of the row */
-.force-stepper {
-  display: flex;
-  gap: 0.6rem;
-  margin-left: auto;
-}
-
-.force-stepper[hidden] {
-  display: none;
-}
-
 .entry-controls {
   display: flex;
   justify-content: center;
@@ -294,4 +260,50 @@
 .entry-editor .discover {
   display: block;
   margin: 0 auto;
+}
+
+/* The popup for Alpha's entry, made by itself (codex.ts, announceAutoEntry): the pattern bigger,
+   in the middle, and Got it under it */
+.entry-new-dialog .entry-board {
+  width: 10rem;
+  margin: 0.75rem auto 0;
+}
+
+.entry-new-dialog .hint-dialog-text {
+  text-align: center;
+}
+
+.entry-new-dialog .dialog-buttons {
+  grid-template-columns: minmax(8rem, 50%);
+  justify-content: center;
+}
+
+/* (while it is open: the page grayed out by the Codex button's own shadow, the popup's backdrop
+   clear, so the button stands out, pulsing) */
+.app-dialog.entry-new-dialog.spotlit::backdrop {
+  background: transparent;
+}
+
+.codex-spotlight {
+  position: relative;
+  z-index: 1;
+  animation: codex-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes codex-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 100vmax rgba(20, 24, 40, 0.75), 0 0 0 0 rgba(255, 194, 50, 0.9);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 100vmax rgba(20, 24, 40, 0.75), 0 0 0 6px rgba(255, 194, 50, 0.9);
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .codex-spotlight {
+    animation: none;
+    box-shadow: 0 0 0 100vmax rgba(20, 24, 40, 0.75), 0 0 0 4px rgba(255, 194, 50, 0.9);
+  }
 }

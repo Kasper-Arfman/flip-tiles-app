@@ -19,8 +19,8 @@ import type { FlipTilesChange } from "../game/FlipTilesElement";
 import { TIERS } from "../levels/levels";
 import { go } from "../nav";
 import {
-  FINAL_HINT_COST, FINAL_RUN_STARS, awardFinalStar, buyFinalHint, coins, finalHintSeed, finalHintsBought, hasFinalStar,
-  isFinalGoalOpen, stageStars, type FinalGoal,
+  FINAL_HINT_COST, FINAL_RUN_STARS, awardFinalStar, buyFinalHint, coins, finalHintSeed, finalHintsBought, finalSolve,
+  hasFinalStar, isFinalGoalOpen, recordFinalSolve, stageStars, type FinalGoal,
 } from "../progress";
 import { SHAPES, SKINS, skinVariables } from "../skins";
 import { sound } from "../sound";
@@ -148,8 +148,9 @@ export function finalPlay(goal: FinalGoal, rerender: () => void) {
     ${runBar}
     <div class="final-top">
       <div class="final-clock" role="timer">3:00</div>
-      <div class="final-goal-star${GOALS[goal].blue ? " blue-stars" : ""}">${star(false)}
-        <span class="final-goal-name">${name} <small class="final-progress">(0/${target})</small></span></div>
+      <button type="button" class="final-goal-star${GOALS[goal].blue ? " blue-stars" : ""}" aria-pressed="false"
+        aria-label="${name}: hide or show the hints">${star(false)}
+        <span class="final-goal-name">${name} <small class="final-progress">(0/${target})</small></span></button>
     </div>
     ${run ? `<div class="run-warmup"><p class="run-label">Warm-up, go fast!</p><div class="run-slot"></div></div>` : ""}
     ${maxForces > 0 ? `<p class="available-forces" role="img">Available forces:
@@ -169,7 +170,7 @@ export function finalPlay(goal: FinalGoal, rerender: () => void) {
       <button type="button" class="final-undo">Undo</button>
       <button type="button" class="final-reset">Reset</button>
     </div>
-    <div class="final-again" hidden><button type="button" class="final-retry">Try again</button></div>`);
+    <div class="final-again" hidden><button type="button" class="final-back">Back</button><button type="button" class="final-retry">Try again</button></div>`);
 
   const flipTiles = element.querySelector<HTMLElement>(".final-tiles")!;
   const tiles = [...element.querySelectorAll<HTMLButtonElement>(".tile")];
@@ -397,12 +398,21 @@ export function finalPlay(goal: FinalGoal, rerender: () => void) {
   // Hints: FINAL_HINT_COST each, one move of the solution at a time, marked on its tile. Each asks
   // first: more than a level's hint. (Short of coins: says so, with Top up where there is one.)
   const showHintButton = () => {
-    const left = SOLUTION[goal].length - finalHintsBought(goal);
     // (none during the run's warm-ups: hints are for the board)
-    hintButton.disabled = left === 0 || ended || element.classList.contains("warming");
+    hintButton.hidden = element.classList.contains("warming");
+    if (hintButton.hidden) return;
+    if (hasFinalStar(goal)) {
+      // (the star earned: the hint button becomes Replay, in the same look)
+      hintButton.disabled = false;
+      hintButton.textContent = "▶ Replay";
+      return;
+    }
+    const left = SOLUTION[goal].length - finalHintsBought(goal);
+    hintButton.disabled = left === 0 || ended;
     if (left === 0) hintButton.textContent = "No hints left";
   };
   hintButton.addEventListener("click", () => {
+    if (hasFinalStar(goal)) return openFinalReplay(goal);
     const short = coins() < FINAL_HINT_COST;
     const dialog = popup("final-hint-dialog final-dark", `<h2>${short ? "Not enough coins" : "A costly hint"}</h2>`, `
       <p class="hint-dialog-text">This hint costs ${coin()} ${FINAL_HINT_COST}, more than usual.
@@ -458,7 +468,10 @@ export function finalPlay(goal: FinalGoal, rerender: () => void) {
       : "";
     result.classList.toggle("gold", !blue);
     element.querySelector(".final-goal-star .star")!.classList.toggle("earned", perfect);
-    if (perfect) awardFinalStar(goal); // (kept: shown on the challenge's screen from now on)
+    if (perfect) {
+      awardFinalStar(goal); // (kept: shown on the challenge's screen from now on)
+      recordFinalSolve(goal, moves); // (to watch back: Replay)
+    }
     if (run) {
       // (the run won: all its stars, the counter up to the stages' full count)
       warm = WARMUPS + 1;
@@ -475,7 +488,8 @@ export function finalPlay(goal: FinalGoal, rerender: () => void) {
       if (perfect) sound.fanfare(0); // (the three-star fanfare of the levels)
       // (solved: Continue, back to the challenge's screen, where a star earned shows)
       const again = element.querySelector<HTMLElement>(".final-again")!;
-      again.querySelector("button")!.textContent = "Continue";
+      again.querySelector<HTMLElement>(".final-back")!.hidden = true;
+      again.querySelector(".final-retry")!.textContent = "Continue";
       again.hidden = false;
     }, reduced ? 0 : stampDelay);
     result.classList.toggle("final-won", perfect);
@@ -511,8 +525,109 @@ export function finalPlay(goal: FinalGoal, rerender: () => void) {
     if (element.classList.contains("solved-final")) go("#/final", true);
     else rerender();
   });
+  // The goal's name and star: a press hides the hints bought (their marks on the tiles), another
+  // shows them again
+  const goalButton = element.querySelector<HTMLElement>(".final-goal-star")!;
+  goalButton.addEventListener("click", () => {
+    const hide = element.classList.toggle("hide-hints");
+    goalButton.setAttribute("aria-pressed", String(hide));
+  });
+  // Back (out of time): to the challenge's screen
+  element.querySelector(".final-back")!.addEventListener("click", () => go("#/final", true));
   draw(Math.floor(TILES / 2), state);
   showHintButton();
   if (run) nextWarmup(); // (the first warm-up)
   return element;
+}
+
+// Replay (once the goal's star is earned, in place of the hint button): a popup, "Your solution",
+// as on the levels (replayDialog.ts, whose board is 5x5: this one draws the 6x6 board itself, in
+// its own skin). The solve that earned the star (a star earned before solves were kept: the stored
+// solution), on the start board, each move numbered on its tile; < and > step through it, and so
+// does a tap on the next move's tile.
+function openFinalReplay(goal: FinalGoal) {
+  const recorded = finalSolve(goal);
+  const moves = recorded ?? SOLUTION[goal];
+  const dialog = popup("replay-dialog final-dark final-replay", `<h2>${recorded ? "Your solution" : "A solution"}</h2>`, `
+    <div class="replay-board">
+      <div class="flip-tiles final-tiles">
+        <div class="board final-grid" role="grid" aria-label="The board">
+          ${[...BOARD].map((bit, k) => `<button type="button" class="tile${bit === "1" ? " one" : ""}" data-tile="${k}"
+            aria-label="Tile ${Math.floor(k / SIZE) + 1}, ${(k % SIZE) + 1}"></button>`).join("")}
+        </div>
+        <div class="moves">
+          <button type="button" class="back" aria-label="Back one move" title="Back one move">&lt;</button>
+          <span class="move-number" aria-live="polite"></span>
+          <button type="button" class="forward" aria-label="Forward one move" title="Forward one move">&gt;</button>
+        </div>
+      </div>
+    </div>
+    <p class="replay-caption" aria-live="polite"></p>`);
+  const tiles = [...dialog.querySelectorAll<HTMLElement>(".tile")];
+  const caption = dialog.querySelector<HTMLElement>(".replay-caption")!;
+  const number = dialog.querySelector<HTMLElement>(".move-number")!;
+  const back = dialog.querySelector<HTMLButtonElement>(".back")!;
+  const forward = dialog.querySelector<HTMLButtonElement>(".forward")!;
+
+  // A numbered badge per move, on its tile (a tile can have a flip and a force: two badges)
+  const badges = moves.map((move, i) => {
+    const badge = document.createElement("span");
+    badge.className = `move-badge ${move.kind}`;
+    badge.textContent = String(i + 1);
+    tiles[move.tile].append(badge);
+    if (tiles[move.tile].querySelectorAll(".move-badge").length > 1) tiles[move.tile].classList.add("two-badges");
+    return badge;
+  });
+
+  const state = [...BOARD].map(Number);
+  let made = 0;
+  // A move made or taken back: its tiles turn over (a flip: the tile and the 4 around it)
+  const apply = (move: Move) => {
+    const [r, c] = [Math.floor(move.tile / SIZE), move.tile % SIZE];
+    const around = move.kind === "force" ? [[0, 0]] : [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]];
+    for (const [dr, dc] of around) {
+      const [y, x] = [r + dr, c + dc];
+      if (y < 0 || y >= SIZE || x < 0 || x >= SIZE) continue;
+      const k = y * SIZE + x;
+      state[k] ^= 1;
+      tiles[k].style.setProperty("--flip-delay", `${(Math.abs(dr) + Math.abs(dc)) * RIPPLE_MS}ms`);
+      tiles[k].classList.remove("flipping");
+      void tiles[k].offsetWidth; // (restart the animation)
+      tiles[k].classList.add("flipping");
+    }
+  };
+  const show = () => {
+    tiles.forEach((tile, k) => {
+      tile.classList.toggle("one", state[k] === 1);
+      tile.classList.toggle("next-tile", moves[made]?.tile === k);
+    });
+    badges.forEach((badge, i) => {
+      badge.classList.toggle("made", i < made);
+      badge.classList.toggle("next", i === made);
+    });
+    number.textContent = `Move ${made} / ${moves.length}`;
+    back.disabled = made === 0;
+    forward.disabled = made === moves.length;
+    const next = moves[made];
+    caption.textContent = next
+      ? `${made === 0 ? "Tap the next tile, or press >." : ""} Next: ${next.kind} ${made + 1}`.trim()
+      : "Solved!";
+  };
+  forward.addEventListener("click", () => {
+    if (made === moves.length) return;
+    apply(moves[made++]);
+    show();
+  });
+  back.addEventListener("click", () => {
+    if (made === 0) return;
+    apply(moves[--made]);
+    show();
+  });
+  // (a tap on the next move's tile steps forward, like >; the other tiles do nothing)
+  dialog.querySelector(".board")!.addEventListener("click", (e) => {
+    const tile = (e.target as Element).closest<HTMLElement>(".tile");
+    if (tile && Number(tile.dataset.tile) === moves[made]?.tile) forward.click();
+  });
+  dialog.addEventListener("contextmenu", (e) => e.preventDefault());
+  show();
 }

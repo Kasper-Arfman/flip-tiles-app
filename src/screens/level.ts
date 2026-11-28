@@ -22,15 +22,15 @@ import { findTier, levelName, nextLevel, type Level } from "../levels/levels";
 import { go } from "../nav";
 import { sound } from "../sound";
 import {
-  ALL_STARS, HINT_COST, STAR_FLIPS, STAR_MOVES, STAR_SOLVED, award, buyHint, coins, countStars,
+  ALL_STARS, HINT_COST, STAR_FLIPS, STAR_MOVES, STAR_SOLVED, award, buyHint, claimAutoEntry, coins, countStars,
   finishTutorial, hasRecordedSolves, hintsBought, isLevelOpen, isTierComplete, recordSolve, solutionFor, starsOf, tutorialStep,
   type HintGoal,
 } from "../progress";
-import { openCodex } from "./codex";
+import { announceAutoEntry, openCodex } from "./codex";
 import { showBonusTabOf } from "./tier";
 import { confirmFlips, warnsAboutFlips } from "./flipsWarning";
 import { openReplays } from "./replayDialog";
-import { bigStarGold, bigStarSocket, coin, notice, plural, screen, star, topbar } from "./ui";
+import { BULB, bigStarGold, bigStarSocket, coin, notice, plural, screen, star, topbar } from "./ui";
 import { adsAvailable, watchAd } from "../ads";
 import { adOffer } from "../adRewards";
 
@@ -86,7 +86,7 @@ export function levelScreen(level: Level) {
     ${topbar(levelName(level), guided ? undefined : tierHash, `${coin()} <span class="coin-count">${coins()}</span>`)}
     <div class="hint-bar"${guided ? " hidden" : ""}>
       <button type="button" class="replay" hidden>▶ Replay</button>
-      <button type="button" class="open-codex">Codex</button>
+      <button type="button" class="open-codex">${BULB} Codex</button>
       <button type="button" class="buy-hint">Hint · ${coin()} ${HINT_COST}</button>
       <button type="button" class="ad-hint primary" hidden>▶ Free hint <small class="ad-left"></small></button>
     </div>
@@ -331,6 +331,8 @@ export function levelScreen(level: Level) {
     const tier = findTier(level.tier)!;
     const wasComplete = isTierComplete(tier);
     const fresh = award(level, earned);
+    // (Alpha 2's flips-only star: Alpha's Codex entry, made by itself, announced once the stars land)
+    const newEntry = claimAutoEntry();
     // This solve earned the stage's last star: once its stars have landed, the game goes to the
     // menu by itself (no buttons), where the stage's reward flies into the coin pouch
     const stageDone = !wasComplete && isTierComplete(tier);
@@ -389,7 +391,11 @@ export function levelScreen(level: Level) {
       if (perfect || stageDone) sound.fanfare(settled + T.finalePause);
       // (a move taken back before then clears this timer too: see hideResult)
       // (only while the level is still on screen: the player may have gone back already)
-      if (stageDone) {
+      if (newEntry) {
+        // (the new Codex entry's popup; a stage just completed goes to the menu once it is closed)
+        resultTimer = window.setTimeout(() => element.isConnected &&
+          announceAutoEntry(stageDone ? () => element.isConnected && go("#/", true) : undefined), (settled + T.finalePause) * 1000);
+      } else if (stageDone) {
         resultTimer = window.setTimeout(() => element.isConnected && go("#/", true), (settled + T.menuAfter) * 1000);
       }
     }, celebrateIn);

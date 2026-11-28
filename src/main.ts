@@ -5,7 +5,7 @@ import "./styles/index.css"; // (what is where: the top of that file)
 import { findLevel, findTier } from "./levels/levels";
 import { currentRoute, go, goUp, onNavigate } from "./nav";
 import { log, startLog } from "./log";
-import { activeLook, isFinalGoalOpen, isLevelOpen, isTierOpen, loadProgress, tutorialStep } from "./progress";
+import { activeLook, isFinalGoalOpen, isFinalOpen, isLevelOpen, isTierOpen, loadProgress, tutorialStep } from "./progress";
 import { initPurchases } from "./purchases";
 import { initAds } from "./ads";
 import { loadAdRewards } from "./adRewards";
@@ -57,6 +57,11 @@ function render() {
   else if (route.screen === "ranked-play") next = rankedPlay(render);
   else if (route.screen === "ranked-leaderboard") next = rankedLeaderboard(render);
   else if (route.screen === "home") next = homeScreen(render);
+  else if ((route.screen === "final" || route.screen === "final-play") && !isFinalOpen()) {
+    // (not open until every stage is complete: back home, where it doesn't show yet)
+    go("#/", true);
+    return;
+  }
   else if (route.screen === "final") next = finalScreen();
   else if (route.screen === "final-play") {
     // (a goal not open yet: to the challenge's screen, which says what opens it)
