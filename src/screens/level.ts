@@ -23,11 +23,14 @@ import { go } from "../nav";
 import { sound } from "../sound";
 import {
   ALL_STARS, HINT_COST, STAR_FLIPS, STAR_MOVES, STAR_SOLVED, award, buyHint, claimAutoEntry, coins, countStars,
-  finishTutorial, hasRecordedSolves, hintsBought, isLevelOpen, isTierComplete, recordSolve, solutionFor, starsOf, tutorialStep,
-  type HintGoal,
+  finishTutorial, hasRecordedSolves, hintNudgeDue, hintsBought, isLevelOpen, isTierComplete, markHintNudged, recordSolve,
+  solutionFor, starsOf, tutorialStep, type HintGoal,
 } from "../progress";
-import { announceAutoEntry, openCodex } from "./codex";
+import { announceAutoEntry, openCodex, popup } from "./codex";
 import { showBonusTabOf } from "./tier";
+
+// How long a player may struggle with a level never solved before a popup suggests a hint (once)
+const HINT_NUDGE_MS = 60_000;
 import { confirmFlips, warnsAboutFlips } from "./flipsWarning";
 import { openReplays } from "./replayDialog";
 import { BULB, bigStarGold, bigStarSocket, coin, notice, plural, screen, star, topbar } from "./ui";
@@ -183,6 +186,8 @@ export function levelScreen(level: Level) {
   const replayButton = element.querySelector<HTMLButtonElement>(".replay")!;
   const coinCount = element.querySelector<HTMLElement>(".coin-count")!;
 
+  let nudgeTimer = 0; // (the popup suggesting a hint: see "stuck?" below)
+
   // --- hints ---------------------------------------------------------------------------------
   let hintGoal: HintGoal | null = null; // the goal whose hints are shown
 
@@ -320,6 +325,7 @@ export function levelScreen(level: Level) {
       (moves.length > level.minMoves ? STAR_MOVES : 0);
     for (const goal of goals) goal.classList.toggle("missed", (missed & Number(goal.dataset.star)) !== 0);
 
+    if (solved) window.clearTimeout(nudgeTimer); // (solved: no need for the hint popup)
     if (!solved) {
       hideResult();
       element.classList.remove("level-complete");
@@ -422,6 +428,30 @@ export function levelScreen(level: Level) {
     if (next === undefined) return go("#/", true);
     go(nextIsOpen() ? `#/level/${next!.tier}/${next!.number}` : tierHash, true);
   });
+
+  // --- stuck? ----------------------------------------------------------------------------------
+  // A player who has spent HINT_NUDGE_MS on a level never solved, without solving it, is told that
+  // hints can help: a popup, once in the whole game (progress.ts: hintNudgeDue). Not in the
+  // tutorial, nor over another popup. "Buy a hint" does what the Hint button does (which hint;
+  // or, short of coins, the free hint for a video).
+  if (!guided && hintNudgeDue() && !(starsOf(level) & STAR_SOLVED)) {
+    nudgeTimer = window.setTimeout(() => {
+      if (!element.isConnected || !hintNudgeDue() || (starsOf(level) & STAR_SOLVED)) return;
+      if (document.querySelector("dialog[open]")) return;
+      markHintNudged();
+      const dialog = popup("hint-nudge-dialog", `<h2>Struggling with this level?</h2>`, `
+        <p class="hint-dialog-text">Buy a hint! A hint shows one move of a solution, for ${coin()} ${HINT_COST}.</p>
+        <div class="dialog-buttons">
+          <button type="button" class="keep-trying">Keep trying</button>
+          <button type="button" class="primary nudge-hint">Buy a hint</button>
+        </div>`);
+      dialog.querySelector(".keep-trying")!.addEventListener("click", () => dialog.close());
+      dialog.querySelector(".nudge-hint")!.addEventListener("click", () => {
+        dialog.close();
+        (adButton.hidden ? buyButton : adButton).click();
+      });
+    }, HINT_NUDGE_MS);
+  }
 
   showHints();
   showReplayButton();

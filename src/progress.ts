@@ -109,6 +109,8 @@ let codexLessonDone = false;
 let rankedAnnounced = false;
 // The final challenge's reveal was shown (see finalRevealDue)
 let finalRevealed = false;
+// The popup suggesting a hint, to a player stuck on a level, was shown (see hintNudgeDue)
+let hintNudged = false;
 // The stages whose turning Mastered was shown (by id; see newlyMastered); null: never saved yet
 let masteredShown: number[] | null = null;
 
@@ -116,7 +118,7 @@ const KEYS = {
   stars: "progress-v1", wallet: "wallet-v1", hints: "hints-v1", replays: "replays-v1", tutorial: "tutorial-done-v1",
   starTimes: "star-times-v1", entries: "discoveries-v1" /* (the Codex; the old name stays, so saved entries are kept) */,
   codexLesson: "codex-lesson-v1", rankedAnnounced: "ranked-announced-v1", finalRevealed: "final-revealed-v1",
-  masteredShown: "mastered-shown-v1",
+  masteredShown: "mastered-shown-v1", hintNudged: "hint-nudged-v1",
 };
 
 async function read<T>(key: string, fallback: T): Promise<T> {
@@ -132,7 +134,7 @@ const write = (key: string, value: unknown) => void Preferences.set({ key, value
 
 export async function loadProgress() {
   let saved: Partial<ReturnType<typeof NEW_WALLET>>;
-  [stars, saved, hints, replays, tutorialDone, starTimes, entries, codexLessonDone, rankedAnnounced, finalRevealed, masteredShown] = await Promise.all([
+  [stars, saved, hints, replays, tutorialDone, starTimes, entries, codexLessonDone, rankedAnnounced, finalRevealed, masteredShown, hintNudged] = await Promise.all([
     read(KEYS.stars, {}),
     read(KEYS.wallet, {}),
     read(KEYS.hints, {}),
@@ -144,6 +146,7 @@ export async function loadProgress() {
     read(KEYS.rankedAnnounced, false),
     read(KEYS.finalRevealed, false),
     read<number[] | null>(KEYS.masteredShown, null),
+    read(KEYS.hintNudged, false),
   ]);
   // (a player who made Beta's entry before the lesson existed has had it)
   if (entryOf(TIERS[1]) !== undefined) codexLessonDone = true;
@@ -234,6 +237,7 @@ export async function resetProgress() {
   rankedAnnounced = false;
   finalRevealed = false;
   masteredShown = [];
+  hintNudged = false;
   await Promise.all(Object.values(KEYS).map((key) => Preferences.remove({ key })));
   write(KEYS.wallet, wallet);
 }
@@ -302,6 +306,17 @@ export function devOpen(tiers: Tier[]) {
 export function devSetCoins(amount: number) {
   wallet.coins = Math.max(0, Math.round(amount));
   write(KEYS.wallet, wallet);
+}
+
+// (dev console, ft.clearPurchases: as if no coins were ever bought: the bought coins taken off,
+// and the purchases forgotten, so the first purchase counts as first again)
+export function devClearPurchases(): number {
+  const bought = wallet.boughtCoins;
+  wallet.coins = Math.max(0, wallet.coins - bought);
+  wallet.boughtCoins = 0;
+  wallet.purchases = [];
+  write(KEYS.wallet, wallet);
+  return bought;
 }
 
 // A short account of what is saved
@@ -627,6 +642,14 @@ export const rankedNewsDue = () => isRankedOpen() && !rankedAnnounced;
 export function markRankedAnnounced() {
   rankedAnnounced = true;
   write(KEYS.rankedAnnounced, true);
+}
+
+// A player stuck on a level (level.ts: HINT_NUDGE_MS without solving it) is told, once in the
+// game, that hints can help
+export const hintNudgeDue = () => !hintNudged;
+export function markHintNudged() {
+  hintNudged = true;
+  write(KEYS.hintNudged, true);
 }
 
 export const codexLessonDue = () =>

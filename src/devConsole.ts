@@ -10,13 +10,14 @@
 //   ft.completeBonus(5)     every bonus star of a stage (bought too; none: every stage's)
 //   ft.coins(500)           +500 coins (ft.coins(-100): 100 fewer)
 //   ft.setCoins(0)          exactly this many coins
+//   ft.clearPurchases()     the coins bought with real money taken off, the purchases forgotten
 //   ft.clear("epsilon")     a stage's stars gone (its bonus levels' too); none: every star
 //   ft.status()             what is saved now
 //   ft.reveal()             the final challenge's reveal, on the home screen, now (any progress)
 //   ft.mastered("gamma")    a stage's turning Mastered (its stars and bonus stars given if needed)
 // The screen is drawn again after each command, so the change shows at once.
 import { ALL_TIERS, BONUS_TIERS, TIERS, bonusOf, type Tier } from "./levels/levels";
-import { ALL_STARS, coins, devForgetMasteredShown, devOpen, devSetCoins, devSetStars, saveSummary } from "./progress";
+import { ALL_STARS, coins, devClearPurchases, devForgetMasteredShown, devOpen, devSetCoins, devSetStars, saveSummary } from "./progress";
 import { revealFinal } from "./screens/finalReveal";
 
 export function installDevConsole(render: () => void) {
@@ -46,6 +47,7 @@ export function installDevConsole(render: () => void) {
         "  ft.completeBonusAll()   every bonus star of every stage (bought too)",
         "  ft.coins(n)             n more coins (negative: fewer)",
         "  ft.setCoins(n)          exactly n coins",
+        "  ft.clearPurchases()     bought coins taken off, purchases forgotten (first purchase again)",
         "  ft.clear(stage?)        a stage's stars gone, its bonus levels' too; none: every star",
         "  ft.status()             what is saved now",
         "  ft.reveal()             replay the final challenge's reveal (on the home screen)",
@@ -86,6 +88,10 @@ export function installDevConsole(render: () => void) {
     setCoins(amount: number) {
       devSetCoins(amount);
       return done(`Coins: ${coins()}.`);
+    },
+    clearPurchases() {
+      const bought = devClearPurchases();
+      return done(`${bought} bought coins taken off, purchases forgotten. Coins: ${coins()}.`);
     },
     clear(stage?: string | number) {
       const list = stage === undefined ? ALL_TIERS : [...stages(stage), ...bonusesOf(stages(stage))];

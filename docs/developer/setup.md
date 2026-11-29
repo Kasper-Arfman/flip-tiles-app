@@ -110,6 +110,7 @@ browser's console (F12, the *Console* tab), to get to what you want to test with
 | `ft.setCoins(0)` | exactly this many coins |
 | `ft.clear("epsilon")` | a stage's stars gone, its bonus levels' too; `ft.clear()`: every star |
 | `ft.status()` | a table of what is saved |
+| `ft.clearPurchases()` | takes off the coins bought with real money and forgets the purchases (the next one counts as the first again) |
 | `ft.reveal()` | replays the final challenge's reveal on the home screen, whatever the progress |
 | `ft.mastered("gamma")` | replays a stage's turning Mastered (gives it and its bonus levels every star if needed) |
 
