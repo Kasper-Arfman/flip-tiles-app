@@ -156,16 +156,16 @@ export async function loadProgress() {
     read(KEYS.shopLesson, 0),
     read(KEYS.bonusIntroduced, false),
   ]);
-  // (a player who already found a color or shape knows the shop; one who already bought bonus
-  // levels knows them)
-  if (wallet.skins.length > 1 || wallet.shapes.length > 1) shopLesson = 2;
-  if (wallet.unlocked.some((id) => BONUS_TIERS.some((b) => b.id === id))) bonusIntroduced = true;
-  // (a player who made Beta's entry before the lesson existed has had it)
-  if (entryOf(TIERS[1]) !== undefined) codexLessonDone = true;
   // (a wallet saved before skins existed has none; one saved before versions is version 1; a new
   // player has none saved: the newest version)
   const isNew = Object.keys(saved).length === 0;
   wallet = { ...NEW_WALLET(), ...saved, version: saved.version ?? (isNew ? WALLET_VERSION : 1) };
+  // (a player who already found a color or shape knows the shop; one who already bought bonus
+  // levels knows them. After the wallet is read: before, these saw a new player's.)
+  if (wallet.skins.length > 1 || wallet.shapes.length > 1) shopLesson = 2;
+  if (wallet.unlocked.some((id) => BONUS_TIERS.some((b) => b.id === id))) bonusIntroduced = true;
+  // (a player who made Beta's entry before the lesson existed has had it)
+  if (entryOf(TIERS[1]) !== undefined) codexLessonDone = true;
   // Skins and shapes taken out of the game since: gone from the wallet, and one that was on is
   // swapped for the start's (Classic, the square)
   wallet.skins = wallet.skins.filter((id) => SKINS.some((s) => s.id === id));
@@ -501,6 +501,9 @@ export function markBonusIntroduced() {
 const SHOP_STAGE = () => TIERS[3];
 export function shopLessonStep(): "skin" | "shape" | null {
   if (shopLesson >= 2 || !isTierComplete(SHOP_STAGE()) || !wallet.rewarded.includes(SHOP_STAGE().id)) return null;
+  // (the Codex lesson first: both due at once, for a player from before the lessons, would send
+  // the player between the Codex and home forever, main.ts)
+  if (codexLessonDue()) return null;
   // (nothing left to find of that kind: that step is skipped)
   if (shopLesson === 0 && skinsLeft().length) return "skin";
   if (shapesLeft().length) return "shape";

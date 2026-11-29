@@ -197,7 +197,7 @@ describe("unlocking", () => {
   });
 
   it("the shop lesson: after Delta's coins, a color then a shape, once", async () => {
-    const app = await startApp();
+    const app = await startApp({ "codex-lesson-v1": true }); // (Beta's Codex lesson done: it comes first)
     for (const stage of app.TIERS.slice(0, 4)) for (const level of stage.levels) app.award(level, ALL);
     expect(app.shopLessonStep()).toBe(null); // (Delta's coins not paid yet: the home screen pays them)
     app.payStageRewards();
@@ -209,6 +209,19 @@ describe("unlocking", () => {
     app.advanceShopLesson();
     expect(app.shopLessonStep()).toBe(null);
     expect((await restartApp()).shopLessonStep()).toBe(null);
+  });
+
+  it("a player from before the lessons, past Delta with no Beta entry: the Codex lesson first, not both (main.ts would send them back and forth forever)", async () => {
+    const app = await startApp({ "wallet-v1": { version: 3, coins: 300, unlocked: [], rewarded: [1, 2, 3, 4] } });
+    for (const stage of app.TIERS.slice(0, 4)) for (const level of stage.levels) app.award(level, ALL);
+    expect(app.codexLessonDue()).toBe(true);
+    expect(app.shopLessonStep()).toBe(null);
+  });
+
+  it("a player who already owns a color skips the shop lesson (the wallet read first)", async () => {
+    const app = await startApp({ "wallet-v1": { version: 3, coins: 300, unlocked: [], rewarded: [1, 2, 3, 4], skins: ["classic", "x"] } });
+    for (const stage of app.TIERS.slice(0, 4)) for (const level of stage.levels) app.award(level, ALL);
+    expect(app.shopLessonStep()).toBe(null);
   });
 
   it("bonus levels added in an update: open to whoever bought them, and their reward isn't paid twice", async () => {
