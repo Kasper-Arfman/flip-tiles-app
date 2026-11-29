@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host",
+    "playground": "vite --host --open /playground.html",
     "serve": "npx --yes netlify-cli dev",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",

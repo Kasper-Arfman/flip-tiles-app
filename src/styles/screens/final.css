@@ -657,9 +657,13 @@ html:has(.final-screen) {
 }
 
 
-/* The flash before a tile turns over: on the levels a brightness filter (flip-tiles.css, glow),
-   which does nothing for black, so here a burst of light over the tile instead (its ::before, the
+/* The flash before a tile turns over: on the levels a white layer (flip-tiles.css, .glint), too
+   bright on black, so here a fainter burst of light over the tile instead (its ::before, the
    solved wave's flash layer), at the same moment: the flash time, from the tile's ripple delay */
+.final-tiles .tile .glint {
+  display: none;
+}
+
 .final-tiles .tile.flipping::before {
   animation: final-flash var(--flash-time) ease-in-out var(--flip-delay) both;
 }

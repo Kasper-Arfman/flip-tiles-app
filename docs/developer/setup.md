@@ -71,12 +71,24 @@ npm run dev       # start the dev server
 Leave it running while you work. Saving a file updates the page right away. Stop it with
 `Ctrl+C`.
 
+### The animation playground
+
+`npm run playground` (or `/playground.html` on the running dev server) plays the game's
+animations on their own, again and again, so you can work on them without playing a level. Save a
+CSS file and the next loop shows the change. Pick a scene, slow motion (½× to ⅒×) and a skin; the
+choice stays in the address, so a refresh plays the same. **Frames** counts the frames that came
+late while it played: 0 is smooth, red means it stuttered. Open the Network address on your phone
+to measure there, where it matters. Add scenes in `src/playground.ts` (`SCENES`). Developers call
+this a *sandbox* or *component playground* (Storybook is the big tool for it); for one board, a page
+of our own is enough. The page is left out of the build, so players never see it.
+
 ## Commands
 
 | Command | What it does |
 |---|---|
 | `npm install` | download the dependencies into `node_modules/` |
 | `npm run dev` | dev server with live reload, also reachable from your phone |
+| `npm run playground` | the dev server, opened on the animation playground (below) |
 | `npm run build` | type check, then build into `dist/` |
 | `npm run preview` | serve the built `dist/` |
 | `npm test` | the unit tests (`tests/`), once; `npm run test:watch` keeps rerunning them |

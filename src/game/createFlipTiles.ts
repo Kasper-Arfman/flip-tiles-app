@@ -121,14 +121,16 @@ export function createFlipTiles(options: FlipTilesOptions = {}): HTMLElement {
     return `<button type="button" class="tile${one ? " one" : ""}" style="--wave-delay: ${waveDelay(k)}ms"
       data-tile="${k}" aria-label="Tile ${Math.floor(k / 5) + 1}, ${(k % 5) + 1}">
       <span class="force-mark"></span><span class="flip-mark"></span>
-      <span class="made-flip"></span><span class="made-force"></span></button>`;
+      <span class="made-flip"></span><span class="made-force"></span><span class="glint"></span></button>`;
   }).join("");
 
   const wires = WIRES.map((wire) => {
     const points = wire.map((p) => p.join(",")).join(" ");
     const style = `--wire-start: ${wire[0][1] / CELLS}; --wire-time: ${(wire.length - 1) * WIRE_STEP}ms`;
-    return `<polyline class="wire" points="${points}" pathLength="1" style="${style}" />` +
-      `<polyline class="pulse" points="${points}" pathLength="1" style="${style}" />`;
+    // (each line twice: a wide faint one under it as its glow, instead of a blur, which phones
+    // must redraw every frame: see flip-tiles.css)
+    return ["wire halo", "wire", "pulse halo", "pulse"]
+      .map((cls) => `<polyline class="${cls}" points="${points}" pathLength="1" style="${style}" />`).join("");
   }).join("");
 
   const solverHtml = solver ? `

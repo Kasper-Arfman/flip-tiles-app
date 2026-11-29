@@ -98,17 +98,31 @@
    then the tile turns over */
 .tile.flipping {
   animation:
-    glow var(--flash-time) ease-in-out var(--flip-delay) both,
     flip-over var(--flip-time) linear calc(var(--flip-delay) + var(--flash-time)) both;
+}
+
+/* (the flash: a white layer on the tile fading in and out. Not a brightness filter: phones
+   redraw a filter every frame, an opacity they don't) */
+.tile .glint {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tile.flipping .glint {
+  animation: glow var(--flash-time) ease-in-out var(--flip-delay) both;
 }
 
 @keyframes glow {
   0%,
   100% {
-    filter: brightness(1) saturate(1);
+    opacity: 0;
   }
   50% {
-    filter: brightness(1.6) saturate(0.6);
+    opacity: 0.45;
   }
 }
 
@@ -195,7 +209,6 @@
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter: drop-shadow(0 0 2px rgba(255, 170, 60, 0.9));
   pointer-events: none;
 }
 
@@ -218,6 +231,18 @@
   stroke: #ffffff;
   stroke-width: 0.09;
   stroke-dasharray: 0.04 2;
+}
+
+/* The glow: each line again, under it, wide and faint in orange (a blur, drop-shadow, looked the
+   same but made phones redraw and blur the whole board every frame: the animation stuttered) */
+.wire.halo {
+  stroke: rgba(255, 170, 60, 0.45);
+  stroke-width: 0.16;
+}
+
+.pulse.halo {
+  stroke: rgba(255, 170, 60, 0.6);
+  stroke-width: 0.22;
 }
 
 
