@@ -6,7 +6,7 @@
 // bought with coins.
 import { bonusOf, type Level, type Tier } from "../levels/levels";
 import {
-  ALL_STARS, GRADE_UNLOCK_COST, bonusCostOf, bonusRewardOf, buyBonus, buyGrade, canBuyBonus, canBuyGrade, coins,
+  ALL_STARS, GRADE_UNLOCK_COST, bonusCostOf, buyBonus, buyGrade, canBuyBonus, canBuyGrade, coins,
   countStars, isTierOpen, maxStars, starsOf, starsToUnlockGrade, tierStars,
 } from "../progress";
 import { go } from "../nav";
@@ -16,15 +16,16 @@ import { canTopUp, openTopUp } from "./topUp";
 import { LOCK, coin, miniBoard, plural, screen, stageTitle, star, starRow, topbar } from "./ui";
 
 // A complete stage's bonus levels, not bought yet: a popup offering them (what they are, what
-// they cost, what completing them pays back). Short of coins: how many, and Top up. (From the
+// they cost). Short of coins: how many, and Top up. (From the
 // strip under the stage's card on the home screen, and from the stage's swap button.)
 export function offerBonus(bonus: Tier, rerender: () => void) {
   const short = coins() < bonusCostOf(bonus);
-  const dialog = popup("bonus-offer-dialog blue-stars", `<h2>Bonus levels</h2>`, `<div class="bonus-offer">
+  // (Alpha's is one level: said in the singular)
+  const one = bonus.levels.length === 1;
+  const dialog = popup("bonus-offer-dialog blue-stars", `<h2>${one ? "Bonus level" : "Bonus levels"}</h2>`, `<div class="bonus-offer">
       <ul class="bonus-offer-list">
-        <li>${bonus.levels.length} new ${bonus.main!.name} puzzles</li>
+        <li>${one ? "1 new" : `${bonus.levels.length} new`} ${bonus.main!.name} puzzle${one ? "" : "s"}</li>
         <li>${star(true)} ${maxStars(bonus)} stars to earn</li>
-        <li>Complete them all and get ${coin()} ${bonusRewardOf(bonus)} back</li>
       </ul>
       <button type="button" class="button buy-bonus"${short ? " disabled" : ""}>Unlock for ${coin()} ${bonusCostOf(bonus)}</button>
       ${short ? `<p class="bonus-offer-short">You have ${coin()} ${coins()}.

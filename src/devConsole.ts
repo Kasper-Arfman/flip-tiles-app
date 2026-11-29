@@ -12,9 +12,12 @@
 //   ft.setCoins(0)          exactly this many coins
 //   ft.clear("epsilon")     a stage's stars gone (its bonus levels' too); none: every star
 //   ft.status()             what is saved now
+//   ft.reveal()             the final challenge's reveal, on the home screen, now (any progress)
+//   ft.mastered("gamma")    a stage's turning Mastered (its stars and bonus stars given if needed)
 // The screen is drawn again after each command, so the change shows at once.
 import { ALL_TIERS, BONUS_TIERS, TIERS, bonusOf, type Tier } from "./levels/levels";
-import { ALL_STARS, coins, devOpen, devSetCoins, devSetStars, saveSummary } from "./progress";
+import { ALL_STARS, coins, devForgetMasteredShown, devOpen, devSetCoins, devSetStars, saveSummary } from "./progress";
+import { revealFinal } from "./screens/finalReveal";
 
 export function installDevConsole(render: () => void) {
   // A stage by name ("epsilon", "Eta") or difficulty (5); none: every stage
@@ -45,6 +48,8 @@ export function installDevConsole(render: () => void) {
         "  ft.setCoins(n)          exactly n coins",
         "  ft.clear(stage?)        a stage's stars gone, its bonus levels' too; none: every star",
         "  ft.status()             what is saved now",
+        "  ft.reveal()             replay the final challenge's reveal (on the home screen)",
+        "  ft.mastered(stage)      replay a stage's turning Mastered (\"gamma\" or 3)",
         "(Completed stages pay their coin reward on the home screen, as in the game.)",
       ].join("\n"));
     },
@@ -86,6 +91,26 @@ export function installDevConsole(render: () => void) {
       const list = stage === undefined ? ALL_TIERS : [...stages(stage), ...bonusesOf(stages(stage))];
       devSetStars(list, 0);
       return done(stage === undefined ? "Every star gone." : `Stars gone: ${stages(stage)[0].name} (and its bonus levels).`);
+    },
+    // The animations, to watch again without playing up to them
+    reveal() {
+      if (location.hash !== "#/" && location.hash !== "") location.hash = "#/";
+      else render();
+      // (once the home screen is up, its title in)
+      window.setTimeout(() => {
+        const home = document.querySelector<HTMLElement>(".home-screen");
+        if (home) revealFinal(home);
+      }, 1200);
+      return "The reveal starts in a moment.";
+    },
+    mastered(stage: string | number = "gamma") {
+      const [tier] = stages(stage);
+      devSetStars([tier, ...bonusesOf([tier])], ALL_STARS);
+      devOpen(bonusesOf([tier]));
+      devForgetMasteredShown(tier);
+      if (location.hash !== "#/" && location.hash !== "") location.hash = "#/";
+      else render();
+      return `${tier.name} turns Mastered in a moment.`;
     },
     status() {
       const summary = saveSummary();

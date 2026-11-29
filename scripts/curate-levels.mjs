@@ -283,6 +283,9 @@ for (let s = 0; s < HALF; s++) {
 //   1.2  one green tile in gold, diagonally next to the middle (row 4, column 4): 1 force
 //   1.3  one green tile in gold, in the middle: 1 force
 const TUTORIAL = 1;
+// (Alpha, the stage, has the first two: the guided steps; 1.3 is Bonus Alpha's one level, so the
+// stages have 666 stars, the number at which the final challenge opens)
+const ALPHA_LEVELS = 2;
 const tutorial = [MASKS[12], ALL ^ (1 << 18), ALL ^ (1 << 12)];
 for (let k = 0; k < N; k++) {
   // (check: these are all the single tiles that flips alone can clear, up to symmetry)
@@ -302,6 +305,8 @@ for (const board of tiers.get(TUTORIAL)) {
 // too trivial. Four boards, each given by its 2 flips as (row, column), counted from 1 at the top
 // left, and the color it ends on. Shown exactly as listed, in this order.
 const BETA = 2;
+// (the 2-flip boards found by the rules: not Beta's levels, but its bonus levels draw from them)
+const betaFound = tiers.get(BETA) ?? [];
 const beta = [
   { flips: [[3, 3], [3, 4]], endsOn: 0 }, // two side by side in the middle
   { flips: [[1, 3], [5, 3]], endsOn: 1 }, // the top and bottom middle
@@ -458,25 +463,31 @@ const output = {
   seed: SEED,
   tiers: [...tiers.keys()].sort((x, y) => x - y).map((difficulty) => {
     const all = tiers.get(difficulty);
-    // (the hand-made tiers, the tutorial and Beta: all of their boards, in their order)
+    // (the hand-made tiers, the tutorial and Beta: all of their boards, in their order; Alpha only
+    // its first two, the guided steps: its third is its bonus level, see the bonus levels below)
     const handMade = difficulty === TUTORIAL || difficulty === BETA;
-    const picked = handMade ? all : pickGraded(all, random(SEED * 1000 + difficulty), difficulty);
+    const picked = difficulty === TUTORIAL ? all.slice(0, ALPHA_LEVELS)
+      : handMade ? all : pickGraded(all, random(SEED * 1000 + difficulty), difficulty);
     return writeTier(difficulty, all, picked, { handMade, released: RELEASED, seed: SEED * 7919 + difficulty });
   }),
 };
 
 // --- the bonus levels -------------------------------------------------------------------------
-// Each stage from Gamma on also has bonus levels, shown in the stage once it is complete: boards
-// of the same difficulty, by the same rules, that are not in the game yet (not in any stage, nor
-// among another stage's bonus levels). BONUS_PER_STAGE in all (600 stars), in whole rows of 4,
-// shared out over its grades (minMoves) a row at a time, in turn: as evenly as can be, and a grade
-// that runs out of boards leaves its share to the others. A stage with fewer boards than that has
-// all it can (in whole rows). From BONUS_FROM on: Gamma is too easy for bonus levels.
-// Epsilon has only 68 new boards; it gets 66 (BONUS_COUNT), so the bonus levels give 4998 stars
-// in all (8 x 600 + 198): with the stages' own, a round number to come.
-const BONUS_FROM = 4;
+// Every stage also has bonus levels, shown in the stage once it is complete: boards of the same
+// difficulty, by the same rules, that are not in the game yet (not in any stage, nor among another
+// stage's bonus levels). BONUS_PER_STAGE in all (600 stars), in whole rows of 4, shared out over
+// its grades (minMoves) a row at a time, in turn: as evenly as can be, and a grade that runs out of
+// boards leaves its share to the others. A stage with fewer boards than that has all it can (in
+// whole rows). Some have another number (BONUS_COUNT; one not of whole rows: its last row short):
+//   Alpha    1: its third tutorial board, the single tile in the middle (hand-made, as Alpha)
+//   Beta    33: from the 2-flip boards the rules find (not Beta's own levels, which are hand-made)
+//   Gamma, Delta, Epsilon 66 each (Epsilon has only 68 new boards)
+//   Zeta   100
+//   Mu     334: the last stage, the most
+// so the bonus levels give 4998 stars in all (1666 levels: 1 + 33 + 3 x 66 + 100 + 5 x 200 + 334):
+// with the final challenge's two, 5000.
 const BONUS_PER_STAGE = 200;
-const BONUS_COUNT = { 5: 66 };
+const BONUS_COUNT = { 1: 1, 2: 33, 3: 66, 4: 66, 5: 66, 6: 100, 12: 334 };
 const ROW = 4;
 const inGame = new Set(output.tiers.flatMap((t) => t.levels.map((l) => representative(fromBoardString(l.board)))));
 
@@ -534,12 +545,21 @@ if (!FRESH) {
   }
 }
 
-output.bonus = [...tiers.keys()].filter((d) => d >= BONUS_FROM).sort((x, y) => x - y).map((difficulty) => {
-  // (not a grade left out of the stage, GRADE_COUNT 0: it isn't wanted in the bonus levels either)
-  const all = tiers.get(difficulty).filter((b) => GRADE_COUNT[difficulty]?.[b.minMoves] !== 0);
-  const picked = pickBonus(all, random(SEED * 1000 + 500 + difficulty), RELEASED_BONUS, BONUS_COUNT[difficulty] ?? BONUS_PER_STAGE);
+output.bonus = [...tiers.keys()].sort((x, y) => x - y).map((difficulty) => {
+  // (Beta's: from the boards the rules found, not its hand-made ones; not a grade left out of the
+  // stage, GRADE_COUNT 0: it isn't wanted in the bonus levels either)
+  const all = (difficulty === BETA ? betaFound : tiers.get(difficulty))
+    .filter((b) => GRADE_COUNT[difficulty]?.[b.minMoves] !== 0);
+  const total = BONUS_COUNT[difficulty] ?? BONUS_PER_STAGE;
+  // (Alpha's: hand-made, the tutorial boards the stage doesn't have, shown as they are; their
+  // state isn't in the standard form the other boards are in, so compared by that)
+  const handMade = difficulty === TUTORIAL;
+  const picked = handMade
+    ? all.filter((b) => !inGame.has(representative(b.state))).slice(0, total)
+    : pickBonus(all, random(SEED * 1000 + 500 + difficulty), RELEASED_BONUS, total);
+  if (picked.length !== total) throw new Error(`Bonus ${difficulty}: ${picked.length} boards, not ${total}`);
   for (const board of picked) inGame.add(board.state);
-  return writeTier(difficulty, all, picked, { released: RELEASED_BONUS, prefix: "b", seed: SEED * 7919 + 500 + difficulty });
+  return writeTier(difficulty, all, picked, { handMade, released: RELEASED_BONUS, prefix: "b", seed: SEED * 7919 + 500 + difficulty });
 });
 
 mkdirSync(dirname(OUT), { recursive: true });

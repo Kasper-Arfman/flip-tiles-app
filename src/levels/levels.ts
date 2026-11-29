@@ -94,8 +94,8 @@ export const TIERS: Tier[] = data.tiers.map((tier, t) => {
   return makeTier(tier, tier.difficulty, stage, stage, symbol);
 });
 
-// The bonus levels of each stage from Gamma on: levels of the same difficulty that aren't in the
-// game otherwise, up to 40 per group (see scripts/curate-levels.mjs). They are a tier of their
+// The bonus levels of each stage: levels of the same difficulty that aren't in the game otherwise
+// (Alpha's one is its third tutorial board; see scripts/curate-levels.mjs). They are a tier of their
 // own (`main`: their stage), shown inside their stage once it is complete (every star), with a tab
 // per group; all their groups are open at once. Their stars count in the total, but not towards
 // opening the stages, the Codex or ranked mode.
@@ -104,7 +104,7 @@ export const BONUS_TIERS: Tier[] = (data.bonus as TierData[]).map((tier) => {
   return makeTier(tier, BONUS_ID + tier.difficulty, `Bonus ${main.stage}`, main.stage, main.symbol, main);
 });
 
-// A stage's bonus levels (none for Alpha and Beta)
+// A stage's bonus levels
 export const bonusOf = (tier: Tier) => BONUS_TIERS.find((b) => b.main === tier);
 
 // Every tier, the stages first

@@ -58,6 +58,10 @@ test("a new player plays the tutorial, and the stars are kept", async ({ page })
   await expect(page).toHaveURL(/#\/level\/1\/2$/);
   await solve(page, hold);
   await page.locator(".next-level").click();
+  // (on to Beta's levels, which the tutorial's stars open)
+  await expect(page).toHaveURL(/#\/tier\/2$/);
+  await expect(page.locator(".tier-screen")).toBeVisible();
+  await page.goto("./#/");
   await expect(page.locator(".home-screen")).toBeVisible();
   const stars = await page.locator(".wealth .pill").first().textContent();
   expect(Number(stars!.trim().split(" ")[0])).toBeGreaterThanOrEqual(2);
@@ -70,7 +74,7 @@ test("every screen opens", async ({ page }) => {
   await returningPlayer(page);
   for (const [hash, selector] of [
     ["#/", ".home-screen"], ["#/how-to-play", ".how-to-play-screen"], ["#/shop", ".shop-screen"],
-    ["#/codex", ".codex-screen"], ["#/tier/1", ".tier-screen"], ["#/level/1/3", ".level-screen .tile"],
+    ["#/codex", ".codex-screen"], ["#/tier/1", ".tier-screen"], ["#/level/1/2", ".level-screen .tile"],
     ["#/debug", ".debug-screen"],
   ]) {
     await page.goto(`./${hash}`);
@@ -192,7 +196,7 @@ test("the game plays offline once it has been opened (the web version)", async (
   await page.evaluate(() => navigator.serviceWorker.ready);
   await context.setOffline(true);
   await page.reload();
-  await page.goto("./#/level/1/3");
+  await page.goto("./#/level/1/2");
   await expect(page.locator(".level-screen .tile").first()).toBeVisible();
   await context.setOffline(false);
 });

@@ -27,18 +27,19 @@ describe("levels", () => {
     expect(ALL_TIERS.flatMap((t) => t.levels).flatMap(checkFewestMoves)).toEqual([]);
   });
 
-  it("bonus levels for every stage from Delta on: its difficulty, 200 (600 stars) each, Epsilon 66: 4998 stars, all new", () => {
-    expect(BONUS_TIERS.map((t) => t.main)).toEqual(TIERS.slice(3));
+  it("bonus levels for every stage: its difficulty, 200 (600 stars) each, some fewer, Mu more: 4998 stars, all new", () => {
+    expect(BONUS_TIERS.map((t) => t.main)).toEqual(TIERS);
     expect(BONUS_TIERS.reduce((n, t) => n + 3 * t.levels.length, 0)).toBe(4998);
     for (const tier of BONUS_TIERS) {
       expect(bonusOf(tier.main!)).toBe(tier);
       expect(tier.main!.difficulty).toBe(tier.difficulty);
       expect(tier.id).toBe(BONUS_ID + tier.difficulty);
       expect(findTier(tier.id)).toBe(tier);
-      // (Epsilon has only 68 new boards; it gets 66, its last row short. Every other stage: its
-      // full 200, in whole rows)
-      expect(tier.levels.length).toBe(tier.difficulty === 5 ? 66 : 200);
-      if (tier.difficulty !== 5) for (const grade of tier.grades) expect(grade.length % 4).toBe(0);
+      // (Alpha 1, Beta 33, Gamma to Epsilon 66, Zeta 100, Mu 334, a short last row where not whole
+      // rows. Every other stage: its full 200, in whole rows)
+      const counts: Record<number, number> = { 1: 1, 2: 33, 3: 66, 4: 66, 5: 66, 6: 100, 12: 334 };
+      expect(tier.levels.length).toBe(counts[tier.difficulty] ?? 200);
+      if (!counts[tier.difficulty]) for (const grade of tier.grades) expect(grade.length % 4).toBe(0);
     }
     // (checkLevels: no puzzle twice, in the stages and the bonus levels together)
   });

@@ -42,6 +42,7 @@ test.beforeEach(async ({ page }) => {
     // (past the Codex lesson and the popup that ranked is open, which would come first)
     localStorage.setItem("CapacitorStorage.codex-lesson-v1", "true");
     localStorage.setItem("CapacitorStorage.ranked-announced-v1", "true");
+    localStorage.setItem("CapacitorStorage.final-revealed-v1", "true");
     localStorage.setItem("CapacitorStorage.progress-v1", JSON.stringify(stars));
   }, stars);
   await page.goto("about:blank");

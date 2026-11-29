@@ -100,6 +100,65 @@ function noise({ at = 0, length, volume, freq }: { at?: number; length: number; 
   source.start(start);
 }
 
+// TV static: white noise over the whole range of pitches (only the lowest cut off, no single
+// pitch to it, unlike noise() above), its loudness chopped up every few milliseconds, at random,
+// so it crackles and flutters like a set losing its picture
+function staticBurst(at: number, length: number, volume: number) {
+  const ctx = audio();
+  if (!ctx) return;
+  const start = ctx.currentTime + at;
+  const samples = Math.ceil(ctx.sampleRate * length);
+  const buffer = ctx.createBuffer(1, samples, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  const chunk = Math.round(ctx.sampleRate * 0.004); // (a new loudness every 4 ms)
+  let level = 1;
+  for (let i = 0; i < samples; i++) {
+    if (i % chunk === 0) level = Math.random() < 0.25 ? 0.1 : 0.5 + Math.random() * 0.5;
+    const fade = Math.min(1, i / (chunk / 2), (samples - i) / chunk); // (no click at either end)
+    data[i] = (Math.random() * 2 - 1) * level * fade;
+  }
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  const filter = ctx.createBiquadFilter();
+  filter.type = "highpass";
+  filter.frequency.value = 900;
+  const gain = ctx.createGain();
+  gain.gain.value = volume;
+  source.connect(filter).connect(gain).connect(ctx.destination);
+  source.start(start);
+}
+
+// Wind howling: noise through a narrow band whose pitch rises and falls in slow gusts, swelling
+// and fading, so it moans (volume: its loudest)
+function howlWind(at: number, length: number, volume: number) {
+  const ctx = audio();
+  if (!ctx) return;
+  const start = ctx.currentTime + at;
+  const samples = Math.ceil(ctx.sampleRate * length);
+  const buffer = ctx.createBuffer(1, samples, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < samples; i++) data[i] = Math.random() * 2 - 1;
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  const filter = ctx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.Q.value = 14;
+  // (the gusts: the pitch moaning up and down, a little at random)
+  const f = filter.frequency;
+  f.setValueAtTime(260 + Math.random() * 60, start);
+  const gusts = 4;
+  for (let g = 1; g <= gusts; g++) {
+    f.exponentialRampToValueAtTime((g % 2 ? 620 : 330) + Math.random() * 140, start + (length * g) / gusts);
+  }
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + length * 0.3);
+  gain.gain.setValueAtTime(volume, start + length * 0.6);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+  source.connect(filter).connect(gain).connect(ctx.destination);
+  source.start(start);
+}
+
 // A soft bell, like a marimba or a glockenspiel (the sound of today's casual games): a pure tone
 // with two quieter overtones that die away faster, so it starts bright and ends round
 function bell(freq: number, at: number, length: number, volume: number) {
@@ -143,9 +202,9 @@ export const sound = {
     tone({ freq: vary(2637), at: 0.06, length: 0.2, volume: 0.07, type: "square" });
   },
   // A warm-up of the final challenge's run solved (step: 0 for the first): a short bleep, one note
-  // higher up a major scale each time, from C5 to E6 for the tenth
+  // higher up a major scale each time, from C5 to F6 for the eleventh
   climb(step: number) {
-    const scale = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16];
+    const scale = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17];
     const freq = C5 * 2 ** (scale[Math.min(step, scale.length - 1)] / 12);
     tone({ freq, length: 0.07, volume: 0.08, type: "square" });
     tone({ freq: freq * 1.5, at: 0.05, length: 0.16, volume: 0.06, type: "square" });
@@ -162,6 +221,44 @@ export const sound = {
   },
   tap() {
     tone({ freq: 900, to: 700, length: 0.04, volume: 0.06 });
+  },
+  // A stage turning Mastered (masterAnim.ts): the laser's zap through the bars, then (the lattice
+  // forming in silence) a bright chime of bells, high up
+  laser(at = 0) {
+    tone({ freq: 300, to: 2400, type: "square", at, length: 1.1, volume: 0.04 });
+    tone({ freq: 600, to: 4800, at, length: 1.1, volume: 0.05 });
+  },
+  chime(at = 0) {
+    [C6, E6, G6, C6 * 2].forEach((freq, i) => bell(freq, at + i * 0.07, 1.6, 0.09));
+  },
+  // The final challenge's reveal (finalReveal.ts): a glitch's static, a lightning strike's crack
+  // and roll, and the low rumble of something rising from below
+  // (a TV losing its picture for an instant: a crackle of static, as long as the picture is gone:
+  // seconds)
+  glitch(length: number, at = 0) {
+    staticBurst(at, length, 0.16);
+  },
+  thunder(at = 0) {
+    noise({ at, length: 0.12, volume: 0.5, freq: 2200 });
+    noise({ at: at + 0.05, length: 1.2, volume: 0.6, freq: 160 });
+  },
+  // (the seal bursting open: a blast of static and a rush of air rising)
+  burst(at = 0) {
+    staticBurst(at, 0.35, 0.3);
+    tone({ freq: 90, to: 900, type: "sawtooth", at, length: 0.6, volume: 0.06 });
+    noise({ at, length: 0.8, volume: 0.4, freq: 600 });
+  },
+  // (Digamma rising: an ominous howl, wind moaning in gusts, over a low drone that beats slowly)
+  howl(at = 0, length = 3.5) {
+    howlWind(at, length, 0.5);
+    howlWind(at + 0.15, length - 0.15, 0.35);
+    tone({ freq: 73.4, at, length, volume: 0.06, hold: true });
+    tone({ freq: 77, at, length, volume: 0.05, hold: true });
+  },
+  rumble(at = 0, length = 2.5) {
+    tone({ freq: 55, to: 38, type: "sawtooth", at, length, volume: 0.12, hold: true });
+    tone({ freq: 82, to: 55, type: "triangle", at, length, volume: 0.1, hold: true });
+    noise({ at, length, volume: 0.35, freq: 90 });
   },
 };
 

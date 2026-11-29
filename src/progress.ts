@@ -23,8 +23,8 @@ export const ALL_STARS = STAR_SOLVED | STAR_FLIPS | STAR_MOVES;
 
 // A tier opens when the player has earned UNLOCK_SHARE of all the stars of the tiers before it
 // (rounded up), or when it is bought with coins. Alpha is always open. So the cost grows with the
-// game: Gamma needs 15 of the 21 stars of Alpha and Beta, and so on. The exception is Beta, which
-// opens sooner (BETA_STARS of Alpha's 9) to get new players going.
+// game: Gamma needs 15 of the 18 stars of Alpha and Beta, and so on. The exception is Beta, which
+// opens sooner (BETA_STARS of Alpha's 6: what the tutorial's two steps give) to get new players going.
 export const UNLOCK_SHARE = 0.8;
 export const BETA_STARS = 5;
 
@@ -59,17 +59,18 @@ export const BOX_BUNDLE = 10; // at most this many boxes opened at once (Open 2 
 // levels (50 each).
 export const UNLOCK_ALL_COST = 10_000;
 export const STAGE_REWARD = 50; // for completing a stage: every star in it
-// A stage's bonus levels: bought with coins once the stage is complete, and paying part of it
-// back for completing them (every bonus star): 150, and 75 back. Epsilon's are fewer (66
-// levels, not 200): 50, and 25 back. The stages' rewards (12 x 50 = 600) are just short of all
-// of them (600 - 8 x 75 - 25 = -25): even a player who never needs a hint watches a few videos
-// to play everything; hints, and the shop, take many more (or coin packs).
+// A stage's bonus levels: bought with coins once the stage is complete. Completing them pays
+// nothing back: their stars, and the stage's card turning Mastered, are the reward. 150 (200
+// levels); others by their size (BONUS_PRICES): Alpha's (1 level) 10, Beta's (33), Gamma's,
+// Delta's and Epsilon's (66) 50, Zeta's (100) 100, Mu's (334) 200: 1,260 in all, against the
+// stages' rewards, 12 x 50 = 600. So a player who never needs a hint watches videos (or buys
+// coins) to play every bonus level; the stages alone stay free.
 export const BONUS_UNLOCK_COST = 150;
-export const BONUS_REWARD = 75;
-const SHORT_BONUS = { stage: "Epsilon", cost: 50, reward: 25 };
-// What a stage's bonus levels cost, and pay back once complete
-export const bonusCostOf = (tier: Tier) => (tier.stage === SHORT_BONUS.stage ? SHORT_BONUS.cost : BONUS_UNLOCK_COST);
-export const bonusRewardOf = (tier: Tier) => (tier.stage === SHORT_BONUS.stage ? SHORT_BONUS.reward : BONUS_REWARD);
+const BONUS_PRICES: Record<string, number> = {
+  Alpha: 10, Beta: 50, Gamma: 50, Delta: 50, Epsilon: 50, Zeta: 100, Mu: 200,
+};
+// What a stage's bonus levels cost
+export const bonusCostOf = (tier: Tier) => BONUS_PRICES[tier.stage] ?? BONUS_UNLOCK_COST;
 
 // The two solutions a level's hints show: "flips" (only flips, the second star) and "moves"
 // (the fewest moves, the third star)
@@ -106,11 +107,16 @@ let tutorialDone = false;
 let codexLessonDone = false;
 // The popup that ranked is open was shown (see rankedNewsDue)
 let rankedAnnounced = false;
+// The final challenge's reveal was shown (see finalRevealDue)
+let finalRevealed = false;
+// The stages whose turning Mastered was shown (by id; see newlyMastered); null: never saved yet
+let masteredShown: number[] | null = null;
 
 const KEYS = {
   stars: "progress-v1", wallet: "wallet-v1", hints: "hints-v1", replays: "replays-v1", tutorial: "tutorial-done-v1",
   starTimes: "star-times-v1", entries: "discoveries-v1" /* (the Codex; the old name stays, so saved entries are kept) */,
-  codexLesson: "codex-lesson-v1", rankedAnnounced: "ranked-announced-v1",
+  codexLesson: "codex-lesson-v1", rankedAnnounced: "ranked-announced-v1", finalRevealed: "final-revealed-v1",
+  masteredShown: "mastered-shown-v1",
 };
 
 async function read<T>(key: string, fallback: T): Promise<T> {
@@ -126,7 +132,7 @@ const write = (key: string, value: unknown) => void Preferences.set({ key, value
 
 export async function loadProgress() {
   let saved: Partial<ReturnType<typeof NEW_WALLET>>;
-  [stars, saved, hints, replays, tutorialDone, starTimes, entries, codexLessonDone, rankedAnnounced] = await Promise.all([
+  [stars, saved, hints, replays, tutorialDone, starTimes, entries, codexLessonDone, rankedAnnounced, finalRevealed, masteredShown] = await Promise.all([
     read(KEYS.stars, {}),
     read(KEYS.wallet, {}),
     read(KEYS.hints, {}),
@@ -136,6 +142,8 @@ export async function loadProgress() {
     read(KEYS.entries, {}),
     read(KEYS.codexLesson, false),
     read(KEYS.rankedAnnounced, false),
+    read(KEYS.finalRevealed, false),
+    read<number[] | null>(KEYS.masteredShown, null),
   ]);
   // (a player who made Beta's entry before the lesson existed has had it)
   if (entryOf(TIERS[1]) !== undefined) codexLessonDone = true;
@@ -224,6 +232,8 @@ export async function resetProgress() {
   tutorialDone = false;
   codexLessonDone = false;
   rankedAnnounced = false;
+  finalRevealed = false;
+  masteredShown = [];
   await Promise.all(Object.values(KEYS).map((key) => Preferences.remove({ key })));
   write(KEYS.wallet, wallet);
 }
@@ -350,9 +360,9 @@ export const tierSolved = (tier: Tier) => tier.levels.filter((l) => starsOf(l) &
 // (the bonus stages' stars too: they count only here, not towards opening the stages)
 export const totalStars = () => ALL_TIERS.reduce((n, t) => n + tierStars(t), 0);
 // The stars of the stages, and of the bonus levels: kept apart on the home screen. The stages'
-// with the final challenge's Solve it run: FINAL_RUN_STARS, all or none (669 from the stages and
-// 31 from it, 700 in all).
-export const FINAL_RUN_STARS = 31; // (10 warm-ups x 3, and the board's 1)
+// with the final challenge's Solve it run: FINAL_RUN_STARS, all or none (666 from the stages, the
+// number at which it opens, and 34 from it, 700 in all).
+export const FINAL_RUN_STARS = 34; // (11 warm-ups x 3, and the board's 1)
 export const stageStars = () => TIERS.reduce((n, t) => n + tierStars(t), 0) + (hasFinalStar("solve") ? FINAL_RUN_STARS : 0);
 // (with the final challenge's two: 4998 from the bonus levels and 2 from it, 5000 in all)
 export const bonusStars = () =>
@@ -366,15 +376,15 @@ export const isTierComplete = (tier: Tier) => tierStars(tier) === maxStars(tier)
 
 // --- the reward for completing a stage ------------------------------------------------------
 
-// What completing a tier pays: a stage STAGE_REWARD, its bonus levels bonusRewardOf
-export const rewardOf = (tier: Tier) => (tier.main ? bonusRewardOf(tier) : STAGE_REWARD);
+// What completing a stage pays (bonus levels: nothing)
+export const rewardOf = (_tier: Tier) => STAGE_REWARD;
 
 // Pay the reward of each completed tier not paid for yet (once per tier, also for a stage
 // completed before this reward existed; by Tier.id, so a stage's is its difficulty, as before);
 // returns those tiers. The home screen calls it, and shows the coins flying from the stage's card
 // to the coin pouch.
 export function payStageRewards(): Tier[] {
-  const due = ALL_TIERS.filter((t) => isTierOpen(t) && isTierComplete(t) && !wallet.rewarded.includes(t.id));
+  const due = TIERS.filter((t) => isTierOpen(t) && isTierComplete(t) && !wallet.rewarded.includes(t.id));
   if (!due.length) return [];
   wallet.coins += due.reduce((n, t) => n + rewardOf(t), 0);
   wallet.rewarded.push(...due.map((t) => t.id));
@@ -674,6 +684,38 @@ export const FINAL_HINT_COST = 100;
 // every bonus star is earned (all of every stage's bonus levels)
 // The final challenge itself: not there at all (no card, no screen) until every stage is complete
 export const isFinalOpen = () => TIERS.every(isTierComplete);
+
+// A stage is mastered: complete, its bonus levels bought, and every bonus star earned
+export function isMastered(tier: Tier) {
+  const bonus = BONUS_TIERS.find((b) => b.main === tier);
+  return bonus !== undefined && isTierComplete(tier) && isTierOpen(bonus) && isTierComplete(bonus);
+}
+// The stages mastered since the home screen last showed them: there, each card turns from
+// Complete to Mastered with an animation (home.ts), once. (A player from before this was saved:
+// the stages already mastered count as shown.)
+export function newlyMastered(): Tier[] {
+  if (masteredShown === null) {
+    masteredShown = TIERS.filter(isMastered).map((t) => t.id);
+    write(KEYS.masteredShown, masteredShown);
+  }
+  return TIERS.filter((t) => isMastered(t) && !masteredShown!.includes(t.id));
+}
+// (dev console, ft.mastered: show a stage's turning Mastered again)
+export function devForgetMasteredShown(tier: Tier) {
+  masteredShown = (masteredShown ?? []).filter((id) => id !== tier.id);
+  write(KEYS.masteredShown, masteredShown);
+}
+export function markMasteredShown(tier: Tier) {
+  masteredShown = [...(masteredShown ?? []), tier.id];
+  write(KEYS.masteredShown, masteredShown);
+}
+// The first time the home screen shows after the final challenge opens (666 stars): its reveal
+// (finalReveal.ts), once. Not for a player who already won its Solve it run.
+export const finalRevealDue = () => isFinalOpen() && !finalRevealed && !hasFinalStar("solve");
+export function markFinalRevealed() {
+  finalRevealed = true;
+  write(KEYS.finalRevealed, true);
+}
 export const isFinalGoalOpen = (goal: FinalGoal) => isFinalOpen() && (goal === "solve" || BONUS_TIERS.every(isTierComplete));
 // Its stars, kept with the levels' stars (under "final:solve", "final:flips", "final:moves")
 export const hasFinalStar = (goal: FinalGoal) => (stars[`final:${goal}`] ?? 0) !== 0;

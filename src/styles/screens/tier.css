@@ -227,6 +227,12 @@
   margin-bottom: 0;
 }
 
+/* A stage's bonus levels: the Greek letter in the top bar blue (the bonus levels' color), not
+   gold, so it is clear which side of the stage is showing */
+.tier-screen.blue-stars > .topbar .stage-symbol {
+  color: var(--bonus-blue);
+}
+
 /* Once the stage is complete: at the right of the top bar, a small round button like a
    phone's camera switch (two arrows round), to the bonus levels (a sparkle in the middle) or
    back to the stage's levels (a grid of tiles); tapped, its arrows turn half a turn */

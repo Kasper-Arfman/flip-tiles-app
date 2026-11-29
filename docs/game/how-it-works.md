@@ -111,18 +111,19 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   levels). Reset progress also puts the start's look (Classic, the square) back on.
 - **A stage on the home screen.** Its card has a progress bar of the stars earned, blue while
   under way. With every star earned the stage is complete: the bar turns gold, the card gets a
-  gold trim and a crown with "Complete", and a sheen of light sweeps over it now and then
+  gold trim and a crown with "Completed", and a sheen of light sweeps over it now and then
   (`.tier-card.complete` in `styles/screens/home.css`). Completing a stage pays 50 coins (`STAGE_REWARD`):
   the solve that earns its last star shows "Stage complete!" without buttons and goes to the
   menu by itself, where "+50" rises from the stage's card and its coins burst out and fly into
   the coin pouch, which counts up (`payStageRewards` in `progress.ts`, `flyCoins` in `home.ts`;
   the wallet remembers which stages were paid, so each pays once). A stage's bonus levels, bought
-  for 150 coins (Epsilon's 50) once it is complete, pay 75 back (Epsilon's 25) the same way when every bonus star is earned (see
+  for 150 coins once it is complete (others by their size: Alpha's 10, Beta's to Epsilon's 50, Zeta's 100,
+  Mu's 200), pay nothing back when every bonus star is earned: the stars are the reward (see
   [the levels](levels.md#bonus-levels)). After a stage's last level
   otherwise, the button under the stars says *Menu* and leads home.
 - **Unlocking.** A stage opens when 80% of all the stars of the stages before it are earned
-  (`UNLOCK_SHARE` in `progress.ts`, rounded up: Gamma needs 17 of the 21 of Alpha and Beta, ...),
-  so the cost grows with the game. The one exception is Beta, which opens at 5 of Alpha's 9 stars
+  (`UNLOCK_SHARE` in `progress.ts`, rounded up: Gamma needs 15 of the 18 of Alpha and Beta, ...),
+  so the cost grows with the game. The one exception is Beta, which opens at 5 of Alpha's 6 stars
   (`BETA_STARS`) so new players get going quickly. Or a stage opens right away for 100 coins
   (`UNLOCK_COST`). Within a stage, the levels come in groups (a grade: the levels with the same
   minMoves); the first group is open, and each next one opens when 10 stars are earned in the

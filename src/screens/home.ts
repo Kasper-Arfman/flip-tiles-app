@@ -3,7 +3,7 @@
 import { BONUS_TIERS, TIERS, bonusOf, findTier, type Tier } from "../levels/levels";
 import {
   UNLOCK_COST, activeLook, bonusCostOf, hasFinalStar, isFinalGoalOpen, isFinalOpen, bonusStars, buyTier, canBuyBonus, coins, entriesToClaim, isTierOpen, maxStars, payStageRewards, resetProgress,
-  isRankedOpen, markRankedAnnounced, rankedNewsDue, rankedStage,
+  isRankedOpen, markRankedAnnounced, rankedNewsDue, rankedStage, finalRevealDue, markMasteredShown, newlyMastered,
   rewardOf, stageStars, starsToUnlock, tierSolved, tierStars, totalStars,
 } from "../progress";
 import { TEST_BUILD } from "../dev";
@@ -19,6 +19,8 @@ import { STOPWATCH, TROPHY, showLeaderboard } from "./ranked";
 import { BULB, LOCK, coin, difficultyMarks, plural, screen, stageTitle, star } from "./ui";
 import { offerBonus } from "./tier";
 import { popup } from "./codex";
+import { revealFinal } from "./finalReveal";
+import { turnMastered } from "./masterAnim";
 
 // The game's title: every letter on a tile of the puzzle, green and gold in turn (`first` is
 // the place of the first letter in the whole title, so the colors run on to the second row).
@@ -57,8 +59,11 @@ export function homeScreen(rerender: () => void) {
   // coins from before until the coins have flown in (see flyCoins)
   const rewarded = payStageRewards();
   const shownCoins = coins() - rewarded.reduce((n, t) => n + rewardOf(t), 0);
-  // A stage's card
-  const card = (tier: Tier) => {
+  // Stages mastered since the home screen last showed them: drawn as Complete first, then turned
+  // Mastered with an animation (masterAnim.ts)
+  const turning = newlyMastered();
+  // A stage's card (asComplete: a mastered one drawn as it was before, Complete)
+  const card = (tier: Tier, asComplete = turning.includes(tier)) => {
     const max = maxStars(tier);
     const stars = tierStars(tier);
     const missing = starsToUnlock(tier);
@@ -81,11 +86,11 @@ export function homeScreen(rerender: () => void) {
     const bonus = complete && bonusOf(tier) && isTierOpen(bonusOf(tier)!) ? bonusOf(tier) : undefined;
     // And every bonus star too (a big achievement): the card turns to ice and diamond, Mastered,
     // with no count (see .mastered in home.css)
-    const mastered = bonus !== undefined && tierStars(bonus) === maxStars(bonus);
+    const mastered = bonus !== undefined && tierStars(bonus) === maxStars(bonus) && !asComplete;
     const meta = mastered
       ? `<span class="tier-meta complete-badge mastered-badge">${CROWN} Mastered</span>`
       : complete
-        ? `<span class="tier-meta complete-badge">${CROWN} Complete</span>`
+        ? `<span class="tier-meta complete-badge">${CROWN} Completed</span>`
         : `<span class="tier-meta">${plural(tier.levels.length, "level")} · ${tierSolved(tier)} solved</span>`;
     const count = mastered
       ? ""
@@ -100,7 +105,8 @@ export function homeScreen(rerender: () => void) {
     const forSale = complete && bonusOf(tier) && canBuyBonus(bonusOf(tier)!) ? bonusOf(tier) : undefined;
     const offer = forSale
       ? `<button type="button" class="bonus-strip" data-bonus="${forSale.id}">
-          <span class="bonus-strip-text"><strong>Bonus levels</strong> ${forSale.levels.length} new puzzles</span>
+          <span class="bonus-strip-text"><strong>${forSale.levels.length === 1 ? "Bonus level" : "Bonus levels"}</strong>
+            ${plural(forSale.levels.length, "new puzzle")}</span>
           <span class="bonus-strip-price">Unlock for ${coin()} ${bonusCostOf(forSale)}</span>
         </button>`
       : "";
@@ -113,8 +119,11 @@ export function homeScreen(rerender: () => void) {
       ${bonusBar}
     </a>${offer}</li>`;
   };
-  const cards = TIERS.map(card).join("");
+  const cards = TIERS.map((tier) => card(tier)).join("");
 
+  // The final challenge just opened (666 stars): its reveal, once (finalReveal.ts); its card
+  // hidden until then
+  const revealing = finalRevealDue();
   const element = screen("home-screen", `
     <div class="home-art">${homeArt()}</div>
     <a class="round-button shop-button" href="#/shop" aria-label="Shop">${BAG}</a>
@@ -136,7 +145,7 @@ export function homeScreen(rerender: () => void) {
         <span class="title-row">${titleTiles("TILES", 4)}</span>
       </h1>
       <p class="wealth">
-        <span class="pill" aria-label="${stageStars()} stars">${star(true)} ${stageStars()}</span>
+        <span class="pill star-pill" aria-label="${stageStars()} stars">${star(true)} <span class="star-count">${stageStars()}</span></span>
         ${bonusOpen ? `<a class="pill bonus-pill blue-stars" href="#/ranked/leaderboard" aria-label="${bonusStars()} bonus stars: the leaderboard">${star(true)} ${bonusStars()}</a>` : ""}
         ${canTopUp()
           ? `<button type="button" class="pill coin-pill" aria-label="${coins()} coins: top up">${coin()}
@@ -163,7 +172,7 @@ export function homeScreen(rerender: () => void) {
       </li>
       ${cards}
     </ul>
-    ${isFinalOpen() ? `<a class="final-card" href="#/final">
+    ${isFinalOpen() ? `<a class="final-card${revealing ? " awaiting" : ""}" href="#/final">
       <span class="final-card-eyebrow">The final challenge</span>
       <span class="final-card-title">Are you ready?</span>
       ${(() => {
@@ -263,6 +272,26 @@ export function homeScreen(rerender: () => void) {
   element.querySelector(".leaderboard-button")!.addEventListener("click", () => showLeaderboard("overall"));
   // (the bonus stars: a tap opens their leaderboard)
   element.querySelector(".bonus-pill")?.addEventListener("click", () => showLeaderboard("bonus"));
+
+  // Stages just mastered: each card turns from Complete to Mastered, one after the other, after the
+  // stage rewards' coins
+  if (turning.length) {
+    window.setTimeout(async () => {
+      for (const tier of turning) {
+        const li = element.querySelector<HTMLElement>(`.tier-card[data-tier="${tier.id}"]`)?.parentElement;
+        if (!element.isConnected || !li) return;
+        markMasteredShown(tier);
+        await turnMastered(li, card(tier, false));
+      }
+    }, 1500 + rewarded.length * 900);
+  }
+
+  // The final challenge's reveal, after the stage rewards' coins have landed
+  if (revealing) {
+    window.setTimeout(() => {
+      if (element.isConnected && !document.querySelector("dialog[open]")) revealFinal(element);
+    }, 1500 + rewarded.length * 900 + (rewarded.length ? 1200 : 0));
+  }
 
   // Ranked just opened (with stage Delta): a popup says so, once, after the stage rewards' coins
   if (rankedNewsDue()) {

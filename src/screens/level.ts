@@ -18,7 +18,7 @@
 // (replayDialog.ts).
 import { createFlipTiles } from "../game/createFlipTiles";
 import type { FlipTilesChange, FlipTilesControls } from "../game/FlipTilesElement";
-import { findTier, levelName, nextLevel, type Level } from "../levels/levels";
+import { TIERS, findTier, levelName, nextLevel, type Level } from "../levels/levels";
 import { go } from "../nav";
 import { sound } from "../sound";
 import {
@@ -375,7 +375,7 @@ export function levelScreen(level: Level) {
     }).join("");
     result.querySelector(".result-stars")!.setAttribute("aria-label", `${countStars(best)} of 3 stars`);
     // (after this solve's stars: they may just have opened the next group)
-    // (the tutorial's last step leads home: the player sees where the game goes from here)
+    // (the tutorial's last step leads on to Beta's levels)
     // (the stage's last level leads to the menu, where the stages are)
     result.querySelector(".next-level")!.textContent =
       endsTutorial ? "Continue" : next === undefined ? "Menu" : nextIsOpen() ? "Next level" : "All levels";
@@ -416,7 +416,10 @@ export function levelScreen(level: Level) {
     // The tutorial's last step and a stage's last level: home, the menu. Otherwise, instead of
     // this level in the history (back from the next level goes to the tier): the next level;
     // when its group isn't open yet, the tier, where it says what opens it.
-    if (endsTutorial || next === undefined) return go("#/", true);
+    // (the tutorial's end: straight on to Beta's levels, which its stars have just opened; if
+    // they haven't, main.ts sends the player home instead)
+    if (endsTutorial) return go(`#/tier/${TIERS[1].id}`, true);
+    if (next === undefined) return go("#/", true);
     go(nextIsOpen() ? `#/level/${next!.tier}/${next!.number}` : tierHash, true);
   });
 

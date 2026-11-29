@@ -6,10 +6,10 @@ import { readSaved, restartApp, saved, startApp } from "./helpers";
 
 const ALL = 7; // all three stars (STAR_SOLVED | STAR_FLIPS | STAR_MOVES)
 const AD_REWARD = 10; // coins for one video (monetization.ts)
-// Videos a perfect player (no hints, nothing from the shop) watches to play everything: the
-// coins fall 25 short in all, but the last bonus stage takes 150 up front, before its 75 comes back
-const VIDEOS_SOON = 10;
-const VIDEOS_LATE = 10;
+// Videos a perfect player (no hints, nothing from the shop) watches to play everything: the bonus
+// levels cost 1,260 in all and pay nothing back, the stages pay 600 (progress.ts), so 660 short
+const VIDEOS_SOON = 66;
+const VIDEOS_LATE = 66;
 
 describe("a new player", () => {
   it("starts with no coins, no stars, the tutorial, and only Alpha open", async () => {
@@ -94,9 +94,9 @@ describe("unlocking", () => {
     expect((await restartApp()).starsToUnlock((await restartApp()).TIERS[1])).toBe(0);
   });
 
-  it("a stage's bonus levels can be bought once it is complete, all groups at once; completing them pays back", async () => {
+  it("a stage's bonus levels can be bought once it is complete, all groups at once; completing them pays nothing back", async () => {
     const app = await startApp({ "wallet-v1": { coins: 1_000 } });
-    const bonus = app.BONUS_TIERS[0];
+    const bonus = app.BONUS_TIERS.find((b) => b.stage === "Eta")!; // (a full-size one: 150, 75 back)
     const main = bonus.main!;
     // Not before the stage is complete, and not as a stage (buyTier)
     expect(app.starsToUnlock(bonus)).toBe(app.maxStars(main));
@@ -124,21 +124,21 @@ describe("unlocking", () => {
     app.award(bonus.levels[0], ALL);
     expect(app.totalStars()).toBe(total + 3);
     expect(app.starsToUnlock(next)).toBe(needed);
-    // Every bonus star: BONUS_REWARD, once (also after a restart)
+    // Every bonus star: no coins back (the stars are the reward), also after a restart
     expect(app.payStageRewards()).toEqual([]);
     for (const level of bonus.levels) app.award(level, ALL);
     const before = app.coins();
-    expect(app.payStageRewards()).toEqual([bonus]);
-    expect(app.coins()).toBe(before + app.BONUS_REWARD);
+    expect(app.payStageRewards()).toEqual([]);
+    expect(app.coins()).toBe(before);
     expect((await restartApp()).payStageRewards()).toEqual([]);
   });
 
-  it("Epsilon's bonus levels (fewer) cost 50 and pay 25 back; the others 150 and 75", async () => {
+  it("bonus levels cost by their size: Alpha 10, Beta to Epsilon 50, Zeta 100, Mu 200, the others 150", async () => {
     const app = await startApp();
+    const prices: Record<string, number> = { Alpha: 10, Beta: 50, Gamma: 50, Delta: 50, Epsilon: 50, Zeta: 100, Mu: 200 };
     for (const bonus of app.BONUS_TIERS) {
-      const short = bonus.stage === "Epsilon";
-      expect(app.bonusCostOf(bonus)).toBe(short ? 50 : 150);
-      expect(app.rewardOf(bonus)).toBe(short ? 25 : 100 - 25);
+      const cost = prices[bonus.stage] ?? 150;
+      expect(app.bonusCostOf(bonus)).toBe(cost);
     }
   });
 
@@ -185,16 +185,17 @@ describe("unlocking", () => {
     // A player who bought Gamma's bonus levels and was paid for completing them, before more were
     // added: now some of them have no stars yet (here: none of the last one), then they get them
     const probe = await startApp();
-    const bonus = probe.BONUS_TIERS[0];
+    const bonus = probe.BONUS_TIERS.find((b) => b.stage === "Gamma")!;
     const stars = Object.fromEntries([...bonus.main!.levels, ...bonus.levels.slice(0, -1)].map((l) => [l.key, ALL]));
     const app = await startApp({
       "progress-v1": stars,
       "wallet-v1": { coins: 0, unlocked: [bonus.id], rewarded: [bonus.main!.id, bonus.id] },
     });
-    const added = app.BONUS_TIERS[0].levels.at(-1)!;
-    expect(app.isLevelOpen(app.BONUS_TIERS[0], added)).toBe(true); // (no need to buy again)
+    const gamma = app.BONUS_TIERS.find((b) => b.id === bonus.id)!;
+    const added = gamma.levels.at(-1)!;
+    expect(app.isLevelOpen(gamma, added)).toBe(true); // (no need to buy again)
     app.award(added, ALL);
-    expect(app.isTierComplete(app.BONUS_TIERS[0])).toBe(true);
+    expect(app.isTierComplete(gamma)).toBe(true);
     expect(app.payStageRewards()).toEqual([]);
     expect(app.coins()).toBe(0);
   });

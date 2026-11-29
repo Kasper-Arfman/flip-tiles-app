@@ -66,7 +66,7 @@ const QUESTION = `<span class="final-question" aria-hidden="true">?</span>`;
 
 // Solve it's run: first WARMUPS quick boards (3 flips, as Gamma's, but not levels of the game:
 // warmups.json, made by scripts/curate-levels.mjs), then the board
-const WARMUPS = 10;
+const WARMUPS = 11; // (x 3 stars, and the board's 1: FINAL_RUN_STARS, 34)
 // A 5x5 board ("01000 11100 ..."), turned, mirrored and its colors swapped at random: the same
 // puzzle, not to be recognized
 const scramble = (board: string) => {
