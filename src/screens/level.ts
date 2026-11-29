@@ -29,8 +29,9 @@ import {
 import { announceAutoEntry, openCodex, popup } from "./codex";
 import { showBonusTabOf } from "./tier";
 
-// How long a player may struggle with a level never solved before a popup suggests a hint (once)
-const HINT_NUDGE_MS = 60_000;
+// How long a player may struggle with a level never solved before a popup suggests a hint (at
+// most once a day)
+const HINT_NUDGE_MS = 120_000;
 import { confirmFlips, warnsAboutFlips } from "./flipsWarning";
 import { openReplays } from "./replayDialog";
 import { BULB, bigStarGold, bigStarSocket, coin, notice, plural, screen, star, topbar } from "./ui";
@@ -431,7 +432,7 @@ export function levelScreen(level: Level) {
 
   // --- stuck? ----------------------------------------------------------------------------------
   // A player who has spent HINT_NUDGE_MS on a level never solved, without solving it, is told that
-  // hints can help: a popup, once in the whole game (progress.ts: hintNudgeDue). Not in the
+  // hints can help: a popup, at most once a day (progress.ts: hintNudgeDue). Not in the
   // tutorial, nor over another popup. "Buy a hint" does what the Hint button does (which hint;
   // or, short of coins, the free hint for a video).
   if (!guided && hintNudgeDue() && !(starsOf(level) & STAR_SOLVED)) {

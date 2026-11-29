@@ -206,8 +206,8 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   stored with the levels by the curation script (`solutionFlips`, `solutionMoves`), so the app
   needs no solver. The order of moves doesn't matter, so the marks stay right whatever the
   player has done. A player stuck for 2 minutes on a level they never solved (`HINT_NUDGE_MS` in
-  `level.ts`) gets a popup, "Struggling with this level? Buy a hint!", once in the whole game
-  (saved as `hint-nudged-v1`; not in the tutorial); its *Buy a hint* does what the Hint button
+  `level.ts`) gets a popup, "Struggling with this level? Buy a hint!", at most once a day
+  (the day saved as `hint-nudged-v1`; not in the tutorial); its *Buy a hint* does what the Hint button
   does.
 - **Replay.** A solve that earns the flips star or the moves star is recorded as that star's
   solve. *▶ Replay* (only there once one of them is earned) opens a popup

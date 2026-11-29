@@ -109,8 +109,9 @@ let codexLessonDone = false;
 let rankedAnnounced = false;
 // The final challenge's reveal was shown (see finalRevealDue)
 let finalRevealed = false;
-// The popup suggesting a hint, to a player stuck on a level, was shown (see hintNudgeDue)
-let hintNudged = false;
+// The day the popup suggesting a hint, to a player stuck on a level, was last shown, as
+// "2026-11-29" (see hintNudgeDue); null: never (an older save's true: as never too)
+let hintNudged: string | boolean | null = null;
 // The stages whose turning Mastered was shown (by id; see newlyMastered); null: never saved yet
 let masteredShown: number[] | null = null;
 
@@ -146,7 +147,7 @@ export async function loadProgress() {
     read(KEYS.rankedAnnounced, false),
     read(KEYS.finalRevealed, false),
     read<number[] | null>(KEYS.masteredShown, null),
-    read(KEYS.hintNudged, false),
+    read<string | boolean | null>(KEYS.hintNudged, null),
   ]);
   // (a player who made Beta's entry before the lesson existed has had it)
   if (entryOf(TIERS[1]) !== undefined) codexLessonDone = true;
@@ -237,7 +238,7 @@ export async function resetProgress() {
   rankedAnnounced = false;
   finalRevealed = false;
   masteredShown = [];
-  hintNudged = false;
+  hintNudged = null;
   await Promise.all(Object.values(KEYS).map((key) => Preferences.remove({ key })));
   write(KEYS.wallet, wallet);
 }
@@ -644,12 +645,16 @@ export function markRankedAnnounced() {
   write(KEYS.rankedAnnounced, true);
 }
 
-// A player stuck on a level (level.ts: HINT_NUDGE_MS without solving it) is told, once in the
-// game, that hints can help
-export const hintNudgeDue = () => !hintNudged;
+// A player stuck on a level (level.ts: HINT_NUDGE_MS without solving it) is told that hints can
+// help: at most once a day (by the phone's own date)
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+export const hintNudgeDue = () => hintNudged !== today();
 export function markHintNudged() {
-  hintNudged = true;
-  write(KEYS.hintNudged, true);
+  hintNudged = today();
+  write(KEYS.hintNudged, hintNudged);
 }
 
 export const codexLessonDue = () =>
