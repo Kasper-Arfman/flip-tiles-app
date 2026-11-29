@@ -3,7 +3,7 @@
 import { BONUS_TIERS, TIERS, bonusOf, findTier, type Tier } from "../levels/levels";
 import {
   UNLOCK_COST, activeLook, bonusCostOf, hasFinalStar, isFinalGoalOpen, isFinalOpen, bonusStars, buyTier, canBuyBonus, coins, entriesToClaim, isTierOpen, maxStars, payStageRewards, resetProgress,
-  isRankedOpen, markRankedAnnounced, rankedNewsDue, rankedStage, finalRevealDue, markMasteredShown, newlyMastered,
+  isRankedOpen, markRankedAnnounced, shopLessonStep, bonusIntroDue, markBonusIntroduced, bonusLessonTier, coverLessonCost, buyBonus, rankedNewsDue, rankedStage, finalRevealDue, markMasteredShown, newlyMastered,
   rewardOf, stageStars, starsToUnlock, tierSolved, tierStars, totalStars,
 } from "../progress";
 import { TEST_BUILD } from "../dev";
@@ -299,6 +299,18 @@ export function homeScreen(rerender: () => void) {
       if (element.isConnected && !document.querySelector("dialog[open]")) announceRanked();
     }, 1200 + rewarded.length * 900);
   }
+  // The lessons of stages cleared: the shop (Delta), bonus levels (Epsilon); after the coins
+  if (shopLessonStep() || bonusIntroDue()) {
+    window.setTimeout(() => {
+      if (!element.isConnected || document.querySelector("dialog[open]")) return;
+      if (shopLessonStep()) announceShop();
+      // (bonus levels: first Epsilon's bought, then their stars' leaderboard opened)
+      else if (bonusIntroDue()) {
+        if (!isTierOpen(bonusLessonTier())) announceBonus(rerender);
+        else showBonusStars(element);
+      }
+    }, 1400 + rewarded.length * 900);
+  }
 
   // The world's #1, on the Ranked card (the last one known shows at once; offline it stays)
   const topPlayer = element.querySelector<HTMLElement>(".top-player")!;
@@ -315,23 +327,118 @@ export function homeScreen(rerender: () => void) {
 // pulses, as the Codex button does for Alpha's entry (codex.ts, announceAutoEntry)
 function announceRanked() {
   markRankedAnnounced();
-  const dialog = popup("entry-new-dialog ranked-news", `<h2>Ranked is open!</h2>`, `
+  lessonPopup(".ranked-entry", "Ranked is open!", `
     <p class="hint-dialog-text">Race the clock on fresh puzzles and climb the leaderboards against
       players from all over the world.</p>
     <p class="hint-dialog-text">More difficult ranked modes will become available as you unlock new
-      stages (${TIERS[4].name} through ${TIERS[TIERS.length - 1].name}).</p>
-    <div class="dialog-buttons"><button type="button" class="primary got-it">Got it</button></div>`);
-  dialog.querySelector(".got-it")!.addEventListener("click", () => dialog.close());
+      stages (${TIERS[4].name} through ${TIERS[TIERS.length - 1].name}).</p>`, "Got it");
+}
+
+// A popup of the lessons (ranked open, the shop, bonus levels): only its button closes it (no ×,
+// no tap next to it, no Escape or back button), and the page under it can't scroll; the screen
+// grayed out around what it is about (`target`), which pulses. Its button may do more (`then`)
+// than close it. `top`: the page first scrolled (smoothly, so the player sees where it goes) so
+// that this is at the top of the screen, then the popup, low on the screen, so both are seen.
+function lessonPopup(target: string, heading: string, body: string, button: string, then?: () => void, top?: string) {
+  const anchor = top ? document.querySelector<HTMLElement>(top) : null;
+  if (anchor) {
+    const y = anchor.getBoundingClientRect().top + window.scrollY - 12;
+    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: y, behavior: smooth ? "smooth" : "auto" });
+    // (the popup once there: time for the scroll, and no taps meanwhile)
+    document.documentElement.classList.add("revealing");
+    window.setTimeout(() => openLessonPopup(target, heading, body, button, then, true), smooth ? 900 : 0);
+    return;
+  }
+  openLessonPopup(target, heading, body, button, then, false);
+}
+
+function openLessonPopup(target: string, heading: string, body: string, button: string, then: (() => void) | undefined, low: boolean) {
+  const anchor = low;
+  const dialog = popup(`entry-new-dialog lesson-news${anchor ? " low" : ""}`, `<h2>${heading}</h2>`, `${body}
+    <div class="dialog-buttons"><button type="button" class="primary got-it">${button}</button></div>`);
+  document.documentElement.classList.add("revealing"); // (no scrolling: final-reveal.css)
+  dialog.querySelector(".got-it")!.addEventListener("click", () => {
+    dialog.close();
+    then?.();
+  });
   dialog.querySelector<HTMLElement>(".dialog-head .close")!.remove();
   dialog.addEventListener("click", (e) => {
     if (e.target === dialog) e.stopImmediatePropagation();
   }, { capture: true });
   dialog.addEventListener("cancel", (e) => e.preventDefault());
-  const card = document.querySelector<HTMLElement>(".ranked-entry");
-  card?.scrollIntoView({ block: "nearest" });
+  const card = document.querySelector<HTMLElement>(target);
+  if (!anchor) card?.scrollIntoView({ block: "nearest" });
   card?.classList.add("codex-spotlight");
   dialog.classList.toggle("spotlit", card !== null);
-  dialog.addEventListener("close", () => card?.classList.remove("codex-spotlight"));
+  dialog.addEventListener("close", () => {
+    card?.classList.remove("codex-spotlight");
+    document.documentElement.classList.remove("revealing");
+  });
+}
+
+// The shop lesson's start (progress.ts, shopLessonStep): Delta's coins just came in; its only
+// button goes to the shop
+function announceShop() {
+  lessonPopup(".shop-button", "Time to go shopping!", `
+    <p class="hint-dialog-text">You earned coins by clearing ${TIERS[3].name}. Spend them in the shop
+      on new colors and tile shapes, to give the game your own look.</p>`, "To the shop", () => go("#/shop"));
+}
+
+// Bonus levels, once Epsilon is cleared (progress.ts, bonusIntroDue), in two steps:
+//   1. Epsilon's card at the top of the screen, its bonus strip spotlit; the popup's only button
+//      buys them (the coins made up if short), and the home screen is drawn again, now with the
+//      bonus stars' count at the top (0);
+//   2. that count spotlit (showBonusStars), and only it can be tapped: it opens their leaderboard,
+//      and the lesson is done.
+function announceBonus(rerender: () => void) {
+  const bonus = bonusLessonTier();
+  lessonPopup(`.bonus-strip[data-bonus="${bonus.id}"]`, "Bonus levels!", `
+    <p class="hint-dialog-text">Every stage you have cleared now has bonus levels: new puzzles of
+      the same difficulty, and blue bonus stars to earn. Earn every bonus star of a stage to master
+      it.</p>
+    <p class="hint-dialog-text">Start with ${bonus.main!.name}'s: unlock them now.</p>`,
+  `Unlock for ${coin()} ${bonusCostOf(bonus)}`, () => {
+    coverLessonCost(bonusCostOf(bonus));
+    if (buyBonus(bonus)) rerender();
+  }, `.tier-card[data-tier="${bonus.main!.id}"]`);
+}
+
+// Step 2: the bonus stars' count, spotlit, with a tip under it (not a popup: a popup would take
+// every tap, and this one must reach the count). No other tap, no scrolling, until it is tapped;
+// then their leaderboard opens (the count's own link) and the lesson is done.
+function showBonusStars(home: HTMLElement) {
+  const pill = home.querySelector<HTMLElement>(".bonus-pill");
+  if (!pill) return;
+  window.scrollTo(0, 0);
+  document.documentElement.classList.add("revealing");
+  pill.classList.add("codex-spotlight");
+  const box = pill.getBoundingClientRect();
+  const tip = document.createElement("div");
+  tip.className = "lesson-tip";
+  tip.style.top = `${box.bottom + 14}px`;
+  tip.innerHTML = `<strong>Your bonus stars</strong>
+    <p>Stars from bonus levels are counted apart, in blue, and have a leaderboard of their own.
+      Tap them to see it.</p>`;
+  document.body.append(tip);
+  const block = (e: Event) => {
+    if (pill.contains(e.target as Node)) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  document.addEventListener("click", block, true);
+  pill.addEventListener("click", () => {
+    markBonusIntroduced();
+    document.removeEventListener("click", block, true);
+    document.documentElement.classList.remove("revealing");
+    pill.classList.remove("codex-spotlight");
+    tip.remove();
+  }, { once: true });
+  window.addEventListener("hashchange", () => {
+    document.removeEventListener("click", block, true);
+    document.documentElement.classList.remove("revealing");
+    tip.remove();
+  }, { once: true });
 }
 
 // A reward on its way: "+50" (or what it is) rises from the card, and its coins burst out of the card's

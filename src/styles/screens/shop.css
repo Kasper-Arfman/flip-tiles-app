@@ -541,3 +541,31 @@
     opacity: 1;
   }
 }
+
+/* --- the shop lesson (shop.ts; progress.ts, shopLessonStep) -----------------------------------
+   The screen grayed out by the lesson's box's own shadow (big enough for the whole page, the top
+   bar too), its Open button pulsing; the rest takes no taps (shop.ts) */
+.shop-lesson .lesson-box {
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 0 0 300vh rgba(20, 24, 40, 0.75);
+}
+
+.lesson-box .lesson-text {
+  margin: 0.1rem 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.lesson-box .open-box {
+  animation: lesson-pulse 1.2s ease-in-out infinite;
+}
+
+/* (in the box's popup: what to tap) */
+.box-lesson {
+  margin: 0.2rem 0 0.6rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}

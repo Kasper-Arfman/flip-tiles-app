@@ -123,14 +123,14 @@ nothing and nothing is saved about them.
 
 In the game:
 - **They are bought with coins, once their stage is complete** (every star): 150 coins; the
-  others by their size, Alpha's 10, Beta's to Epsilon's 50, Zeta's 100, Mu's 200
+  others by their size, Alpha's 10, Beta's 25, Gamma's to Epsilon's 50, Zeta's 100, Mu's 200
   (`bonusCostOf` in `progress.ts`). They are offered on the home screen, on a blue strip
   joined to the bottom of the stage's card ("Bonus levels, 56 new puzzles", and *Unlock for
   150*), and on the stage's screen (the swap button in its top bar, with a small lock).
   Completing them pays nothing back: their stars, and the stage's card turning *Mastered*, are
   the reward. The stages' own rewards (50 each, `STAGE_REWARD`: 600 in all) pay for about half of
-  them (1,260 in all), so a perfect player (no hints, nothing from the shop) watches 66 videos to
-  play every bonus level (a test checks this: `tests/progress.test.ts`, "the whole game takes 66
+  them (1,235 in all), so a perfect player (no hints, nothing from the shop) watches 64 videos to
+  play every bonus level (a test checks this: `tests/progress.test.ts`, "the whole game takes 64
   videos without hints"); the stages themselves stay free. As soon as a player wants hints, or
   the shop, it takes more videos, or coin packs. *Unlock all* in the shop doesn't include them.
   The purchase is saved per stage (by the bonus levels' id), not per level: bonus levels added in

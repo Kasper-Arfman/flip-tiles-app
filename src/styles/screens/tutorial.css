@@ -162,3 +162,63 @@
     transform: scale(0.6);
   }
 }
+
+/* The hold step (1.2): a talk box just over the forces row (inside it, placed above it), pointing
+   down at its diamond (like the lessons' tips, codex.css: .lesson-tip), so it is clear a puzzle
+   gives only so many forces. It takes no room; taps go through it. */
+.level-screen.guided .available-forces {
+  position: relative;
+}
+
+/* "Forces are limited" Speech bubble */
+.forces-note {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 3px);
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: 0.45rem 0.9rem;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+
+/* (its arrow over the force's diamond: --arrow-x, set by the script; else in the middle) */
+.forces-note::after {
+  content: "";
+  position: absolute;
+  bottom: -8px;
+  left: var(--arrow-x, 50%);
+  border: 8px solid transparent;
+  border-bottom: none;
+  border-top-color: var(--card);
+  transform: translateX(-50%);
+}
+
+/* The hold step's dark overlay (level.ts, spotlightHold): over the screen, holes where to look;
+   taps go through it */
+.hold-spotlight {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  animation: spotlight-in 0.5s ease-out both;
+}
+
+.hold-spotlight .spotlight-overlay {
+  fill: rgba(25, 27, 31, 0.32);
+}
+
+@keyframes spotlight-in {
+  from { opacity: 0; }
+}

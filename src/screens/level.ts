@@ -29,6 +29,52 @@ import {
 import { announceAutoEntry, openCodex, popup } from "./codex";
 import { showBonusTabOf } from "./tier";
 
+// The tutorial's hold step (1.2): a dark overlay over the screen with two holes, the tile to hold
+// with the hand and its words under it, and the forces row; taps go through it. The talk box under
+// the forces row (.forces-note) is over it, its arrow moved under the force's diamond.
+function spotlightHold(screenEl: HTMLElement, tile: HTMLElement | null): Element | undefined {
+  const row = screenEl.querySelector<HTMLElement>(".available-forces");
+  if (!row || !tile) return undefined;
+  // (the forces row: a rounded box close around its words and diamonds)
+  const box = (r: DOMRect, padX = 8, padY = 3) =>
+    `<rect x="${r.left - padX}" y="${r.top - padY}" width="${r.width + 2 * padX}" height="${r.height + 2 * padY}" rx="10" fill="black" />`;
+  // (the tile to hold: a large circle, centered on the tile, the hand and its words)
+  const circle = (r: DOMRect) =>
+    `<circle cx="${r.left + r.width / 2}" cy="${r.top + r.height / 2}" r="${1.5 * (Math.max(r.width, r.height) / 2 + 6)}" fill="black" />`;
+  const union = (a: DOMRect, b: DOMRect) => {
+    const left = Math.min(a.left, b.left), top = Math.min(a.top, b.top);
+    return new DOMRect(left, top, Math.max(a.right, b.right) - left, Math.max(a.bottom, b.bottom) - top);
+  };
+  // (the row's words and diamonds only, not its full width or height)
+  const inner = [...row.childNodes].filter((n) => !(n instanceof Element && n.matches(".forces-note"))).reduce<DOMRect | null>((acc, n) => {
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    const r = range.getBoundingClientRect();
+    if (!r.width) return acc;
+    return acc ? union(acc, r) : r;
+  }, null) ?? row.getBoundingClientRect();
+  // (the tile, with the hand and its words under it)
+  const guide = screenEl.querySelector<HTMLElement>(".touch-guide");
+  const around = [...(guide?.querySelectorAll<HTMLElement>(".touch-finger, .touch-text") ?? [])]
+    .reduce((box, el) => union(box, el.getBoundingClientRect()), tile.getBoundingClientRect());
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "hold-spotlight");
+  svg.innerHTML = `<defs><mask id="hold-holes">
+      <rect width="100%" height="100%" fill="white" />
+      ${circle(around)}
+    </mask></defs>
+    <rect class="spotlight-overlay" width="100%" height="100%" mask="url(#hold-holes)" />`;
+  screenEl.append(svg);
+  // (the talk box's arrow under the force's diamond)
+  const note = screenEl.querySelector<HTMLElement>(".forces-note");
+  const gem = row.querySelector<HTMLElement>(".force-slot");
+  if (note && gem) {
+    const g = gem.getBoundingClientRect();
+    note.style.setProperty("--arrow-x", `${g.left + g.width / 2 - note.getBoundingClientRect().left}px`);
+  }
+  return svg;
+}
+
 // How long a player may struggle with a level never solved before a popup suggests a hint (at
 // most once a day)
 const HINT_NUDGE_MS = 120_000;
@@ -106,7 +152,8 @@ export function levelScreen(level: Level) {
     <p class="available-forces" role="img">Available forces:
       ${level.maxForces > 0
         ? `<span class="force-slots">${Array.from({ length: level.maxForces }, () => `<i class="force-slot filled"></i>`).join("")}</span>`
-        : "none"}</p>
+        : "none"}${guided && level.number === 2
+        ? `<span class="forces-note">Forces are limited: this puzzle gives you ${level.maxForces}</span>` : ""}</p>
     <div class="board-slot"></div>
     <div class="result" hidden aria-live="polite">
       <div class="result-stars" role="img"></div>
@@ -147,6 +194,7 @@ export function levelScreen(level: Level) {
   // with what it does written under it. Only that move on that tile works, so the step is always
   // solved (see canPress below).
   let finger: HTMLElement | undefined;
+  let spotlight: Element | undefined; // (the hold step's dark overlay)
   let tutorialMove: { tile: number; force: boolean } | undefined;
   if (guided) {
     const holding = level.number === 2;
@@ -166,6 +214,11 @@ export function levelScreen(level: Level) {
     // 1.1: only a flip (a tap or a click) on the middle; 1.2: only a force (a hold, or a right
     // click) on the odd tile
     tutorialMove = { tile: target, force: holding };
+    // 1.2: the screen dark but for the tile to hold (with the hand and its words under it) and the
+    // forces row, the talk box under that pointing at the force (spotlightHold)
+    if (holding) window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+      if (element.isConnected) spotlight = spotlightHold(element, widget.querySelector<HTMLElement>(`.tile[data-tile="${target}"]`));
+    }));
   }
   // The player's presses on the tiles: none once the board is solved (the result is on it; Retry,
   // or < to take the last move back, opens it again), and in the tutorial only its one move
@@ -320,6 +373,7 @@ export function levelScreen(level: Level) {
     progressMoves.textContent = `(${moves.length}/${level.minMoves})`;
     progressFlips.textContent = `(${flips}/${level.minFlips})`;
     if (finger) finger.hidden = moves.length > 0; // (the finger has done its job once a move is made)
+    if (moves.length > 0) spotlight?.remove(); // (and the hold step's dark overlay too)
 
     // Goals this attempt can't reach any more (a goal already earned stays lit)
     const missed = (forces > 0 || flips > level.minFlips ? STAR_FLIPS : 0) |

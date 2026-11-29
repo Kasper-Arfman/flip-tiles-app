@@ -35,8 +35,8 @@
 //
 // One leaderboard isn't ranked games: "bonus", the stars a player earned on the bonus levels, as
 // their app reports them (Player.bonusStars; most first, only players with at least one). It
-// can't be checked (the levels are played offline, nothing of them is sent), and it doesn't
-// count towards the overall leaderboard.
+// can't be checked (the levels are played offline, nothing of them is sent). It counts towards
+// the overall leaderboard as one leaderboard more (see rank).
 import {
   ALL_BOARDS, TIME_LIMIT, checkGame, statsOf,
   type BoardId, type GameRecord, type Stats,
@@ -160,8 +160,9 @@ interface Index {
 
 // The way the leaderboards are worked out (rank): one more whenever it changes, so the first
 // rebuild after such an update works them all out again at once (else the stored ones, made the
-// old way, would stay until someone plays or the daily rebuild). 2: points and medals.
-const RANKING = 2;
+// old way, would stay until someone plays or the daily rebuild). 2: points and medals; 3: the bonus
+// stars counting overall too.
+const RANKING = 3;
 
 // A test deploy shows the live site's players too (functions/ranked.mts: live), so a new version
 // of the ranking can be judged on the real leaderboards before it goes live. Their summaries are
@@ -256,32 +257,6 @@ function rank(index: Index, hidden: Map<string, string>): Map<BoardId, Row[]> {
   // A leaderboard: the lowest score first (more games first when equal)
   for (const list of boards.values()) list.sort((a, b) => a.value - b.value || b.games - a.games);
 
-  // Overall: by points (see pointsAt), the most first; equal points: the lowest average score.
-  // Medals: the 1st, 2nd and 3rd places. Peter comes last, with no points.
-  const players = new Map<string, Row & { score: number; boards: number; medals: Medals }>();
-  let played = 0; // (the leaderboards with players: the average is over these)
-  for (const list of boards.values()) {
-    const real = list.length - 1;
-    if (real > 0) played++;
-    list.forEach((row, i) => {
-      if (row.k === PETER.k) return;
-      const p = players.get(row.k) ?? { ...row, value: 0, games: 0, score: 0, boards: 0, medals: [0, 0, 0] };
-      p.value += pointsAt(i + 1, real);
-      if (i < 3) p.medals[i]++;
-      p.games += row.games;
-      p.score += row.score;
-      p.boards++;
-      players.set(row.k, p);
-    });
-  }
-  const overall = [...players.values()].map((p) => ({ ...p, value: 100 * p.value / played }));
-  overall.sort((a, b) => b.value - a.value || a.score / a.boards - b.score / b.boards);
-
-  const result = new Map<BoardId, Row[]>();
-  const row = ({ k, id, name, value, games }: Row): Row => ({ k, id, name, value, games });
-  for (const [id, list] of boards) result.set(id, list.map(row));
-  result.set("overall", [...overall.map((p) => ({ ...row(p), medals: p.medals })), { ...PETER, value: 0, medals: [0, 0, 0] }]);
-
   // Bonus stars: every player with at least one, the most first (equal: by name, then id, so the
   // order stays the same between rebuilds). No Peter: it's no contest of times, and an empty one
   // simply says so.
@@ -291,7 +266,41 @@ function rank(index: Index, hidden: Map<string, string>): Map<BoardId, Row[]> {
     bonus.push({ k, id: p.id, name: hidden.get(p.id) === p.name ? HIDDEN_NAME : p.name, value: p.bonus, games: 0 });
   }
   bonus.sort((a, b) => b.value - a.value || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
-  result.set("bonus", bonus);
+
+  // Overall: by points (see pointsAt), the most first; equal points: the lowest average score.
+  // Every ranked leaderboard counts, and the bonus stars as one more (its places as on the others:
+  // most stars first). Medals: the 1st, 2nd and 3rd places. Peter comes last, with no points.
+  const players = new Map<string, Row & { score: number; boards: number; medals: Medals }>();
+  let played = 0; // (the leaderboards with players: the average is over these)
+  const count = (list: Row[], real: number, timed: boolean) => {
+    if (real > 0) played++;
+    list.forEach((row, i) => {
+      if (row.k === PETER.k) return;
+      const p = players.get(row.k) ?? { ...row, value: 0, games: 0, score: 0, boards: 0, medals: [0, 0, 0] };
+      p.value += pointsAt(i + 1, real);
+      if (i < 3) p.medals[i]++;
+      // (the average score, for equal points: of the timed leaderboards only)
+      if (timed) {
+        p.games += row.games;
+        p.score += row.value;
+        p.boards++;
+      }
+      players.set(row.k, p);
+    });
+  };
+  for (const list of boards.values()) count(list, list.length - 1, true);
+  count(bonus, bonus.length, false);
+  const overall = [...players.values()].map((p) => ({ ...p, value: 100 * p.value / played }));
+  // (no timed leaderboard: an average of the worst there is, so behind the others when equal)
+  const average = (p: { score: number; boards: number }) => (p.boards ? p.score / p.boards : TIME_LIMIT);
+  overall.sort((a, b) => b.value - a.value || average(a) - average(b));
+
+  const result = new Map<BoardId, Row[]>();
+  const row = ({ k, id, name, value, games }: Row): Row => ({ k, id, name, value, games });
+  for (const [id, list] of boards) result.set(id, list.map(row));
+  result.set("overall", [...overall.map((p) => ({ ...row(p), medals: p.medals })), { ...PETER, value: 0, medals: [0, 0, 0] }]);
+
+  result.set("bonus", bonus.map(row));
   return result;
 }
 

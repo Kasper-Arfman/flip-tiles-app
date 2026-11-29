@@ -61,13 +61,13 @@ export const UNLOCK_ALL_COST = 10_000;
 export const STAGE_REWARD = 50; // for completing a stage: every star in it
 // A stage's bonus levels: bought with coins once the stage is complete. Completing them pays
 // nothing back: their stars, and the stage's card turning Mastered, are the reward. 150 (200
-// levels); others by their size (BONUS_PRICES): Alpha's (1 level) 10, Beta's (33), Gamma's,
-// Delta's and Epsilon's (66) 50, Zeta's (100) 100, Mu's (334) 200: 1,260 in all, against the
+// levels); others by their size (BONUS_PRICES): Alpha's (1 level) 10, Beta's (33) 25, Gamma's,
+// Delta's and Epsilon's (66) 50, Zeta's (100) 100, Mu's (334) 200: 1,235 in all, against the
 // stages' rewards, 12 x 50 = 600. So a player who never needs a hint watches videos (or buys
 // coins) to play every bonus level; the stages alone stay free.
 export const BONUS_UNLOCK_COST = 150;
 const BONUS_PRICES: Record<string, number> = {
-  Alpha: 10, Beta: 50, Gamma: 50, Delta: 50, Epsilon: 50, Zeta: 100, Mu: 200,
+  Alpha: 10, Beta: 25, Gamma: 50, Delta: 50, Epsilon: 50, Zeta: 100, Mu: 200,
 };
 // What a stage's bonus levels cost
 export const bonusCostOf = (tier: Tier) => BONUS_PRICES[tier.stage] ?? BONUS_UNLOCK_COST;
@@ -112,6 +112,10 @@ let finalRevealed = false;
 // The day the popup suggesting a hint, to a player stuck on a level, was last shown, as
 // "2026-11-29" (see hintNudgeDue); null: never (an older save's true: as never too)
 let hintNudged: string | boolean | null = null;
+// The shop lesson (see shopLessonStep): 0 not done, 1 the color opened, 2 done
+let shopLesson = 0;
+// The popup introducing bonus levels was shown (see bonusIntroDue)
+let bonusIntroduced = false;
 // The stages whose turning Mastered was shown (by id; see newlyMastered); null: never saved yet
 let masteredShown: number[] | null = null;
 
@@ -119,7 +123,8 @@ const KEYS = {
   stars: "progress-v1", wallet: "wallet-v1", hints: "hints-v1", replays: "replays-v1", tutorial: "tutorial-done-v1",
   starTimes: "star-times-v1", entries: "discoveries-v1" /* (the Codex; the old name stays, so saved entries are kept) */,
   codexLesson: "codex-lesson-v1", rankedAnnounced: "ranked-announced-v1", finalRevealed: "final-revealed-v1",
-  masteredShown: "mastered-shown-v1", hintNudged: "hint-nudged-v1",
+  masteredShown: "mastered-shown-v1", hintNudged: "hint-nudged-v1", shopLesson: "shop-lesson-v1",
+  bonusIntroduced: "bonus-intro-v1",
 };
 
 async function read<T>(key: string, fallback: T): Promise<T> {
@@ -135,7 +140,7 @@ const write = (key: string, value: unknown) => void Preferences.set({ key, value
 
 export async function loadProgress() {
   let saved: Partial<ReturnType<typeof NEW_WALLET>>;
-  [stars, saved, hints, replays, tutorialDone, starTimes, entries, codexLessonDone, rankedAnnounced, finalRevealed, masteredShown, hintNudged] = await Promise.all([
+  [stars, saved, hints, replays, tutorialDone, starTimes, entries, codexLessonDone, rankedAnnounced, finalRevealed, masteredShown, hintNudged, shopLesson, bonusIntroduced] = await Promise.all([
     read(KEYS.stars, {}),
     read(KEYS.wallet, {}),
     read(KEYS.hints, {}),
@@ -148,7 +153,13 @@ export async function loadProgress() {
     read(KEYS.finalRevealed, false),
     read<number[] | null>(KEYS.masteredShown, null),
     read<string | boolean | null>(KEYS.hintNudged, null),
+    read(KEYS.shopLesson, 0),
+    read(KEYS.bonusIntroduced, false),
   ]);
+  // (a player who already found a color or shape knows the shop; one who already bought bonus
+  // levels knows them)
+  if (wallet.skins.length > 1 || wallet.shapes.length > 1) shopLesson = 2;
+  if (wallet.unlocked.some((id) => BONUS_TIERS.some((b) => b.id === id))) bonusIntroduced = true;
   // (a player who made Beta's entry before the lesson existed has had it)
   if (entryOf(TIERS[1]) !== undefined) codexLessonDone = true;
   // (a wallet saved before skins existed has none; one saved before versions is version 1; a new
@@ -239,6 +250,8 @@ export async function resetProgress() {
   finalRevealed = false;
   masteredShown = [];
   hintNudged = null;
+  shopLesson = 0;
+  bonusIntroduced = false;
   await Promise.all(Object.values(KEYS).map((key) => Preferences.remove({ key })));
   write(KEYS.wallet, wallet);
 }
@@ -460,9 +473,51 @@ export function buyGrade(tier: Tier, grade: number): boolean {
 export const isTierOpen = (tier: Tier) =>
   starsToUnlock(tier) === 0 && (!tier.main || wallet.unlocked.includes(tier.id));
 
-// A stage's bonus levels can be bought: the stage is complete, and they aren't bought yet
+// A stage's bonus levels can be bought: bonus levels are in the game (bonusesShown), the stage is
+// complete, and they aren't bought yet
 export const canBuyBonus = (tier: Tier) =>
-  tier.main !== undefined && starsToUnlock(tier) === 0 && !wallet.unlocked.includes(tier.id);
+  tier.main !== undefined && bonusesShown() && starsToUnlock(tier) === 0 && !wallet.unlocked.includes(tier.id);
+
+// --- the lessons, one as a stage is cleared ---------------------------------------------------
+// (Beta: the Codex, codexLessonDue; Delta: the shop; Epsilon: bonus levels)
+
+// Bonus levels are in the game from stage Epsilon's clearing on: before that none is offered,
+// and a cleared stage just looks Completed. Then a popup introduces them, once (home.ts).
+const BONUS_STAGE = () => TIERS[4];
+export const bonusesShown = () => isTierComplete(BONUS_STAGE());
+// (done once the player has bought Epsilon's bonus levels, as the popup makes them: until then it
+// comes back, also after the app is closed)
+export const bonusIntroDue = () => bonusesShown() && !bonusIntroduced;
+export const bonusLessonTier = () => BONUS_TIERS.find((b) => b.main === BONUS_STAGE())!;
+export function markBonusIntroduced() {
+  bonusIntroduced = true;
+  write(KEYS.bonusIntroduced, true);
+}
+
+// The shop lesson, once stage Delta is cleared and its coins are paid: the player opens a mystery
+// color and puts it on, then a mystery shape and keeps it for later (home.ts leads to the shop,
+// main.ts keeps the player there, shop.ts guides). Its step: "skin", then "shape"; null when it
+// isn't due (not yet, or done).
+const SHOP_STAGE = () => TIERS[3];
+export function shopLessonStep(): "skin" | "shape" | null {
+  if (shopLesson >= 2 || !isTierComplete(SHOP_STAGE()) || !wallet.rewarded.includes(SHOP_STAGE().id)) return null;
+  // (nothing left to find of that kind: that step is skipped)
+  if (shopLesson === 0 && skinsLeft().length) return "skin";
+  if (shapesLeft().length) return "shape";
+  return null;
+}
+export function advanceShopLesson() {
+  shopLesson = shopLessonStep() === "skin" ? 1 : 2;
+  write(KEYS.shopLesson, shopLesson);
+}
+// (what a lesson makes the player buy always affordable: a player short of coins for it gets
+// what is missing)
+export function coverLessonCost(cost: number) {
+  if (wallet.coins >= cost) return;
+  wallet.coins = cost;
+  write(KEYS.wallet, wallet);
+}
+export const coverLessonBox = () => coverLessonCost(SKIN_COST);
 
 // Buy a stage's bonus levels; false when they can't be bought (yet) or coins are short
 export function buyBonus(tier: Tier): boolean {

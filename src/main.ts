@@ -6,7 +6,7 @@ import "./styles/index.css"; // (what is where: the top of that file)
 import { findLevel, findTier } from "./levels/levels";
 import { currentRoute, go, goUp, onNavigate } from "./nav";
 import { log, startLog } from "./log";
-import { activeLook, codexLessonDue, isRankedOpen, isFinalGoalOpen, isFinalOpen, isLevelOpen, isTierOpen, loadProgress, tutorialStep } from "./progress";
+import { activeLook, codexLessonDue, shopLessonStep, isRankedOpen, isFinalGoalOpen, isFinalOpen, isLevelOpen, isTierOpen, loadProgress, tutorialStep } from "./progress";
 import { initPurchases } from "./purchases";
 import { initAds } from "./ads";
 import { loadAdRewards } from "./adRewards";
@@ -53,6 +53,13 @@ function render() {
   // codexLessonDue), whatever screen the player goes to, until they do
   if (codexLessonDue() && route.screen !== "codex" && route.screen !== "debug") {
     go("#/codex", true);
+    return;
+  }
+
+  // The shop lesson (Delta cleared, its coins paid: progress.ts, shopLessonStep): only the home
+  // screen (whose popup leads to the shop) and the shop itself, until it is done
+  if (shopLessonStep() && !["home", "shop", "debug"].includes(route.screen)) {
+    go("#/", true);
     return;
   }
 

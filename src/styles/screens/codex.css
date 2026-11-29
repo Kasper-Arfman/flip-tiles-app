@@ -349,3 +349,43 @@
   text-align: center;
   font-size: 0.9rem;
 }
+
+/* A lesson's popup low on the screen (home.ts, lessonPopup with `top`): what it is about at the
+   top of the screen, above it */
+.app-dialog.lesson-news.low {
+  margin-top: auto;
+  margin-bottom: calc(env(safe-area-inset-bottom) + 4vh);
+}
+
+/* The tip under what a lesson points at, outside a popup (home.ts, showBonusStars): a small card
+   over the grayed-out screen, with a little arrow up to it */
+.lesson-tip {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  width: min(100vw - 48px, 320px);
+  padding: 0.8rem 1rem;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4);
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.lesson-tip::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  border: 8px solid transparent;
+  border-top: none;
+  border-bottom-color: var(--card);
+  transform: translateX(-50%);
+}
+
+.lesson-tip p {
+  margin: 0.3rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}

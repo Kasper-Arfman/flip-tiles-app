@@ -205,7 +205,7 @@ describe("the leaderboard server", () => {
     expect((await leave("x")).status).toBe(400); // (not a device id)
   });
 
-  it("bonus stars: the most first, only players with one or more, also without ranked games; not in overall", async () => {
+  it("bonus stars: the most first, only players with one or more, also without ranked games; and overall, as one leaderboard more", async () => {
     expect((await board(store, "bonus")).entries).toEqual([]); // (no Peter here)
     await post(store, { deviceId: "device-bonus-a", name: "Ada", games: [], bonusStars: 12 });
     await post(store, { deviceId: "device-bonus-b", name: "Bo", games: games(MANY, "moves", 4, 10_000), bonusStars: 40 });
@@ -214,9 +214,13 @@ describe("the leaderboard server", () => {
     const lb = await board(store, "bonus", "device-bonus-a");
     expect(lb.entries.map((e: { name: string; value: number }) => [e.name, e.value])).toEqual([["Bo", 40], ["Ada", 12]]);
     expect(lb.me).toMatchObject({ rank: 2, name: "Ada", value: 12 });
-    // Overall is ranked games only: Ada (no games) isn't there; Bo and Cy are, by their games
-    const overall = (await board(store, "overall")).entries.map((e: { name: string }) => e.name);
-    expect(overall).toEqual(["Bo", "Cy", PETER_NAME]);
+    // Overall counts the bonus stars as one leaderboard more: Bo, 1st on moves-4 and on bonus stars,
+    // has 100 points and two golds; Cy (2nd of 2 on moves-4) and Ada (2nd of 2 on bonus stars, no
+    // games) have 0, Cy first by his average time
+    const overall = (await board(store, "overall")).entries;
+    expect(overall.map((e: { name: string }) => e.name)).toEqual(["Bo", "Cy", "Ada", PETER_NAME]);
+    expect(overall[0]).toMatchObject({ name: "Bo", value: 100, medals: [2, 0, 0] });
+    expect(overall[2]).toMatchObject({ name: "Ada", medals: [0, 1, 0] });
     // More stars later: the new count
     await post(store, { deviceId: "device-bonus-a", name: "Ada", games: [], bonusStars: 60 });
     expect((await board(store, "bonus")).entries[0]).toMatchObject({ name: "Ada", value: 60 });

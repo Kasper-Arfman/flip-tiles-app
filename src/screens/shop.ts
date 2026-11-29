@@ -13,10 +13,12 @@
 // nothing left in it.
 import { DEV_MODE } from "../dev";
 import {
-  BOX_BUNDLE, SKIN_COST, UNLOCK_ALL_COST, activeLook, activeShape, activeSkin, buyMysteryShapes,
-  buyMysterySkins, buyUnlockAll, coins, ownsAll, ownsShape, ownsSkin, shapesLeft, skinsLeft, useShape, useSkin,
+  BOX_BUNDLE, SKIN_COST, UNLOCK_ALL_COST, activeLook, activeShape, activeSkin, advanceShopLesson, buyMysteryShapes,
+  buyMysterySkins, buyUnlockAll, coins, coverLessonBox, ownsAll, ownsShape, ownsSkin, shapesLeft, shopLessonStep,
+  skinsLeft, useShape, useSkin,
 } from "../progress";
 import { SHAPES, SKINS, SKIN_GROUPS, applySkin, findShape, findSkin, skinStyle, type Shape, type Skin } from "../skins";
+import { popup } from "./codex";
 import { canTopUp, openTopUp } from "./topUp";
 import { coin, screen, topbar } from "./ui";
 
@@ -91,6 +93,13 @@ let tab: Tab = "skin";
 export function shopScreen(rerender: () => void) {
   const hasExtras = !ownsAll();
   if (tab === "extras" && !hasExtras) tab = "skin";
+  // The shop lesson (progress.ts, shopLessonStep): its tab, its box the only thing to tap, grayed
+  // out around it, and no way back; its box always affordable
+  const lesson = shopLessonStep();
+  if (lesson) {
+    tab = lesson;
+    coverLessonBox();
+  }
 
   const card = (kind: Kind, item: Skin | Shape) => {
     const k = KINDS[kind];
@@ -129,6 +138,21 @@ export function shopScreen(rerender: () => void) {
     const most = Math.min(BOX_BUNDLE, left);
     const several = Math.min(most, Math.floor(coins() / SKIN_COST));
     const count = several >= 2 ? several : most;
+    if (lesson === kind) {
+      return `<section class="mystery-card lesson-box">
+        <div class="mystery-side">${BOX}<p class="mystery-left">${left} left</p></div>
+        <div class="mystery-text">
+          <h2>${k.title}</h2>
+          <p class="lesson-text">${kind === "skin"
+            ? "Open a mystery box: a new color for your tiles, at random."
+            : "Now a mystery shape: a new outline for your tiles."}</p>
+          <div class="box-buttons">
+            <button type="button" class="primary open-box open-one" data-kind="${kind}" data-count="1">
+              <span>Open</span><small>${coin()} ${SKIN_COST}</small></button>
+          </div>
+        </div>
+      </section>`;
+    }
     return `<section class="mystery-card">
         <div class="mystery-side">${BOX}<p class="mystery-left">${left} left</p></div>
         <div class="mystery-text">
@@ -171,8 +195,8 @@ export function shopScreen(rerender: () => void) {
   ];
 
   const look = activeLook();
-  const element = screen("shop-screen", `
-    ${topbar("Shop", "#/", `${coin()} ${coins()}`)}
+  const element = screen(`shop-screen${lesson ? " shop-lesson" : ""}`, `
+    ${topbar("Shop", lesson ? undefined : "#/", `${coin()} ${coins()}`)}
     <div class="shop-head">
       <section class="my-look" style="${skinStyle(look)}">
         ${PREVIEW}
@@ -192,6 +216,14 @@ export function shopScreen(rerender: () => void) {
 
   element.addEventListener("click", (e) => {
     const target = e.target as Element;
+    // (the lesson: only its box opens)
+    if (lesson) {
+      const open = target.closest<HTMLElement>(".lesson-box .open-box");
+      if (!open) return;
+      const found = KINDS[lesson].buy(1);
+      if (found.length) openBox(lesson, found, rerender, lesson === "skin" ? "use" : "keep");
+      return;
+    }
     const tabButton = target.closest<HTMLElement>(".shop-tab");
     if (tabButton) {
       tab = tabButton.dataset.tab as Tab;
@@ -231,7 +263,9 @@ export function shopScreen(rerender: () => void) {
 //     the box goes, and they come out one after the other, in a grid, each with its name;
 //     tapping one picks it, Use it puts the picked one on.
 // Without motion (the player asked for less), they are shown right away.
-function openBox(kind: Kind, found: Found[], rerender: () => void) {
+// In the shop lesson (lesson): "use" only Use it closes it (a new color, put on); "keep" only
+// Later (a new shape, kept for later); then the lesson goes on (and ends after the shape).
+function openBox(kind: Kind, found: Found[], rerender: () => void, lesson?: "use" | "keep") {
   const k = KINDS[kind];
   const many = found.length > 1;
   const dialog = document.createElement("dialog");
@@ -285,6 +319,14 @@ function openBox(kind: Kind, found: Found[], rerender: () => void) {
     dialog.close();
   });
   dialog.querySelector(".later")!.addEventListener("click", () => dialog.close());
+  if (lesson) {
+    // (one way out: Use it, or Later; nothing else closes it)
+    dialog.querySelector<HTMLButtonElement>(lesson === "use" ? ".later" : ".use-now")!.disabled = true;
+    dialog.addEventListener("cancel", (e) => e.preventDefault());
+    result.insertAdjacentHTML("afterend", `<p class="box-lesson">${lesson === "use"
+      ? "Put it on now: tap Use it."
+      : "Keep this one for later: tap Later. You can put it on any time, in the Shapes tab."}</p>`);
+  }
   const close = () => dialog.close();
   window.addEventListener("hashchange", close, { once: true });
   dialog.addEventListener("close", () => {
@@ -293,6 +335,14 @@ function openBox(kind: Kind, found: Found[], rerender: () => void) {
     if (use && picked) {
       k.use(picked);
       applySkin(activeLook());
+    }
+    if (lesson) {
+      advanceShopLesson();
+      if (!shopLessonStep()) {
+        popup("shop-lesson-done", `<h2>That's the shop!</h2>`, `
+          <p class="hint-dialog-text">Come back any time for more colors and shapes. Everything you
+            find stays yours, to put on whenever you like.</p>`);
+      }
     }
     if (location.hash.startsWith("#/shop")) rerender(); // (the coins and the collection changed)
   });

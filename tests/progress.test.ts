@@ -7,9 +7,9 @@ import { readSaved, restartApp, saved, startApp } from "./helpers";
 const ALL = 7; // all three stars (STAR_SOLVED | STAR_FLIPS | STAR_MOVES)
 const AD_REWARD = 10; // coins for one video (monetization.ts)
 // Videos a perfect player (no hints, nothing from the shop) watches to play everything: the bonus
-// levels cost 1,260 in all and pay nothing back, the stages pay 600 (progress.ts), so 660 short
-const VIDEOS_SOON = 66;
-const VIDEOS_LATE = 66;
+// levels cost 1,235 in all and pay nothing back, the stages pay 600 (progress.ts), so 635 short
+const VIDEOS_SOON = 64;
+const VIDEOS_LATE = 64;
 
 describe("a new player", () => {
   it("starts with no coins, no stars, the tutorial, and only Alpha open", async () => {
@@ -96,8 +96,10 @@ describe("unlocking", () => {
 
   it("a stage's bonus levels can be bought once it is complete, all groups at once; completing them pays nothing back", async () => {
     const app = await startApp({ "wallet-v1": { coins: 1_000 } });
-    const bonus = app.BONUS_TIERS.find((b) => b.stage === "Eta")!; // (a full-size one: 150, 75 back)
+    const bonus = app.BONUS_TIERS.find((b) => b.stage === "Eta")!; // (a full-size one: 150)
     const main = bonus.main!;
+    // (bonus levels are in the game once Epsilon is cleared: see "bonus levels only from Epsilon on")
+    for (const level of app.TIERS[4].levels) app.award(level, ALL);
     // Not before the stage is complete, and not as a stage (buyTier)
     expect(app.starsToUnlock(bonus)).toBe(app.maxStars(main));
     expect(app.canBuyBonus(bonus)).toBe(false);
@@ -133,9 +135,9 @@ describe("unlocking", () => {
     expect((await restartApp()).payStageRewards()).toEqual([]);
   });
 
-  it("bonus levels cost by their size: Alpha 10, Beta to Epsilon 50, Zeta 100, Mu 200, the others 150", async () => {
+  it("bonus levels cost by their size: Alpha 10, Beta 25, Gamma to Epsilon 50, Zeta 100, Mu 200, the others 150", async () => {
     const app = await startApp();
-    const prices: Record<string, number> = { Alpha: 10, Beta: 50, Gamma: 50, Delta: 50, Epsilon: 50, Zeta: 100, Mu: 200 };
+    const prices: Record<string, number> = { Alpha: 10, Beta: 25, Gamma: 50, Delta: 50, Epsilon: 50, Zeta: 100, Mu: 200 };
     for (const bonus of app.BONUS_TIERS) {
       const cost = prices[bonus.stage] ?? 150;
       expect(app.bonusCostOf(bonus)).toBe(cost);
@@ -171,8 +173,9 @@ describe("unlocking", () => {
       };
       for (const stage of app.TIERS) {
         complete(stage);
-        const bonus = app.BONUS_TIERS.find((b) => b.main === stage);
-        if (bonus && order.startsWith("bonus")) playBonus(bonus);
+        // (as soon as possible: every bonus stage that can be bought now; none before Epsilon is
+        // cleared, then the ones of every stage cleared so far)
+        if (order.startsWith("bonus")) app.BONUS_TIERS.filter(app.canBuyBonus).forEach(playBonus);
       }
       if (!order.startsWith("bonus")) app.BONUS_TIERS.forEach(playBonus);
       expect(app.isFinalOpen()).toBe(true);
@@ -180,6 +183,33 @@ describe("unlocking", () => {
       expect(watched).toBe(videos);
     });
   }
+
+  it("bonus levels only from Epsilon on: none offered before it is cleared, then every cleared stage's", async () => {
+    const app = await startApp({ "wallet-v1": { coins: 1_000 } });
+    for (const stage of app.TIERS.slice(0, 4)) for (const level of stage.levels) app.award(level, ALL);
+    expect(app.bonusesShown()).toBe(false);
+    expect(app.BONUS_TIERS.filter(app.canBuyBonus)).toEqual([]);
+    expect(app.buyBonus(app.BONUS_TIERS[0])).toBe(false);
+    for (const level of app.TIERS[4].levels) app.award(level, ALL);
+    expect(app.bonusesShown()).toBe(true);
+    expect(app.bonusIntroDue()).toBe(true);
+    expect(app.BONUS_TIERS.filter(app.canBuyBonus).map((b) => b.stage)).toEqual(["Alpha", "Beta", "Gamma", "Delta", "Epsilon"]);
+  });
+
+  it("the shop lesson: after Delta's coins, a color then a shape, once", async () => {
+    const app = await startApp();
+    for (const stage of app.TIERS.slice(0, 4)) for (const level of stage.levels) app.award(level, ALL);
+    expect(app.shopLessonStep()).toBe(null); // (Delta's coins not paid yet: the home screen pays them)
+    app.payStageRewards();
+    expect(app.shopLessonStep()).toBe("skin");
+    app.buyMysterySkins(1);
+    app.advanceShopLesson();
+    expect(app.shopLessonStep()).toBe("shape");
+    app.buyMysteryShapes(1);
+    app.advanceShopLesson();
+    expect(app.shopLessonStep()).toBe(null);
+    expect((await restartApp()).shopLessonStep()).toBe(null);
+  });
 
   it("bonus levels added in an update: open to whoever bought them, and their reward isn't paid twice", async () => {
     // A player who bought Gamma's bonus levels and was paid for completing them, before more were

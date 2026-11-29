@@ -56,17 +56,20 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
     lose the full 5:00, but on a leaderboard where people score 0:04 a loss costs about 0:18
     instead of wiping out a long run of fast games. A win slower than the penalty counts as the
     penalty, so finishing is never worse than giving up;
-  - the overall leaderboard, *Top Ranked Players*, ranks first by the number of leaderboards a
-    player is on (more is higher), then by their average place on them, then by their average
-    score on them, so playing well everywhere beats being best at one. Times are shown in
-    minutes and seconds;
+  - the overall leaderboard, *Top Ranked Players*, ranks by points, 0 to 100: on every
+    leaderboard a player earns from 1 (1st) to 0 (last) by their place, on a curve that gives the
+    top places more (`pointsAt`, `POINTS_CURVE` in `netlify/leaderboard.ts`), and overall is the
+    average over all leaderboards that have players, one not played counting 0. The *Bonus stars*
+    leaderboard counts as one of them too. Medals: the 1st, 2nd and 3rd places of every
+    leaderboard, shown but not deciding the order. Times are shown in minutes and seconds;
   - *Peter Pathetic*, a made-up player, is on every leaderboard with the worst score (5:00, no
     games), so none is empty; he always comes last overall (`netlify/leaderboard.ts`);
   - one more leaderboard, *Bonus stars*, isn't ranked games: the stars a player earned on the
     bonus levels, the most first, for every player who joined and has at least one (also without
     ranked games). The app sends its count with the games, and again whenever it changed. It
-    doesn't count towards Top Ranked Players, has no Peter, and can't be checked by the server
-    (the bonus levels are played offline), like the scores the app reports.
+    counts towards Top Ranked Players as one leaderboard more (so a player with bonus stars and no
+    ranked games is there too), has no Peter, and can't be checked by the server (the bonus levels
+    are played offline), like the scores the app reports.
 
   **No cheating by leaving** (`ranked.ts`): the game is saved as *active* before the puzzle is
   shown. Leaving its screen (back arrow, Android's back button) asks first and then counts as a
@@ -117,7 +120,7 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   menu by itself, where "+50" rises from the stage's card and its coins burst out and fly into
   the coin pouch, which counts up (`payStageRewards` in `progress.ts`, `flyCoins` in `home.ts`;
   the wallet remembers which stages were paid, so each pays once). A stage's bonus levels, bought
-  for 150 coins once it is complete (others by their size: Alpha's 10, Beta's to Epsilon's 50, Zeta's 100,
+  for 150 coins once it is complete (others by their size: Alpha's 10, Beta's 25, Gamma's to Epsilon's 50, Zeta's 100,
   Mu's 200), pay nothing back when every bonus star is earned: the stars are the reward (see
   [the levels](levels.md#bonus-levels)). After a stage's last level
   otherwise, the button under the stars says *Menu* and leads home.
@@ -252,6 +255,20 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   arrow, and its editor closes only by Discover, also after the app is closed and opened again
   (`codexLessonDue` in `progress.ts`, saved as `codex-lesson-v1`; once only, a reset later doesn't
   bring it back).
+- **A lesson as stages are cleared.** Beta: the Codex (above). Delta: **the shop**. Once its 50
+  coins have flown into the pouch, a popup spotlights the shop button and leads there; the shop is
+  grayed out around one mystery box at a time, with no way back: first a color, which can only be
+  put on (*Use it*), then a shape, which can only be kept (*Later*: put on any time, in Shapes),
+  then "That's the shop!". Until it is done only the home screen and the shop open, also after the
+  app is closed (`shopLessonStep` in `progress.ts`, saved as `shop-lesson-v1`; a player short of
+  coins for the box gets what is missing; one who already found a color or shape skips it).
+  Epsilon: **bonus levels**. Before it is cleared none are offered anywhere (a cleared stage just
+  looks Completed: `bonusesShown`). Then, on the home screen (the page held still): Epsilon's card
+  at the top, its bonus strip spotlit, a popup whose only button buys Epsilon's bonus levels (coins
+  made up if short); then the bonus stars' count appears (0), spotlit with a tip under it, and
+  only it can be tapped: it opens their leaderboard. Done then, not before, also if the app is
+  closed in between (`bonusIntroDue`, saved as `bonus-intro-v1`; `announceBonus` and
+  `showBonusStars` in `home.ts`).
 
 **Adding a plugin** (as was done for Preferences): `npm install @capacitor/<name>`, then
 `npm run sync` so the native projects get its native half. In the browser, most plugins fall
