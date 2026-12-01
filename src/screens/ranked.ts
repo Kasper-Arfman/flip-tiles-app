@@ -17,7 +17,7 @@ import { fetchLeaderboard, isReported, leaveLeaderboards, reportName, sendGames 
 import { isOffensive } from "../ranked/names";
 import type { Entry } from "../../netlify/leaderboard";
 import {
-  FORCE, HINT_AFTER, HINT_EVERY, NAME_MAX, RECOVER_GAMES, SCORE_UPDATE_RATE, hintsAt, TIME_LIMIT, boardId, formatScore, formatTime, type BoardId,
+  FORCE, HINT_AFTER, HINT_EVERY, NAME_MAX, RECOVER_GAMES, scoreRate, hintsAt, TIME_LIMIT, boardId, formatScore, formatTime, type BoardId,
 } from "../ranked/rules";
 import { isDifficultyOpen, unlockStage } from "../ranked/unlock";
 import { openCodex, popup } from "./codex";
@@ -125,7 +125,7 @@ export function rankedLobby(rerender: () => void) {
     const fast = 5_000; // ms: a fast solve, for the example
     const climb: string[] = [];
     for (let t = TIME_LIMIT, i = 0; i < 4; i++) {
-      t = (1 - SCORE_UPDATE_RATE) * t + SCORE_UPDATE_RATE * fast;
+      t = (1 - scoreRate(i)) * t + scoreRate(i) * fast;
       climb.push(formatScore(t));
     }
     popup("ranked-rules", `<h2>How your time works</h2>`, `<ul>
@@ -135,8 +135,7 @@ export function rankedLobby(rerender: () => void) {
         game's time.</li>
       <li>Recent games matter more than old games, so a poor game in the past won't prevent you from
         reaching the top!</li>
-      <li>For example, solving every puzzle in ${fast / 1000} seconds takes it from ${formatTime(TIME_LIMIT)} to
-        ${climb.join(", ")}, … Keep playing and it gets close to your real speed.</li>
+      <li>Give it some time! Your time won't match your real speed in the beginning, but it will after about 20-30 games.</li>
       <li>A puzzle you don't solve counts as a slow time, so your time goes up.</li>
     </ul>`);
   });
@@ -501,7 +500,7 @@ export function rankedLeaderboard(rerender: () => void) {
           ? "Earn a bonus star to be on this leaderboard." : "You're not on this leaderboard yet."}</p>` : "";
       // (the columns' names above the list, in the rows' own columns)
       const head = `<div class="leaderboard-head" aria-hidden="true"><span>#</span><span>Name</span>${overall
-        ? `<span class="medals">${MEDALS.map((m) => `<span class="medal-head">${m}</span>`).join("")}<span class="points">Points</span></span>`
+        ? `<span class="medals">${MEDALS.map((m) => `<span class="medal-head">${m}</span>`).join("")}<span class="points">Score</span></span>`
         : `<span>${bonus ? "Stars" : "Time"}</span>`}</div>`;
       list.innerHTML = `${head}<ol class="leaderboard-list">${data.entries.map(row).join("")}</ol>
         ${mine}

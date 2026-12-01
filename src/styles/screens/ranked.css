@@ -107,11 +107,11 @@
   height: 1.25rem;
   margin-left: 0.15rem;
   padding: 0;
-  border: none;
+  border: 1.5px solid var(--muted);
   border-radius: 50%;
-  background: var(--muted);
+  background: #ffffff;
   box-shadow: none;
-  color: var(--cream-light);
+  color: var(--muted);
   font-size: 0.8rem;
   font-weight: 700;
   line-height: 1;

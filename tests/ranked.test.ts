@@ -6,7 +6,7 @@ import {
   DIFFICULTIES, fewestForces, fewestForcesSolution, hintSolution, makePuzzle, type RankedMode,
 } from "../src/ranked/puzzles";
 import {
-  FORCE, HINT_AFTER, HINT_EVERY, RECOVER_GAMES, SCORE_UPDATE_RATE, hintsAt, TIME_LIMIT, acceptsSolve, checkGame, formatScore, formatTime,
+  FORCE, HINT_AFTER, HINT_EVERY, RECOVER_GAMES, SCORE_RATE_END, scoreRate, hintsAt, TIME_LIMIT, acceptsSolve, checkGame, formatScore, formatTime,
   lossPenalty, statsOf,
   type GameRecord,
 } from "../src/ranked/rules";
@@ -122,8 +122,8 @@ describe("the rules", () => {
       const f = lossPenalty(s);
       expect(f).toBeLessThan(TIME_LIMIT);
       // One loss, then RECOVER_GAMES games in s/2: back at s
-      let score = (1 - SCORE_UPDATE_RATE) * s + SCORE_UPDATE_RATE * f;
-      for (let i = 0; i < RECOVER_GAMES; i++) score = (1 - SCORE_UPDATE_RATE) * score + SCORE_UPDATE_RATE * (s / 2);
+      let score = (1 - SCORE_RATE_END) * s + SCORE_RATE_END * f;
+      for (let i = 0; i < RECOVER_GAMES; i++) score = (1 - SCORE_RATE_END) * score + SCORE_RATE_END * (s / 2);
       expect(score).toBeCloseTo(s, 6);
     }
     expect(lossPenalty(120_000)).toBe(TIME_LIMIT);
@@ -137,20 +137,22 @@ describe("the rules", () => {
     const fast = Array.from({ length: 200 }, (_, i) => g(4_000, true, i));
     const s = statsOf(fast)["moves-4"]!.score;
     const lost = statsOf([...fast, g(TIME_LIMIT, false, 1000)])["moves-4"]!.score;
-    expect(lost).toBeCloseTo((1 - SCORE_UPDATE_RATE) * s + SCORE_UPDATE_RATE * lossPenalty(s), 6);
+    expect(lost).toBeCloseTo((1 - SCORE_RATE_END) * s + SCORE_RATE_END * lossPenalty(s), 6);
     const slowWin = statsOf([...fast, g(TIME_LIMIT - 1, true, 1000)])["moves-4"]!.score;
     expect(slowWin).toBeCloseTo(lost, 6);
   });
 
-  it("the score: from 5:00, 1/10 of the way to each game (a loss: 5:00), newest last; times in m:ss", () => {
+  it("the score: from 5:00, scoreRate of the way (25% at first) to each game (a loss: 5:00), newest last; times in m:ss", () => {
     const g = (time: number, won: boolean): GameRecord =>
       ({ id: `g${Math.random()}`, mode: "moves", difficulty: 4, board: 1, moves: [], time, won, playedAt: 0 });
     const first = { ...g(60_000, true), playedAt: 1 };
     const second = { ...g(0, false), playedAt: 2 };
     const stats = statsOf([second, first]); // (out of order: sorted by when played)
-    const afterFirst = (1 - SCORE_UPDATE_RATE) * TIME_LIMIT + SCORE_UPDATE_RATE * 60_000;
-    expect(stats["moves-4"]!.score).toBeCloseTo((1 - SCORE_UPDATE_RATE) * afterFirst + SCORE_UPDATE_RATE * TIME_LIMIT, 6);
+    const afterFirst = (1 - scoreRate(0)) * TIME_LIMIT + scoreRate(0) * 60_000;
+    expect(stats["moves-4"]!.score).toBeCloseTo((1 - scoreRate(1)) * afterFirst + scoreRate(1) * TIME_LIMIT, 6);
     expect(stats["moves-4"]).toMatchObject({ games: 2, wins: 1 });
+    // The rate: 25% for the first game, down in a straight line to 10% at game 50, then 10%
+    expect([0, 25, 50, 100].map(scoreRate)).toEqual([0.25, 0.175, 0.1, 0.1].map((x) => expect.closeTo(x, 9)));
     expect(formatTime(67_400)).toBe("1:07");
     expect(formatTime(TIME_LIMIT)).toBe("5:00");
     // A score: under 10 seconds with hundredths, under a minute with tenths (cut off, not rounded up)

@@ -2,6 +2,7 @@
 // player learns the moves in the tutorial, the first two levels).
 import { createFlipTiles } from "../game/createFlipTiles";
 import { TIERS } from "../levels/levels";
+import { HINT_AFTER, HINT_EVERY, TIME_LIMIT, formatTime } from "../ranked/rules";
 import { screen, star, topbar } from "./ui";
 
 export function howToPlayScreen() {
@@ -47,9 +48,10 @@ export function howToPlayScreen() {
         with flips alone, for good.</p>
       <h2>Ranked</h2>
       <p>Random puzzles against the clock: pick <strong>Fewest moves</strong> or <strong>Flips only</strong>
-        and a difficulty. Solve it in exactly that many moves; after 4 minutes more flips are allowed, and at
-        5 minutes the time is up. No hints, and the clock never stops: leaving the game counts as a loss.
-        Your rank is your time: an average that starts at 5:00 and moves a little towards each
+        and a difficulty. Solve it in exactly that many moves. From ${formatTime(HINT_AFTER)} the board shows a hint,
+        and one more every ${HINT_EVERY / 1000} seconds; at ${formatTime(TIME_LIMIT)} the time is up. The clock never stops:
+        leaving the game counts as a loss.
+        Your rank is your time: an average that starts at ${formatTime(TIME_LIMIT)} and moves a little towards each
         game's time, so it takes many good games to climb. Each difficulty opens when you complete the
         stage of its number. Join the online leaderboards to compare with the world.</p>
       <a class="button primary start-playing" href="#/tier/${TIERS[0].id}">Start playing</a>

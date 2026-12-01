@@ -5,7 +5,7 @@ import { PETER_NAME, cleanName, forgetCache, handle, pointsAt, rebuild, type Key
 import { storeName } from "../netlify/blobStore";
 import { solveFlips } from "../src/game/flipTiles";
 import { fewestForcesSolution, makePuzzle, type RankedMode } from "../src/ranked/puzzles";
-import { FORCE, SCORE_UPDATE_RATE, TIME_LIMIT, type GameRecord } from "../src/ranked/rules";
+import { FORCE, scoreRate, TIME_LIMIT, type GameRecord } from "../src/ranked/rules";
 
 const MANY = 5; // games per player in most tests
 
@@ -99,13 +99,13 @@ describe("the leaderboard server", () => {
     expect(odd.entries).toHaveLength(4);
   });
 
-  it("the score starts at 5:00 and moves 1/10 towards each game; a loss (at this score) counts as 5:00", async () => {
+  it("the score starts at 5:00 and moves scoreRate towards each game; a loss (at this score) counts as 5:00", async () => {
     // (in the order played: the times as sent)
     const list = [game("flips", 4, 60_000), game("flips", 4, 0, false), game("flips", 4, 120_000)];
     list.forEach((g, i) => (g.playedAt = Date.now() - 1000 * (3 - i)));
     await post(store, { deviceId: "device-loss", name: "Lou", games: list });
     let expected = TIME_LIMIT;
-    for (const t of [60_000, TIME_LIMIT, 120_000]) expected = (1 - SCORE_UPDATE_RATE) * expected + SCORE_UPDATE_RATE * t;
+    for (const [i, t] of [60_000, TIME_LIMIT, 120_000].entries()) expected = (1 - scoreRate(i)) * expected + scoreRate(i) * t;
     expect((await board(store, "flips-4")).entries[0].value).toBeCloseTo(expected, 6);
   });
 

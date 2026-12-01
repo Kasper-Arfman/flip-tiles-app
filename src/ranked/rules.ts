@@ -27,8 +27,16 @@ export const hintsAt = (time: number, moves: number) =>
   time < HINT_AFTER ? 0 : Math.min(moves, 1 + Math.floor((time - HINT_AFTER) / HINT_EVERY));
 export const MIN_MS_PER_MOVE = 200; // faster than this is not a human (the server refuses it)
 
-// score = (1 - SCORE_UPDATE_RATE) x score + SCORE_UPDATE_RATE x time
-export const SCORE_UPDATE_RATE = 1 / 10;  // 0 (slow) to 1 (fast)
+// score = (1 - rate) x score + rate x time, with the rate (0: slow to 1: fast) of the player's game
+// number on that leaderboard: SCORE_RATE_START for the first game, down in a straight line to
+// SCORE_RATE_END at game SCORE_RATE_GAMES, and that from then on. A beginner gets near their real
+// speed quickly; a player with many games moves steadily, a bad game costing little.
+export const SCORE_RATE_START = 0.25;
+export const SCORE_RATE_END = 0.1;
+export const SCORE_RATE_GAMES = 50;
+// The rate of a game, after `games` games on that leaderboard (0 for the first)
+export const scoreRate = (games: number) =>
+  SCORE_RATE_END + (SCORE_RATE_START - SCORE_RATE_END) * Math.max(0, 1 - games / SCORE_RATE_GAMES);
 
 // The loss penalty (forfeit, left, time's up) can be compensated within RECOVER_GAMES 'good' games.
 export const RECOVER_GAMES = 5;
@@ -75,24 +83,24 @@ export interface GameRecord {
 export interface Stats {
   games: number;
   wins: number;
-  score: number; // ms: the weighted average time (see SCORE_UPDATE_RATE)
+  score: number; // ms: the weighted average time (see scoreRate)
 }
 
 
 //
-// With s the score before the loss, F the time a loss counts as, w = SCORE_UPDATE_RATE, r = 1 - w and
+// With s the score before the loss, F the time a loss counts as, w the rate (scoreRate), r = 1 - w and
 // n = RECOVER_GAMES, the loss makes the score
 //   s1 = r x s + w x F
 // and each good game after it (time s/2) makes it r x score + w x s/2, so after n of them
 //   s(n) = r^n x s1 + (1 - r^n) x s/2
 // Asking s(n) = s (back where the player was) and solving for F:
 //   F = (s / w) x ((1 - (1 - r^n) / 2) / r^n - r)
-// The penalty is the smaller of F and TIME_LIMIT. With w = 1/10 and n = 5, F is about 4.5 x s:
-// a player with a score above 1:07 still loses the full 5:00; a very fast player (a score of
-// 0:04 say) loses about 0:18. A slower win never counts as worse than a loss, so it is never
-// better to give up than to finish.
-export function lossPenalty(score: number): number {
-  const w = SCORE_UPDATE_RATE;
+// The penalty is the smaller of F and TIME_LIMIT. With w = 1/10 (after SCORE_RATE_GAMES games) and
+// n = 5, F is about 4.5 x s: a player with a score above 1:07 still loses the full 5:00; a very
+// fast player (a score of 0:04 say) loses about 0:18. (The rate of the loss's game is used for the
+// whole recovery: close enough while it changes.) A slower win never counts as worse than a loss,
+// so it is never better to give up than to finish.
+export function lossPenalty(score: number, w = SCORE_RATE_END): number {
   const r = 1 - w;
   const rn = r ** RECOVER_GAMES;
   const f = (score / w) * ((1 - (1 - rn) / 2) / rn - r);
@@ -104,10 +112,11 @@ export function statsOf(games: GameRecord[]): Partial<Record<BoardId, Stats>> {
   const stats: Partial<Record<BoardId, Stats>> = {};
   for (const g of [...games].sort((a, b) => a.playedAt - b.playedAt)) {
     const s = (stats[boardId(g.mode, g.difficulty)] ??= { games: 0, wins: 0, score: TIME_LIMIT });
+    const w = scoreRate(s.games);
     s.games++;
     s.wins += g.won ? 1 : 0;
-    const penalty = lossPenalty(s.score);
-    s.score = (1 - SCORE_UPDATE_RATE) * s.score + SCORE_UPDATE_RATE * (g.won ? Math.min(g.time, penalty) : penalty);
+    const penalty = lossPenalty(s.score, w);
+    s.score = (1 - w) * s.score + w * (g.won ? Math.min(g.time, penalty) : penalty);
   }
   return stats;
 }

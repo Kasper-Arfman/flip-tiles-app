@@ -161,8 +161,8 @@ interface Index {
 // The way the leaderboards are worked out (rank): one more whenever it changes, so the first
 // rebuild after such an update works them all out again at once (else the stored ones, made the
 // old way, would stay until someone plays or the daily rebuild). 2: points and medals; 3: the bonus
-// stars counting overall too.
-const RANKING = 3;
+// stars counting overall too; 4: the score's rate from 25% down to 10% over the first 50 games (scoreRate).
+const RANKING = 4;
 
 // A test deploy shows the live site's players too (functions/ranked.mts: live), so a new version
 // of the ranking can be judged on the real leaderboards before it goes live. Their summaries are

@@ -42,21 +42,21 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
     `hintSolution` in `puzzles.ts`), marked like the hints on the levels;
   - the Codex stays open (the clock keeps running);
   - the rank on a leaderboard is the *score*: a weighted average time that starts at 5:00 and
-    moves 1/10 of the way to each game's time, so a new player starts at the bottom, climbing
-    takes many good games, and newer games count a little more (`SCORE_UPDATE_RATE` in `rules.ts`).
+    moves part of the way to each game's time: 25% for the first game, sliding down to 10% at game 50 and from then on (`scoreRate`), so a new player starts at the bottom, climbing
+    takes many good games, and newer games count a little more (`scoreRate` in `rules.ts`).
     Everyone is on a leaderboard from their first game there;
   - a loss (time's up, giving up, leaving) counts as a *penalty* F, chosen so that 5 *good
-    games* (`RECOVER_GAMES`) (each in half your score s) bring you back to where you were. With w = 1/10 and
+    games* (`RECOVER_GAMES`) (each in half your score s) bring you back to where you were. With w the rate (10% after 50 games) and
     r = 1 − w, one loss makes the score r·s + w·F, and n good games after it make it
     rⁿ·(r·s + w·F) + (1 − rⁿ)·s/2. Setting that equal to s gives
 
-        F = (s / w) · ((1 − (1 − rⁿ)/2) / rⁿ − r)      (about 4.5 × s for n = 5)
+        F = (s / w) · ((1 − (1 − rⁿ)/2) / rⁿ − r)      (about 4.5 × s for w = 1/10, n = 5)
 
     and the penalty is the smaller of F and 5:00 (`lossPenalty` in `rules.ts`). So most players
     lose the full 5:00, but on a leaderboard where people score 0:04 a loss costs about 0:18
     instead of wiping out a long run of fast games. A win slower than the penalty counts as the
     penalty, so finishing is never worse than giving up;
-  - the overall leaderboard, *Top Ranked Players*, ranks by points, 0 to 100: on every
+  - the overall leaderboard, *Top Ranked Players*, ranks by points, 0 to 100 (shown as its *Score*): on every
     leaderboard a player earns from 1 (1st) to 0 (last) by their place, on a curve that gives the
     top places more (`pointsAt`, `POINTS_CURVE` in `netlify/leaderboard.ts`), and overall is the
     average over all leaderboards that have players, one not played counting 0. The *Bonus stars*
