@@ -1,6 +1,4 @@
 == VISUALS == 
- - During "TIME TO GO SHOPPING" there is some weird bubble effect that is glithcing. Not sur e what its supposed to do, but it doesn't lok right.
-
  - HINT popup should spotlight the hint button
  - Leaderboard should say time instead of score (except for the global leaderboard)
 

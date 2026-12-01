@@ -284,27 +284,33 @@
   background: transparent;
 }
 
+/* The gray-out stays still; only a gold ring around the element pulses. (The pulse used to animate
+   the gray-out's shadow and scale the element: the whole screen repainted every frame, which
+   glitched on phones, and the gray-out breathed along like a bubble.) */
 .codex-spotlight {
   position: relative;
   z-index: 1;
+  box-shadow: 0 0 0 100vmax rgba(20, 24, 40, 0.75);
+  outline: 3px solid rgba(255, 194, 50, 0.9);
+  outline-offset: 1px;
   animation: codex-pulse 1.2s ease-in-out infinite;
 }
 
+/* (a spotlit element placed absolutely, such as the home screen's round buttons, stays put) */
+.round-button.codex-spotlight {
+  position: absolute;
+}
+
 @keyframes codex-pulse {
-  0%, 100% {
-    box-shadow: 0 0 0 100vmax rgba(20, 24, 40, 0.75), 0 0 0 0 rgba(255, 194, 50, 0.9);
-    transform: scale(1);
-  }
   50% {
-    box-shadow: 0 0 0 100vmax rgba(20, 24, 40, 0.75), 0 0 0 6px rgba(255, 194, 50, 0.9);
-    transform: scale(1.08);
+    outline-offset: 6px;
+    outline-color: rgba(255, 194, 50, 0.5);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .codex-spotlight {
     animation: none;
-    box-shadow: 0 0 0 100vmax rgba(20, 24, 40, 0.75), 0 0 0 4px rgba(255, 194, 50, 0.9);
   }
 }
 
