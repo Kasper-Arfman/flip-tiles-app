@@ -24,9 +24,19 @@ the Netlify command line (or from git). Once:
 
 The site is not connected to git: pushing to `main` changes nothing online. Instead, publishing a
 GitHub release (tag `v1.2.3`, not a *pre-release*) runs `.github/workflows/release-web.yml`, which
-does step 2 for you on a GitHub computer, at the same moment the apps are built. So the site, its
-support and privacy pages and the leaderboards' server always match the apps of that release.
-(*Actions → Release website → Run workflow* deploys by hand, from a branch you pick.)
+builds and uploads the site on a GitHub computer, at the same moment the apps are built, but as a
+**draft deploy**: it gets an address of its own (`https://<id>--<your site>.netlify.app`), and the
+live site doesn't change yet. Then:
+
+1. Open the run (*Actions → Release website*): its summary has the draft's address.
+2. Inspect the game there. Its ranked games go to a separate test store (see *Ranked mode* in
+   [how it works](../../game/how-it-works.md)), so testing doesn't touch the real leaderboards.
+3. When it is good: on [app.netlify.com](https://app.netlify.com), the site → *Deploys* → that
+   deploy (named *Release v1.2.3*) → **Publish deploy**. Now it is live.
+
+So the site, its support and privacy pages and the leaderboards' server match the apps of that
+release once you publish it. (*Actions → Release website → Run workflow* makes a draft by hand, from
+a branch you pick.)
 
 Once, two GitHub secrets (*Settings → Secrets and variables → Actions → Secrets*):
 
