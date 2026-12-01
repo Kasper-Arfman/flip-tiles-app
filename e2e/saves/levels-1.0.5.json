@@ -1,0 +1,6152 @@
+{
+  "_comment": "Made by scripts/curate-levels.mjs (npm run curate). Don't edit by hand: run the script.",
+  "seed": 1,
+  "tiers": [
+    {
+      "difficulty": 1,
+      "available": 3,
+      "grades": {
+        "1": [
+          3,
+          3
+        ]
+      },
+      "levels": [
+        {
+          "id": "1-01",
+          "board": "00000 00100 01110 00100 00000",
+          "minMoves": 1,
+          "minFlips": 1,
+          "solutionFlips": [
+            12
+          ],
+          "solutionMoves": {
+            "flips": [
+              12
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "1-02",
+          "board": "11111 11111 11111 11101 11111",
+          "minMoves": 1,
+          "minFlips": 8,
+          "solutionFlips": [
+            0,
+            2,
+            6,
+            9,
+            10,
+            12,
+            24,
+            21
+          ],
+          "solutionMoves": {
+            "flips": [],
+            "forces": [
+              18
+            ]
+          }
+        },
+        {
+          "id": "1-03",
+          "board": "11111 11111 11011 11111 11111",
+          "minMoves": 1,
+          "minFlips": 11,
+          "solutionFlips": [
+            7,
+            3,
+            4,
+            11,
+            12,
+            14,
+            15,
+            23,
+            20,
+            19,
+            22
+          ],
+          "solutionMoves": {
+            "flips": [],
+            "forces": [
+              12
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "difficulty": 2,
+      "available": 4,
+      "grades": {
+        "2": [
+          4,
+          4
+        ]
+      },
+      "levels": [
+        {
+          "id": "2-01",
+          "board": "00000 00110 01001 00110 00000",
+          "minMoves": 2,
+          "minFlips": 2,
+          "solutionFlips": [
+            13,
+            12
+          ],
+          "solutionMoves": {
+            "flips": [
+              13,
+              12
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "2-02",
+          "board": "10001 11011 11111 11011 10001",
+          "minMoves": 2,
+          "minFlips": 2,
+          "solutionFlips": [
+            22,
+            2
+          ],
+          "solutionMoves": {
+            "flips": [
+              22,
+              2
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "2-03",
+          "board": "00001 00110 00010 00000 00000",
+          "minMoves": 2,
+          "minFlips": 2,
+          "solutionFlips": [
+            8,
+            4
+          ],
+          "solutionMoves": {
+            "flips": [
+              8,
+              4
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "2-04",
+          "board": "11111 01111 00111 00111 00011",
+          "minMoves": 2,
+          "minFlips": 2,
+          "solutionFlips": [
+            21,
+            10
+          ],
+          "solutionMoves": {
+            "flips": [
+              21,
+              10
+            ],
+            "forces": []
+          }
+        }
+      ]
+    },
+    {
+      "difficulty": 3,
+      "available": 318,
+      "grades": {
+        "3": [
+          318,
+          16
+        ]
+      },
+      "levels": [
+        {
+          "id": "3-01",
+          "board": "10000 01000 11000 01000 10000",
+          "minMoves": 3,
+          "minFlips": 3,
+          "solutionFlips": [
+            15,
+            10,
+            5
+          ],
+          "solutionMoves": {
+            "flips": [
+              15,
+              10,
+              5
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "3-02",
+          "board": "00000 00000 01000 10110 10011",
+          "minMoves": 3,
+          "minFlips": 3,
+          "solutionFlips": [
+            16,
+            23,
+            21
+          ],
+          "solutionMoves": {
+            "flips": [
+              16,
+              23,
+              21
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "3-03",
+          "board": "10000 01100 11000 11000 10000",
+          "minMoves": 3,
+          "minFlips": 3,
+          "solutionFlips": [
+            6,
+            15,
+            0
+          ],
+          "solutionMoves": {
+            "flips": [
+              6,
+              15,
+              0
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "3-04",
+          "board": "00000 00000 01010 11010 01001",
+          "minMoves": 3,
+          "minFlips": 3,
+          "solutionFlips": [
+            18,
+            16,
+            24
+          ],
+          "solutionMoves": {
+            "flips": [
+              18,
+              16,
+              24
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "3-05",
+          "board": "11001 10111 01111 01111 11111",
+          "minMoves": 3,
+          "minFlips": 3,
+          "solutionFlips": [
+            2,
+            6,
+            10
+          ],
+          "solutionMoves": {
+            "flips": [
+              2,
+              6,
+              10
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "3-06",
+          "board": "10010 11011 11100 11110 11111",
+          "minMoves": 3,
+          "minFlips": 3,
+          "solutionFlips": [
+            14,
+            2,
+            4
+          ],
+          "solutionMoves": {
+            "flips": [
+              14,
+              2,
+              4
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "3-07",
+          "board": "11101 11000 11100 11000 10000",
+          "minMoves": 3,
+          "minFlips": 3,
+          "solutionFlips": [
+            22,
+            8,
+            19
+          ],
+          "solutionMoves": {
+            "flips": [
+              22,
+              8,
+              19
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "3-08",
+          "board": "10101 10101 10011 00011 10111",
+          "minMoves": 3,
+          "minFlips": 3,
+          "solutionFlips": [
+            7,
+            2,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              7,
+              2,
+              16
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "3-09",
+          "board": "01111 00010 00010 11010 11111",
+          "minMoves": 3,
+          "minFlips": 3,
+          "solutionFlips": [
+            12,
+            14,
+            5
+          ],
+          "solutionMoves": {
+            "flips": [
+              12,
+              14,
+              5
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "3-10",
+          "board": "11011 10101 00101 00011 01111",
+          "minMoves": 3,
+          "minFlips": 3,
+          "solutionFlips": [
+            12,
+            7,
+            15
+          ],
+          "solutionMoves": {
+            "flips": [
+              12,
+              7,
+              15
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "3-11",
+          "board": "11011 10001 11011 11010 10010",
+          "minMoves": 3,
+          "minFlips": 3,
+          "solutionFlips": [
+            7,
+            22,
+            24
+          ],
+          "solutionMoves": {
+            "flips": [
+              7,
+              22,
+              24
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "3-12",
+          "board": "11101 11000 11100 01100 00110",
+          "minMoves": 3,
+          "minFlips": 3,
+          "solutionFlips": [
+            20,
+            19,
+            8
+          ],
+          "solutionMoves": {
+            "flips": [
+              20,
+              19,
+              8
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "3-13",
+          "board": "01000 11100 01000 00011 00100",
+          "minMoves": 3,
+          "minFlips": 3,
+          "solutionFlips": [
+            24,
+            23,
+            6
+          ],
+          "solutionMoves": {
+            "flips": [
+              24,
+              23,
+              6
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "3-14",
+          "board": "01000 11100 01010 00011 01100",
+          "minMoves": 3,
+          "minFlips": 3,
+          "solutionFlips": [
+            18,
+            22,
+            6
+          ],
+          "solutionMoves": {
+            "flips": [
+              18,
+              22,
+              6
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "3-15",
+          "board": "00011 00100 01011 11100 01000",
+          "minMoves": 3,
+          "minFlips": 3,
+          "solutionFlips": [
+            16,
+            8,
+            9
+          ],
+          "solutionMoves": {
+            "flips": [
+              16,
+              8,
+              9
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "3-16",
+          "board": "00111 00010 01000 11101 01011",
+          "minMoves": 3,
+          "minFlips": 3,
+          "solutionFlips": [
+            16,
+            3,
+            24
+          ],
+          "solutionMoves": {
+            "flips": [
+              16,
+              3,
+              24
+            ],
+            "forces": []
+          }
+        }
+      ]
+    },
+    {
+      "difficulty": 4,
+      "available": 1660,
+      "grades": {
+        "4": [
+          1660,
+          16
+        ]
+      },
+      "levels": [
+        {
+          "id": "4-01",
+          "board": "00111 00010 00011 00101 00000",
+          "minMoves": 4,
+          "minFlips": 4,
+          "solutionFlips": [
+            18,
+            3,
+            24,
+            19
+          ],
+          "solutionMoves": {
+            "flips": [
+              18,
+              3,
+              24,
+              19
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "4-02",
+          "board": "11111 11110 11101 01111 00001",
+          "minMoves": 4,
+          "minFlips": 4,
+          "solutionFlips": [
+            14,
+            19,
+            20,
+            23
+          ],
+          "solutionMoves": {
+            "flips": [
+              14,
+              19,
+              20,
+              23
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "4-03",
+          "board": "01001 00110 00000 00011 00100",
+          "minMoves": 4,
+          "minFlips": 4,
+          "solutionFlips": [
+            2,
+            23,
+            3,
+            24
+          ],
+          "solutionMoves": {
+            "flips": [
+              2,
+              23,
+              3,
+              24
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "4-04",
+          "board": "11111 11101 11010 10110 01111",
+          "minMoves": 4,
+          "minFlips": 4,
+          "solutionFlips": [
+            13,
+            18,
+            21,
+            22
+          ],
+          "solutionMoves": {
+            "flips": [
+              13,
+              18,
+              21,
+              22
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "4-05",
+          "board": "11111 11101 11010 10000 00110",
+          "minMoves": 4,
+          "minFlips": 4,
+          "solutionFlips": [
+            13,
+            18,
+            21,
+            23
+          ],
+          "solutionMoves": {
+            "flips": [
+              13,
+              18,
+              21,
+              23
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "4-06",
+          "board": "11111 11101 01000 01100 10000",
+          "minMoves": 4,
+          "minFlips": 4,
+          "solutionFlips": [
+            13,
+            15,
+            21,
+            24
+          ],
+          "solutionMoves": {
+            "flips": [
+              13,
+              15,
+              21,
+              24
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "4-07",
+          "board": "01010 01010 00101 00001 00110",
+          "minMoves": 4,
+          "minFlips": 4,
+          "solutionFlips": [
+            7,
+            2,
+            23,
+            19
+          ],
+          "solutionMoves": {
+            "flips": [
+              7,
+              2,
+              23,
+              19
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "4-08",
+          "board": "00000 00100 00110 01001 10011",
+          "minMoves": 4,
+          "minFlips": 4,
+          "solutionFlips": [
+            12,
+            16,
+            20,
+            24
+          ],
+          "solutionMoves": {
+            "flips": [
+              12,
+              16,
+              20,
+              24
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "4-09",
+          "board": "11110 11000 10100 10001 10101",
+          "minMoves": 4,
+          "minFlips": 4,
+          "solutionFlips": [
+            12,
+            17,
+            22,
+            9
+          ],
+          "solutionMoves": {
+            "flips": [
+              12,
+              17,
+              22,
+              9
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "4-10",
+          "board": "10000 11000 10010 10110 11001",
+          "minMoves": 4,
+          "minFlips": 4,
+          "solutionFlips": [
+            24,
+            18,
+            20,
+            5
+          ],
+          "solutionMoves": {
+            "flips": [
+              24,
+              18,
+              20,
+              5
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "4-11",
+          "board": "11111 01100 00011 10000 11000",
+          "minMoves": 4,
+          "minFlips": 4,
+          "solutionFlips": [
+            20,
+            9,
+            1,
+            8
+          ],
+          "solutionMoves": {
+            "flips": [
+              20,
+              9,
+              1,
+              8
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "4-12",
+          "board": "00001 00011 11011 00011 11010",
+          "minMoves": 4,
+          "minFlips": 4,
+          "solutionFlips": [
+            9,
+            15,
+            16,
+            18
+          ],
+          "solutionMoves": {
+            "flips": [
+              9,
+              15,
+              16,
+              18
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "4-13",
+          "board": "11101 11000 10100 10000 01110",
+          "minMoves": 4,
+          "minFlips": 4,
+          "solutionFlips": [
+            8,
+            19,
+            20,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              8,
+              19,
+              20,
+              16
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "4-14",
+          "board": "01111 00011 00000 11001 11101",
+          "minMoves": 4,
+          "minFlips": 4,
+          "solutionFlips": [
+            5,
+            12,
+            19,
+            24
+          ],
+          "solutionMoves": {
+            "flips": [
+              5,
+              12,
+              19,
+              24
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "4-15",
+          "board": "00010 00010 01000 11111 01001",
+          "minMoves": 4,
+          "minFlips": 4,
+          "solutionFlips": [
+            4,
+            9,
+            16,
+            19
+          ],
+          "solutionMoves": {
+            "flips": [
+              4,
+              9,
+              16,
+              19
+            ],
+            "forces": []
+          }
+        },
+        {
+          "id": "4-16",
+          "board": "11000 10000 01011 00110 01100",
+          "minMoves": 4,
+          "minFlips": 4,
+          "solutionFlips": [
+            24,
+            15,
+            4,
+            7
+          ],
+          "solutionMoves": {
+            "flips": [
+              24,
+              15,
+              4,
+              7
+            ],
+            "forces": []
+          }
+        }
+      ]
+    },
+    {
+      "difficulty": 5,
+      "available": 87,
+      "grades": {
+        "3": [
+          24,
+          8
+        ],
+        "4": [
+          63,
+          8
+        ]
+      },
+      "levels": [
+        {
+          "id": "5-01",
+          "board": "10000 01000 10000 00100 00000",
+          "minMoves": 3,
+          "minFlips": 5,
+          "solutionFlips": [
+            16,
+            5,
+            10,
+            15,
+            20
+          ],
+          "solutionMoves": {
+            "flips": [
+              5
+            ],
+            "forces": [
+              17,
+              5
+            ]
+          }
+        },
+        {
+          "id": "5-02",
+          "board": "00000 10100 11000 10100 00000",
+          "minMoves": 3,
+          "minFlips": 5,
+          "solutionFlips": [
+            1,
+            21,
+            4,
+            24,
+            13
+          ],
+          "solutionMoves": {
+            "flips": [
+              10
+            ],
+            "forces": [
+              17,
+              7
+            ]
+          }
+        },
+        {
+          "id": "5-03",
+          "board": "00000 00000 01011 00011 00001",
+          "minMoves": 3,
+          "minFlips": 5,
+          "solutionFlips": [
+            22,
+            15,
+            4,
+            0,
+            7
+          ],
+          "solutionMoves": {
+            "flips": [
+              19
+            ],
+            "forces": [
+              11,
+              13
+            ]
+          }
+        },
+        {
+          "id": "5-04",
+          "board": "00010 00100 00110 00100 00000",
+          "minMoves": 3,
+          "minFlips": 5,
+          "solutionFlips": [
+            2,
+            12,
+            1,
+            0,
+            6
+          ],
+          "solutionMoves": {
+            "flips": [
+              12
+            ],
+            "forces": [
+              11,
+              3
+            ]
+          }
+        },
+        {
+          "id": "5-05",
+          "board": "10111 11111 11101 11101 11000",
+          "minMoves": 3,
+          "minFlips": 5,
+          "solutionFlips": [
+            2,
+            23,
+            8,
+            3,
+            4
+          ],
+          "solutionMoves": {
+            "flips": [
+              23
+            ],
+            "forces": [
+              1,
+              13
+            ]
+          }
+        },
+        {
+          "id": "5-06",
+          "board": "00000 00100 00100 01111 00100",
+          "minMoves": 3,
+          "minFlips": 5,
+          "solutionFlips": [
+            17,
+            8,
+            4,
+            9,
+            14
+          ],
+          "solutionMoves": {
+            "flips": [
+              17
+            ],
+            "forces": [
+              7,
+              19
+            ]
+          }
+        },
+        {
+          "id": "5-07",
+          "board": "01000 00000 10010 11000 10000",
+          "minMoves": 3,
+          "minFlips": 5,
+          "solutionFlips": [
+            15,
+            2,
+            3,
+            4,
+            8
+          ],
+          "solutionMoves": {
+            "flips": [
+              15
+            ],
+            "forces": [
+              13,
+              1
+            ]
+          }
+        },
+        {
+          "id": "5-08",
+          "board": "11111 01101 11000 11001 11111",
+          "minMoves": 3,
+          "minFlips": 5,
+          "solutionFlips": [
+            13,
+            10,
+            20,
+            15,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              13
+            ],
+            "forces": [
+              17,
+              5
+            ]
+          }
+        },
+        {
+          "id": "5-09",
+          "board": "10111 10011 01111 00101 00011",
+          "minMoves": 4,
+          "minFlips": 5,
+          "solutionFlips": [
+            0,
+            12,
+            2,
+            9,
+            24
+          ],
+          "solutionMoves": {
+            "flips": [
+              6,
+              21,
+              10
+            ],
+            "forces": [
+              18
+            ]
+          }
+        },
+        {
+          "id": "5-10",
+          "board": "00000 10100 10110 10111 00011",
+          "minMoves": 4,
+          "minFlips": 5,
+          "solutionFlips": [
+            21,
+            6,
+            0,
+            9,
+            2
+          ],
+          "solutionMoves": {
+            "flips": [
+              12,
+              10,
+              24
+            ],
+            "forces": [
+              18
+            ]
+          }
+        },
+        {
+          "id": "5-11",
+          "board": "00011 10001 11001 00111 10111",
+          "minMoves": 4,
+          "minFlips": 5,
+          "solutionFlips": [
+            20,
+            10,
+            22,
+            19,
+            4
+          ],
+          "solutionMoves": {
+            "flips": [
+              12,
+              16,
+              1
+            ],
+            "forces": [
+              8
+            ]
+          }
+        },
+        {
+          "id": "5-12",
+          "board": "01101 00001 01110 10110 11111",
+          "minMoves": 4,
+          "minFlips": 5,
+          "solutionFlips": [
+            2,
+            4,
+            12,
+            20,
+            23
+          ],
+          "solutionMoves": {
+            "flips": [
+              14,
+              5,
+              8
+            ],
+            "forces": [
+              16
+            ]
+          }
+        },
+        {
+          "id": "5-13",
+          "board": "01110 11111 11001 11000 11101",
+          "minMoves": 4,
+          "minFlips": 5,
+          "solutionFlips": [
+            1,
+            7,
+            2,
+            18,
+            3
+          ],
+          "solutionMoves": {
+            "flips": [
+              18
+            ],
+            "forces": [
+              0,
+              12,
+              4
+            ]
+          }
+        },
+        {
+          "id": "5-14",
+          "board": "11100 11100 10111 10011 01111",
+          "minMoves": 4,
+          "minFlips": 5,
+          "solutionFlips": [
+            12,
+            19,
+            22,
+            1,
+            10
+          ],
+          "solutionMoves": {
+            "flips": [
+              4,
+              20,
+              16
+            ],
+            "forces": [
+              8
+            ]
+          }
+        },
+        {
+          "id": "5-15",
+          "board": "11100 01110 01111 00111 00001",
+          "minMoves": 4,
+          "minFlips": 5,
+          "solutionFlips": [
+            4,
+            10,
+            20,
+            22,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              19,
+              12,
+              1
+            ],
+            "forces": [
+              8
+            ]
+          }
+        },
+        {
+          "id": "5-16",
+          "board": "00111 01010 10010 11111 10010",
+          "minMoves": 4,
+          "minFlips": 5,
+          "solutionFlips": [
+            0,
+            14,
+            12,
+            24,
+            22
+          ],
+          "solutionMoves": {
+            "flips": [
+              3,
+              18,
+              15
+            ],
+            "forces": [
+              6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "difficulty": 6,
+      "available": 2176,
+      "grades": {
+        "3": [
+          18,
+          8
+        ],
+        "4": [
+          433,
+          8
+        ],
+        "5": [
+          1725,
+          8
+        ]
+      },
+      "levels": [
+        {
+          "id": "6-01",
+          "board": "11111 11111 11111 10100 00000",
+          "minMoves": 3,
+          "minFlips": 6,
+          "solutionFlips": [
+            12,
+            10,
+            9,
+            0,
+            2,
+            6
+          ],
+          "solutionMoves": {
+            "flips": [
+              21,
+              24
+            ],
+            "forces": [
+              18
+            ]
+          }
+        },
+        {
+          "id": "6-02",
+          "board": "11111 01111 00111 00101 00011",
+          "minMoves": 3,
+          "minFlips": 6,
+          "solutionFlips": [
+            24,
+            12,
+            6,
+            0,
+            9,
+            2
+          ],
+          "solutionMoves": {
+            "flips": [
+              10,
+              21
+            ],
+            "forces": [
+              18
+            ]
+          }
+        },
+        {
+          "id": "6-03",
+          "board": "10000 01100 01000 00010 00000",
+          "minMoves": 3,
+          "minFlips": 6,
+          "solutionFlips": [
+            2,
+            9,
+            12,
+            10,
+            21,
+            24
+          ],
+          "solutionMoves": {
+            "flips": [
+              6,
+              0
+            ],
+            "forces": [
+              18
+            ]
+          }
+        },
+        {
+          "id": "6-04",
+          "board": "01000 11100 01000 01010 11100",
+          "minMoves": 3,
+          "minFlips": 6,
+          "solutionFlips": [
+            0,
+            10,
+            12,
+            2,
+            9,
+            24
+          ],
+          "solutionMoves": {
+            "flips": [
+              6,
+              21
+            ],
+            "forces": [
+              18
+            ]
+          }
+        },
+        {
+          "id": "6-05",
+          "board": "11100 11000 10001 11011 11111",
+          "minMoves": 3,
+          "minFlips": 6,
+          "solutionFlips": [
+            19,
+            22,
+            1,
+            20,
+            10,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              12,
+              4
+            ],
+            "forces": [
+              8
+            ]
+          }
+        },
+        {
+          "id": "6-06",
+          "board": "00000 00110 01111 00111 00001",
+          "minMoves": 3,
+          "minFlips": 6,
+          "solutionFlips": [
+            4,
+            22,
+            16,
+            20,
+            1,
+            10
+          ],
+          "solutionMoves": {
+            "flips": [
+              12,
+              19
+            ],
+            "forces": [
+              8
+            ]
+          }
+        },
+        {
+          "id": "6-07",
+          "board": "01000 11100 01000 00011 00011",
+          "minMoves": 3,
+          "minFlips": 6,
+          "solutionFlips": [
+            0,
+            12,
+            9,
+            2,
+            21,
+            10
+          ],
+          "solutionMoves": {
+            "flips": [
+              6,
+              24
+            ],
+            "forces": [
+              18
+            ]
+          }
+        },
+        {
+          "id": "6-08",
+          "board": "11100 11100 11111 01111 00111",
+          "minMoves": 3,
+          "minFlips": 6,
+          "solutionFlips": [
+            16,
+            12,
+            1,
+            10,
+            19,
+            22
+          ],
+          "solutionMoves": {
+            "flips": [
+              20,
+              4
+            ],
+            "forces": [
+              8
+            ]
+          }
+        },
+        {
+          "id": "6-09",
+          "board": "11000 00100 11000 10100 00000",
+          "minMoves": 4,
+          "minFlips": 6,
+          "solutionFlips": [
+            10,
+            20,
+            11,
+            3,
+            23,
+            14
+          ],
+          "solutionMoves": {
+            "flips": [
+              6,
+              5
+            ],
+            "forces": [
+              17,
+              15
+            ]
+          }
+        },
+        {
+          "id": "6-10",
+          "board": "11011 11000 11111 11011 11111",
+          "minMoves": 4,
+          "minFlips": 6,
+          "solutionFlips": [
+            3,
+            24,
+            13,
+            1,
+            21,
+            10
+          ],
+          "solutionMoves": {
+            "flips": [
+              3,
+              4
+            ],
+            "forces": [
+              17,
+              7
+            ]
+          }
+        },
+        {
+          "id": "6-11",
+          "board": "00100 01001 01110 00000 00000",
+          "minMoves": 4,
+          "minFlips": 6,
+          "solutionFlips": [
+            6,
+            7,
+            8,
+            0,
+            1,
+            2
+          ],
+          "solutionMoves": {
+            "flips": [
+              7,
+              8
+            ],
+            "forces": [
+              11,
+              3
+            ]
+          }
+        },
+        {
+          "id": "6-12",
+          "board": "00010 00100 00110 00101 00011",
+          "minMoves": 4,
+          "minFlips": 6,
+          "solutionFlips": [
+            24,
+            12,
+            2,
+            0,
+            1,
+            6
+          ],
+          "solutionMoves": {
+            "flips": [
+              24,
+              12
+            ],
+            "forces": [
+              11,
+              3
+            ]
+          }
+        },
+        {
+          "id": "6-13",
+          "board": "11111 11011 11011 00000 00011",
+          "minMoves": 4,
+          "minFlips": 6,
+          "solutionFlips": [
+            17,
+            20,
+            14,
+            4,
+            9,
+            8
+          ],
+          "solutionMoves": {
+            "flips": [
+              17,
+              20
+            ],
+            "forces": [
+              7,
+              19
+            ]
+          }
+        },
+        {
+          "id": "6-14",
+          "board": "11110 11101 11001 11110 01110",
+          "minMoves": 4,
+          "minFlips": 6,
+          "solutionFlips": [
+            21,
+            17,
+            22,
+            23,
+            9,
+            14
+          ],
+          "solutionMoves": {
+            "flips": [
+              13,
+              19
+            ],
+            "forces": [
+              20,
+              4
+            ]
+          }
+        },
+        {
+          "id": "6-15",
+          "board": "01111 00111 01111 01010 11100",
+          "minMoves": 4,
+          "minFlips": 6,
+          "solutionFlips": [
+            21,
+            13,
+            0,
+            6,
+            4,
+            1
+          ],
+          "solutionMoves": {
+            "flips": [
+              5,
+              24
+            ],
+            "forces": [
+              17,
+              15
+            ]
+          }
+        },
+        {
+          "id": "6-16",
+          "board": "00111 10010 00100 01010 00100",
+          "minMoves": 4,
+          "minFlips": 6,
+          "solutionFlips": [
+            3,
+            17,
+            16,
+            20,
+            15,
+            10
+          ],
+          "solutionMoves": {
+            "flips": [
+              3,
+              17
+            ],
+            "forces": [
+              17,
+              5
+            ]
+          }
+        },
+        {
+          "id": "6-17",
+          "board": "11111 11011 11011 01011 01101",
+          "minMoves": 5,
+          "minFlips": 6,
+          "solutionFlips": [
+            16,
+            21,
+            12,
+            23,
+            24,
+            18
+          ],
+          "solutionMoves": {
+            "flips": [
+              22,
+              20
+            ],
+            "forces": [
+              7,
+              12,
+              22
+            ]
+          }
+        },
+        {
+          "id": "6-18",
+          "board": "01110 00100 01100 10110 01000",
+          "minMoves": 5,
+          "minFlips": 6,
+          "solutionFlips": [
+            5,
+            21,
+            22,
+            9,
+            23,
+            18
+          ],
+          "solutionMoves": {
+            "flips": [
+              17,
+              2,
+              16
+            ],
+            "forces": [
+              22,
+              17
+            ]
+          }
+        },
+        {
+          "id": "6-19",
+          "board": "10101 00011 11111 10101 00011",
+          "minMoves": 5,
+          "minFlips": 6,
+          "solutionFlips": [
+            6,
+            10,
+            1,
+            12,
+            24,
+            9
+          ],
+          "solutionMoves": {
+            "flips": [
+              2,
+              21,
+              1,
+              0
+            ],
+            "forces": [
+              18
+            ]
+          }
+        },
+        {
+          "id": "6-20",
+          "board": "11111 10001 00101 01011 11001",
+          "minMoves": 5,
+          "minFlips": 6,
+          "solutionFlips": [
+            10,
+            20,
+            11,
+            1,
+            4,
+            19
+          ],
+          "solutionMoves": {
+            "flips": [
+              12,
+              22,
+              11,
+              16
+            ],
+            "forces": [
+              8
+            ]
+          }
+        },
+        {
+          "id": "6-21",
+          "board": "00001 00011 01011 11111 01110",
+          "minMoves": 5,
+          "minFlips": 6,
+          "solutionFlips": [
+            21,
+            22,
+            23,
+            17,
+            5,
+            2
+          ],
+          "solutionMoves": {
+            "flips": [
+              9,
+              16,
+              18
+            ],
+            "forces": [
+              17,
+              22
+            ]
+          }
+        },
+        {
+          "id": "6-22",
+          "board": "01110 10000 01111 00110 00001",
+          "minMoves": 5,
+          "minFlips": 6,
+          "solutionFlips": [
+            6,
+            7,
+            9,
+            4,
+            24,
+            18
+          ],
+          "solutionMoves": {
+            "flips": [
+              19,
+              12,
+              2
+            ],
+            "forces": [
+              19,
+              5
+            ]
+          }
+        },
+        {
+          "id": "6-23",
+          "board": "00111 00001 10100 11101 01111",
+          "minMoves": 5,
+          "minFlips": 6,
+          "solutionFlips": [
+            15,
+            13,
+            11,
+            10,
+            6,
+            5
+          ],
+          "solutionMoves": {
+            "flips": [
+              13,
+              6
+            ],
+            "forces": [
+              20,
+              12,
+              0
+            ]
+          }
+        },
+        {
+          "id": "6-24",
+          "board": "01110 10100 11010 10100 00001",
+          "minMoves": 5,
+          "minFlips": 6,
+          "solutionFlips": [
+            12,
+            0,
+            9,
+            6,
+            21,
+            18
+          ],
+          "solutionMoves": {
+            "flips": [
+              10,
+              2,
+              24,
+              18
+            ],
+            "forces": [
+              18
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "difficulty": 7,
+      "available": 25454,
+      "grades": {
+        "2": [
+          6,
+          4
+        ],
+        "3": [
+          41,
+          4
+        ],
+        "4": [
+          586,
+          4
+        ],
+        "5": [
+          5977,
+          4
+        ],
+        "6": [
+          18844,
+          4
+        ]
+      },
+      "levels": [
+        {
+          "id": "7-01",
+          "board": "00000 00000 00000 11000 11000",
+          "minMoves": 2,
+          "minFlips": 7,
+          "solutionFlips": [
+            5,
+            12,
+            2,
+            23,
+            4,
+            14,
+            8
+          ],
+          "solutionMoves": {
+            "flips": [
+              20
+            ],
+            "forces": [
+              16
+            ]
+          }
+        },
+        {
+          "id": "7-02",
+          "board": "00000 01001 00011 00001 00000",
+          "minMoves": 2,
+          "minFlips": 7,
+          "solutionFlips": [
+            3,
+            0,
+            12,
+            18,
+            24,
+            15,
+            22
+          ],
+          "solutionMoves": {
+            "flips": [
+              14
+            ],
+            "forces": [
+              6
+            ]
+          }
+        },
+        {
+          "id": "7-03",
+          "board": "00111 01111 11111 11101 11111",
+          "minMoves": 2,
+          "minFlips": 7,
+          "solutionFlips": [
+            10,
+            21,
+            6,
+            12,
+            2,
+            9,
+            24
+          ],
+          "solutionMoves": {
+            "flips": [
+              0
+            ],
+            "forces": [
+              18
+            ]
+          }
+        },
+        {
+          "id": "7-04",
+          "board": "10111 00011 10111 11101 11111",
+          "minMoves": 2,
+          "minFlips": 7,
+          "solutionFlips": [
+            0,
+            2,
+            9,
+            12,
+            10,
+            21,
+            24
+          ],
+          "solutionMoves": {
+            "flips": [
+              6
+            ],
+            "forces": [
+              18
+            ]
+          }
+        },
+        {
+          "id": "7-05",
+          "board": "11111 11010 11110 11100 11110",
+          "minMoves": 3,
+          "minFlips": 7,
+          "solutionFlips": [
+            4,
+            14,
+            13,
+            18,
+            1,
+            21,
+            10
+          ],
+          "solutionMoves": {
+            "flips": [
+              19
+            ],
+            "forces": [
+              7,
+              9
+            ]
+          }
+        },
+        {
+          "id": "7-06",
+          "board": "00000 00000 10010 11000 10010",
+          "minMoves": 3,
+          "minFlips": 7,
+          "solutionFlips": [
+            21,
+            20,
+            16,
+            19,
+            0,
+            4,
+            7
+          ],
+          "solutionMoves": {
+            "flips": [
+              15
+            ],
+            "forces": [
+              13,
+              23
+            ]
+          }
+        },
+        {
+          "id": "7-07",
+          "board": "10111 11111 11111 11011 11001",
+          "minMoves": 3,
+          "minFlips": 7,
+          "solutionFlips": [
+            2,
+            23,
+            24,
+            18,
+            4,
+            3,
+            8
+          ],
+          "solutionMoves": {
+            "flips": [
+              22
+            ],
+            "forces": [
+              1,
+              21
+            ]
+          }
+        },
+        {
+          "id": "7-08",
+          "board": "10000 01000 11100 01000 00001",
+          "minMoves": 3,
+          "minFlips": 7,
+          "solutionFlips": [
+            23,
+            17,
+            22,
+            21,
+            5,
+            10,
+            15
+          ],
+          "solutionMoves": {
+            "flips": [
+              11
+            ],
+            "forces": [
+              24,
+              0
+            ]
+          }
+        },
+        {
+          "id": "7-09",
+          "board": "00111 11101 00000 01111 11111",
+          "minMoves": 4,
+          "minFlips": 7,
+          "solutionFlips": [
+            9,
+            6,
+            2,
+            12,
+            13,
+            24,
+            21
+          ],
+          "solutionMoves": {
+            "flips": [
+              10,
+              0,
+              13
+            ],
+            "forces": [
+              18
+            ]
+          }
+        },
+        {
+          "id": "7-10",
+          "board": "00110 11001 01011 00011 00000",
+          "minMoves": 4,
+          "minFlips": 7,
+          "solutionFlips": [
+            14,
+            0,
+            9,
+            12,
+            10,
+            21,
+            24
+          ],
+          "solutionMoves": {
+            "flips": [
+              14,
+              6,
+              2
+            ],
+            "forces": [
+              18
+            ]
+          }
+        },
+        {
+          "id": "7-11",
+          "board": "00111 00010 00101 01110 01100",
+          "minMoves": 4,
+          "minFlips": 7,
+          "solutionFlips": [
+            24,
+            8,
+            7,
+            2,
+            5,
+            15,
+            11
+          ],
+          "solutionMoves": {
+            "flips": [
+              17,
+              3
+            ],
+            "forces": [
+              21,
+              14
+            ]
+          }
+        },
+        {
+          "id": "7-12",
+          "board": "01111 00011 00001 10010 11100",
+          "minMoves": 4,
+          "minFlips": 7,
+          "solutionFlips": [
+            24,
+            20,
+            23,
+            14,
+            4,
+            2,
+            8
+          ],
+          "solutionMoves": {
+            "flips": [
+              5,
+              12,
+              24
+            ],
+            "forces": [
+              16
+            ]
+          }
+        },
+        {
+          "id": "7-13",
+          "board": "00011 10011 11111 00101 11111",
+          "minMoves": 5,
+          "minFlips": 7,
+          "solutionFlips": [
+            0,
+            10,
+            11,
+            9,
+            13,
+            3,
+            8
+          ],
+          "solutionMoves": {
+            "flips": [
+              1
+            ],
+            "forces": [
+              18,
+              7,
+              16,
+              15
+            ]
+          }
+        },
+        {
+          "id": "7-14",
+          "board": "10001 00010 11011 01010 00000",
+          "minMoves": 5,
+          "minFlips": 7,
+          "solutionFlips": [
+            11,
+            2,
+            14,
+            10,
+            19,
+            21,
+            18
+          ],
+          "solutionMoves": {
+            "flips": [
+              11,
+              13
+            ],
+            "forces": [
+              6,
+              0,
+              4
+            ]
+          }
+        },
+        {
+          "id": "7-15",
+          "board": "11011 10101 11010 00100 00010",
+          "minMoves": 5,
+          "minFlips": 7,
+          "solutionFlips": [
+            21,
+            19,
+            10,
+            5,
+            6,
+            7,
+            0
+          ],
+          "solutionMoves": {
+            "flips": [
+              21,
+              19,
+              7
+            ],
+            "forces": [
+              15,
+              7
+            ]
+          }
+        },
+        {
+          "id": "7-16",
+          "board": "00100 00001 00011 10100 11011",
+          "minMoves": 5,
+          "minFlips": 7,
+          "solutionFlips": [
+            16,
+            12,
+            3,
+            18,
+            22,
+            1,
+            10
+          ],
+          "solutionMoves": {
+            "flips": [
+              20,
+              18,
+              19
+            ],
+            "forces": [
+              2,
+              9
+            ]
+          }
+        },
+        {
+          "id": "7-17",
+          "board": "01101 10110 10110 01101 00000",
+          "minMoves": 6,
+          "minFlips": 7,
+          "solutionFlips": [
+            5,
+            8,
+            1,
+            4,
+            24,
+            23,
+            17
+          ],
+          "solutionMoves": {
+            "flips": [
+              11,
+              14,
+              6,
+              9
+            ],
+            "forces": [
+              17,
+              2
+            ]
+          }
+        },
+        {
+          "id": "7-18",
+          "board": "10110 00000 10000 11100 00101",
+          "minMoves": 6,
+          "minFlips": 7,
+          "solutionFlips": [
+            2,
+            0,
+            10,
+            17,
+            12,
+            24,
+            18
+          ],
+          "solutionMoves": {
+            "flips": [
+              21,
+              6,
+              17,
+              9,
+              18
+            ],
+            "forces": [
+              18
+            ]
+          }
+        },
+        {
+          "id": "7-19",
+          "board": "11000 10111 01011 00101 01000",
+          "minMoves": 6,
+          "minFlips": 7,
+          "solutionFlips": [
+            23,
+            1,
+            2,
+            6,
+            8,
+            19,
+            22
+          ],
+          "solutionMoves": {
+            "flips": [
+              23,
+              15,
+              7,
+              3
+            ],
+            "forces": [
+              7,
+              2
+            ]
+          }
+        },
+        {
+          "id": "7-20",
+          "board": "00111 10110 10100 01000 00101",
+          "minMoves": 6,
+          "minFlips": 7,
+          "solutionFlips": [
+            3,
+            20,
+            18,
+            6,
+            0,
+            9,
+            2
+          ],
+          "solutionMoves": {
+            "flips": [
+              3,
+              11,
+              6
+            ],
+            "forces": [
+              1,
+              24,
+              22
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "difficulty": 8,
+      "available": 108323,
+      "grades": {
+        "3": [
+          116,
+          4
+        ],
+        "4": [
+          1292,
+          4
+        ],
+        "5": [
+          9028,
+          4
+        ],
+        "6": [
+          42768,
+          4
+        ],
+        "7": [
+          55119,
+          4
+        ]
+      },
+      "levels": [
+        {
+          "id": "8-01",
+          "board": "11100 11110 11110 10100 11110",
+          "minMoves": 3,
+          "minFlips": 8,
+          "solutionFlips": [
+            19,
+            14,
+            23,
+            8,
+            12,
+            2,
+            5,
+            20
+          ],
+          "solutionMoves": {
+            "flips": [
+              4,
+              19
+            ],
+            "forces": [
+              16
+            ]
+          }
+        },
+        {
+          "id": "8-02",
+          "board": "11111 11101 10101 00100 10101",
+          "minMoves": 3,
+          "minFlips": 8,
+          "solutionFlips": [
+            18,
+            20,
+            22,
+            19,
+            12,
+            10,
+            1,
+            4
+          ],
+          "solutionMoves": {
+            "flips": [
+              16,
+              18
+            ],
+            "forces": [
+              8
+            ]
+          }
+        },
+        {
+          "id": "8-03",
+          "board": "10000 11100 11110 00110 00000",
+          "minMoves": 3,
+          "minFlips": 8,
+          "solutionFlips": [
+            6,
+            0,
+            10,
+            5,
+            21,
+            2,
+            9,
+            24
+          ],
+          "solutionMoves": {
+            "flips": [
+              12,
+              5
+            ],
+            "forces": [
+              18
+            ]
+          }
+        },
+        {
+          "id": "8-04",
+          "board": "01000 00000 10001 11000 10000",
+          "minMoves": 3,
+          "minFlips": 8,
+          "solutionFlips": [
+            11,
+            7,
+            4,
+            5,
+            23,
+            17,
+            22,
+            18
+          ],
+          "solutionMoves": {
+            "flips": [
+              15
+            ],
+            "forces": [
+              14,
+              1
+            ]
+          }
+        },
+        {
+          "id": "8-05",
+          "board": "00000 10101 00110 11000 01000",
+          "minMoves": 4,
+          "minFlips": 8,
+          "solutionFlips": [
+            10,
+            12,
+            14,
+            15,
+            18,
+            19,
+            20,
+            24
+          ],
+          "solutionMoves": {
+            "flips": [
+              12,
+              16
+            ],
+            "forces": [
+              5,
+              9
+            ]
+          }
+        },
+        {
+          "id": "8-06",
+          "board": "11011 10001 01000 11100 11110",
+          "minMoves": 4,
+          "minFlips": 8,
+          "solutionFlips": [
+            14,
+            0,
+            9,
+            8,
+            12,
+            18,
+            20,
+            17
+          ],
+          "solutionMoves": {
+            "flips": [
+              19,
+              7
+            ],
+            "forces": [
+              10,
+              13
+            ]
+          }
+        },
+        {
+          "id": "8-07",
+          "board": "01000 00000 11001 00100 11000",
+          "minMoves": 4,
+          "minFlips": 8,
+          "solutionFlips": [
+            6,
+            12,
+            10,
+            20,
+            3,
+            7,
+            9,
+            8
+          ],
+          "solutionMoves": {
+            "flips": [
+              16,
+              15
+            ],
+            "forces": [
+              1,
+              14
+            ]
+          }
+        },
+        {
+          "id": "8-08",
+          "board": "11011 01111 11101 11010 11010",
+          "minMoves": 4,
+          "minFlips": 8,
+          "solutionFlips": [
+            15,
+            1,
+            22,
+            12,
+            23,
+            3,
+            24,
+            14
+          ],
+          "solutionMoves": {
+            "flips": [
+              23,
+              18
+            ],
+            "forces": [
+              5,
+              2
+            ]
+          }
+        },
+        {
+          "id": "8-09",
+          "board": "11110 11011 11111 11111 10000",
+          "minMoves": 5,
+          "minFlips": 8,
+          "solutionFlips": [
+            14,
+            9,
+            4,
+            13,
+            12,
+            7,
+            0,
+            15
+          ],
+          "solutionMoves": {
+            "flips": [
+              22
+            ],
+            "forces": [
+              7,
+              17,
+              4,
+              24
+            ]
+          }
+        },
+        {
+          "id": "8-10",
+          "board": "10110 10101 01101 00111 11111",
+          "minMoves": 5,
+          "minFlips": 8,
+          "solutionFlips": [
+            10,
+            6,
+            2,
+            5,
+            12,
+            14,
+            23,
+            20
+          ],
+          "solutionMoves": {
+            "flips": [
+              10,
+              8,
+              6,
+              4
+            ],
+            "forces": [
+              16
+            ]
+          }
+        },
+        {
+          "id": "8-11",
+          "board": "00100 00110 10000 10101 01100",
+          "minMoves": 5,
+          "minFlips": 8,
+          "solutionFlips": [
+            18,
+            21,
+            15,
+            24,
+            9,
+            19,
+            3,
+            8
+          ],
+          "solutionMoves": {
+            "flips": [
+              7,
+              11,
+              16
+            ],
+            "forces": [
+              19,
+              22
+            ]
+          }
+        },
+        {
+          "id": "8-12",
+          "board": "00110 01110 11100 11101 01011",
+          "minMoves": 5,
+          "minFlips": 8,
+          "solutionFlips": [
+            9,
+            17,
+            0,
+            21,
+            22,
+            24,
+            19,
+            13
+          ],
+          "solutionMoves": {
+            "flips": [
+              24,
+              7,
+              16
+            ],
+            "forces": [
+              3,
+              10
+            ]
+          }
+        },
+        {
+          "id": "8-13",
+          "board": "11111 00111 11110 01011 10100",
+          "minMoves": 6,
+          "minFlips": 8,
+          "solutionFlips": [
+            11,
+            19,
+            16,
+            18,
+            12,
+            5,
+            0,
+            6
+          ],
+          "solutionMoves": {
+            "flips": [
+              11,
+              10,
+              17,
+              23
+            ],
+            "forces": [
+              14,
+              21
+            ]
+          }
+        },
+        {
+          "id": "8-14",
+          "board": "10001 00011 01101 11001 10101",
+          "minMoves": 6,
+          "minFlips": 8,
+          "solutionFlips": [
+            22,
+            5,
+            15,
+            10,
+            16,
+            11,
+            9,
+            24
+          ],
+          "solutionMoves": {
+            "flips": [
+              2,
+              5,
+              18
+            ],
+            "forces": [
+              19,
+              21,
+              0
+            ]
+          }
+        },
+        {
+          "id": "8-15",
+          "board": "11100 01101 01000 01110 11101",
+          "minMoves": 6,
+          "minFlips": 8,
+          "solutionFlips": [
+            24,
+            10,
+            7,
+            0,
+            14,
+            13,
+            15,
+            22
+          ],
+          "solutionMoves": {
+            "flips": [
+              21,
+              19,
+              12,
+              14,
+              1
+            ],
+            "forces": [
+              12
+            ]
+          }
+        },
+        {
+          "id": "8-16",
+          "board": "00100 00011 10010 00011 00011",
+          "minMoves": 6,
+          "minFlips": 8,
+          "solutionFlips": [
+            13,
+            3,
+            1,
+            12,
+            10,
+            17,
+            15,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              24,
+              8,
+              2
+            ],
+            "forces": [
+              18,
+              10,
+              1
+            ]
+          }
+        },
+        {
+          "id": "8-17",
+          "board": "01000 10101 11100 10001 11101",
+          "minMoves": 7,
+          "minFlips": 8,
+          "solutionFlips": [
+            18,
+            3,
+            19,
+            23,
+            22,
+            5,
+            10,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              17,
+              7,
+              8,
+              9
+            ],
+            "forces": [
+              0,
+              22,
+              23
+            ]
+          }
+        },
+        {
+          "id": "8-18",
+          "board": "01111 10001 00110 01101 11011",
+          "minMoves": 7,
+          "minFlips": 8,
+          "solutionFlips": [
+            12,
+            19,
+            18,
+            23,
+            10,
+            6,
+            1,
+            7
+          ],
+          "solutionMoves": {
+            "flips": [
+              13,
+              11,
+              21,
+              20
+            ],
+            "forces": [
+              0,
+              7,
+              13
+            ]
+          }
+        },
+        {
+          "id": "8-19",
+          "board": "00101 11111 10011 01101 00100",
+          "minMoves": 7,
+          "minFlips": 8,
+          "solutionFlips": [
+            22,
+            16,
+            21,
+            1,
+            7,
+            19,
+            14,
+            8
+          ],
+          "solutionMoves": {
+            "flips": [
+              17,
+              7,
+              14
+            ],
+            "forces": [
+              4,
+              18,
+              5,
+              10
+            ]
+          }
+        },
+        {
+          "id": "8-20",
+          "board": "10101 01110 10000 10101 10000",
+          "minMoves": 7,
+          "minFlips": 8,
+          "solutionFlips": [
+            15,
+            14,
+            12,
+            11,
+            9,
+            5,
+            1,
+            0
+          ],
+          "solutionMoves": {
+            "flips": [
+              15,
+              7,
+              23,
+              24,
+              17
+            ],
+            "forces": [
+              4,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "difficulty": 9,
+      "available": 166473,
+      "grades": {
+        "2": [
+          9,
+          4
+        ],
+        "3": [
+          158,
+          4
+        ],
+        "4": [
+          1647,
+          4
+        ],
+        "5": [
+          12499,
+          4
+        ],
+        "6": [
+          51796,
+          4
+        ],
+        "7": [
+          84658,
+          4
+        ],
+        "8": [
+          15706,
+          4
+        ]
+      },
+      "levels": [
+        {
+          "id": "9-01",
+          "board": "11000 11111 11111 11111 11111",
+          "minMoves": 2,
+          "minFlips": 9,
+          "solutionFlips": [
+            4,
+            3,
+            1,
+            12,
+            10,
+            19,
+            20,
+            22,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              3
+            ],
+            "forces": [
+              8
+            ]
+          }
+        },
+        {
+          "id": "9-02",
+          "board": "00000 00001 00011 00011 00000",
+          "minMoves": 2,
+          "minFlips": 9,
+          "solutionFlips": [
+            14,
+            24,
+            9,
+            12,
+            2,
+            21,
+            0,
+            10,
+            6
+          ],
+          "solutionMoves": {
+            "flips": [
+              14
+            ],
+            "forces": [
+              18
+            ]
+          }
+        },
+        {
+          "id": "9-03",
+          "board": "00000 00000 01000 10100 01000",
+          "minMoves": 2,
+          "minFlips": 9,
+          "solutionFlips": [
+            16,
+            20,
+            5,
+            12,
+            2,
+            23,
+            4,
+            14,
+            8
+          ],
+          "solutionMoves": {
+            "flips": [
+              16
+            ],
+            "forces": [
+              16
+            ]
+          }
+        },
+        {
+          "id": "9-04",
+          "board": "00011 10111 11111 11101 11111",
+          "minMoves": 2,
+          "minFlips": 9,
+          "solutionFlips": [
+            1,
+            2,
+            0,
+            9,
+            6,
+            12,
+            10,
+            21,
+            24
+          ],
+          "solutionMoves": {
+            "flips": [
+              1
+            ],
+            "forces": [
+              18
+            ]
+          }
+        },
+        {
+          "id": "9-05",
+          "board": "00000 00000 00000 01110 01110",
+          "minMoves": 3,
+          "minFlips": 9,
+          "solutionFlips": [
+            22,
+            11,
+            13,
+            5,
+            3,
+            6,
+            1,
+            9,
+            8
+          ],
+          "solutionMoves": {
+            "flips": [
+              22
+            ],
+            "forces": [
+              18,
+              16
+            ]
+          }
+        },
+        {
+          "id": "9-06",
+          "board": "00100 10000 01000 11100 01000",
+          "minMoves": 3,
+          "minFlips": 9,
+          "solutionFlips": [
+            16,
+            1,
+            15,
+            12,
+            22,
+            3,
+            24,
+            14,
+            18
+          ],
+          "solutionMoves": {
+            "flips": [
+              16
+            ],
+            "forces": [
+              2,
+              5
+            ]
+          }
+        },
+        {
+          "id": "9-07",
+          "board": "10001 01011 00011 01111 11111",
+          "minMoves": 3,
+          "minFlips": 9,
+          "solutionFlips": [
+            5,
+            1,
+            4,
+            9,
+            12,
+            13,
+            20,
+            21,
+            17
+          ],
+          "solutionMoves": {
+            "flips": [
+              10,
+              2
+            ],
+            "forces": [
+              12
+            ]
+          }
+        },
+        {
+          "id": "9-08",
+          "board": "11000 11101 01111 00101 01111",
+          "minMoves": 3,
+          "minFlips": 9,
+          "solutionFlips": [
+            11,
+            7,
+            8,
+            9,
+            23,
+            16,
+            21,
+            19,
+            18
+          ],
+          "solutionMoves": {
+            "flips": [
+              15,
+              3
+            ],
+            "forces": [
+              18
+            ]
+          }
+        },
+        {
+          "id": "9-09",
+          "board": "11011 11010 10010 11011 11111",
+          "minMoves": 4,
+          "minFlips": 9,
+          "solutionFlips": [
+            12,
+            3,
+            1,
+            0,
+            6,
+            5,
+            24,
+            20,
+            17
+          ],
+          "solutionMoves": {
+            "flips": [
+              12,
+              14
+            ],
+            "forces": [
+              19,
+              2
+            ]
+          }
+        },
+        {
+          "id": "9-10",
+          "board": "00001 00011 10000 00010 00111",
+          "minMoves": 4,
+          "minFlips": 9,
+          "solutionFlips": [
+            9,
+            24,
+            17,
+            14,
+            12,
+            11,
+            4,
+            3,
+            7
+          ],
+          "solutionMoves": {
+            "flips": [
+              9,
+              23
+            ],
+            "forces": [
+              10,
+              14
+            ]
+          }
+        },
+        {
+          "id": "9-11",
+          "board": "11011 11100 11111 10101 00011",
+          "minMoves": 4,
+          "minFlips": 9,
+          "solutionFlips": [
+            3,
+            4,
+            24,
+            9,
+            12,
+            2,
+            0,
+            10,
+            6
+          ],
+          "solutionMoves": {
+            "flips": [
+              21,
+              3,
+              4
+            ],
+            "forces": [
+              18
+            ]
+          }
+        },
+        {
+          "id": "9-12",
+          "board": "10000 01010 11011 01010 10000",
+          "minMoves": 4,
+          "minFlips": 9,
+          "solutionFlips": [
+            15,
+            9,
+            4,
+            1,
+            2,
+            12,
+            20,
+            21,
+            17
+          ],
+          "solutionMoves": {
+            "flips": [
+              13,
+              11
+            ],
+            "forces": [
+              20,
+              0
+            ]
+          }
+        },
+        {
+          "id": "9-13",
+          "board": "01011 11101 01001 00011 11101",
+          "minMoves": 5,
+          "minFlips": 9,
+          "solutionFlips": [
+            7,
+            16,
+            5,
+            15,
+            1,
+            23,
+            18,
+            4,
+            13
+          ],
+          "solutionMoves": {
+            "flips": [
+              21,
+              6,
+              4,
+              19
+            ],
+            "forces": [
+              16
+            ]
+          }
+        },
+        {
+          "id": "9-14",
+          "board": "11110 11101 00111 01111 11101",
+          "minMoves": 5,
+          "minFlips": 9,
+          "solutionFlips": [
+            13,
+            19,
+            24,
+            10,
+            1,
+            8,
+            4,
+            0,
+            7
+          ],
+          "solutionMoves": {
+            "flips": [
+              10
+            ],
+            "forces": [
+              4,
+              5,
+              8,
+              23
+            ]
+          }
+        },
+        {
+          "id": "9-15",
+          "board": "11001 11111 11000 01101 10111",
+          "minMoves": 5,
+          "minFlips": 9,
+          "solutionFlips": [
+            20,
+            21,
+            17,
+            22,
+            3,
+            23,
+            9,
+            14,
+            19
+          ],
+          "solutionMoves": {
+            "flips": [
+              20,
+              3,
+              13
+            ],
+            "forces": [
+              20,
+              4
+            ]
+          }
+        },
+        {
+          "id": "9-16",
+          "board": "00100 11101 00100 01110 00100",
+          "minMoves": 5,
+          "minFlips": 9,
+          "solutionFlips": [
+            4,
+            17,
+            0,
+            10,
+            21,
+            19,
+            13,
+            14,
+            18
+          ],
+          "solutionMoves": {
+            "flips": [
+              17,
+              1,
+              0
+            ],
+            "forces": [
+              9,
+              7
+            ]
+          }
+        },
+        {
+          "id": "9-17",
+          "board": "11001 11101 10000 11000 11011",
+          "minMoves": 6,
+          "minFlips": 9,
+          "solutionFlips": [
+            18,
+            4,
+            9,
+            22,
+            16,
+            0,
+            11,
+            1,
+            10
+          ],
+          "solutionMoves": {
+            "flips": [
+              12,
+              8,
+              14
+            ],
+            "forces": [
+              2,
+              22,
+              18
+            ]
+          }
+        },
+        {
+          "id": "9-18",
+          "board": "11111 10110 11110 01101 11010",
+          "minMoves": 6,
+          "minFlips": 9,
+          "solutionFlips": [
+            11,
+            14,
+            15,
+            22,
+            21,
+            20,
+            9,
+            5,
+            2
+          ],
+          "solutionMoves": {
+            "flips": [
+              19
+            ],
+            "forces": [
+              6,
+              9,
+              15,
+              19,
+              22
+            ]
+          }
+        },
+        {
+          "id": "9-19",
+          "board": "01110 01010 11100 11000 10001",
+          "minMoves": 6,
+          "minFlips": 9,
+          "solutionFlips": [
+            23,
+            11,
+            0,
+            10,
+            16,
+            6,
+            9,
+            19,
+            13
+          ],
+          "solutionMoves": {
+            "flips": [
+              2,
+              7,
+              15
+            ],
+            "forces": [
+              24,
+              2,
+              11
+            ]
+          }
+        },
+        {
+          "id": "9-20",
+          "board": "00111 11010 10110 11001 00011",
+          "minMoves": 6,
+          "minFlips": 9,
+          "solutionFlips": [
+            6,
+            14,
+            23,
+            20,
+            15,
+            16,
+            17,
+            9,
+            2
+          ],
+          "solutionMoves": {
+            "flips": [
+              3,
+              11,
+              10,
+              24
+            ],
+            "forces": [
+              13,
+              10
+            ]
+          }
+        },
+        {
+          "id": "9-21",
+          "board": "00000 10010 00001 10010 10011",
+          "minMoves": 7,
+          "minFlips": 9,
+          "solutionFlips": [
+            13,
+            24,
+            15,
+            11,
+            14,
+            6,
+            3,
+            9,
+            2
+          ],
+          "solutionMoves": {
+            "flips": [
+              20,
+              15,
+              12,
+              4,
+              1
+            ],
+            "forces": [
+              19,
+              22
+            ]
+          }
+        },
+        {
+          "id": "9-22",
+          "board": "10010 00111 00001 01101 01100",
+          "minMoves": 7,
+          "minFlips": 9,
+          "solutionFlips": [
+            17,
+            9,
+            14,
+            24,
+            7,
+            6,
+            11,
+            21,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              18,
+              8,
+              24,
+              19,
+              21
+            ],
+            "forces": [
+              20,
+              0
+            ]
+          }
+        },
+        {
+          "id": "9-23",
+          "board": "00111 10110 10101 01100 00100",
+          "minMoves": 7,
+          "minFlips": 9,
+          "solutionFlips": [
+            3,
+            15,
+            21,
+            16,
+            6,
+            4,
+            7,
+            9,
+            2
+          ],
+          "solutionMoves": {
+            "flips": [
+              3,
+              12,
+              10,
+              21,
+              20
+            ],
+            "forces": [
+              14,
+              13
+            ]
+          }
+        },
+        {
+          "id": "9-24",
+          "board": "10101 11000 01001 10110 10110",
+          "minMoves": 7,
+          "minFlips": 9,
+          "solutionFlips": [
+            15,
+            16,
+            2,
+            12,
+            3,
+            13,
+            22,
+            1,
+            10
+          ],
+          "solutionMoves": {
+            "flips": [
+              15,
+              20,
+              2,
+              13,
+              19
+            ],
+            "forces": [
+              2,
+              9
+            ]
+          }
+        },
+        {
+          "id": "9-25",
+          "board": "00010 11000 10011 11110 00011",
+          "minMoves": 8,
+          "minFlips": 9,
+          "solutionFlips": [
+            8,
+            12,
+            17,
+            24,
+            23,
+            21,
+            1,
+            3,
+            7
+          ],
+          "solutionMoves": {
+            "flips": [
+              8,
+              11,
+              14,
+              21,
+              1,
+              4
+            ],
+            "forces": [
+              10,
+              14
+            ]
+          }
+        },
+        {
+          "id": "9-26",
+          "board": "00110 00100 10011 01110 10101",
+          "minMoves": 8,
+          "minFlips": 9,
+          "solutionFlips": [
+            11,
+            21,
+            7,
+            12,
+            17,
+            22,
+            8,
+            14,
+            24
+          ],
+          "solutionMoves": {
+            "flips": [
+              11,
+              21,
+              19,
+              9,
+              23,
+              0,
+              15
+            ],
+            "forces": [
+              16
+            ]
+          }
+        },
+        {
+          "id": "9-27",
+          "board": "10100 01111 11101 01011 01110",
+          "minMoves": 8,
+          "minFlips": 9,
+          "solutionFlips": [
+            7,
+            14,
+            21,
+            22,
+            24,
+            10,
+            11,
+            9,
+            2
+          ],
+          "solutionMoves": {
+            "flips": [
+              7,
+              14,
+              22,
+              11,
+              12,
+              0,
+              6
+            ],
+            "forces": [
+              18
+            ]
+          }
+        },
+        {
+          "id": "9-28",
+          "board": "01110 10011 01000 11011 00110",
+          "minMoves": 8,
+          "minFlips": 9,
+          "solutionFlips": [
+            18,
+            10,
+            8,
+            1,
+            0,
+            6,
+            21,
+            15,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              17,
+              18,
+              10,
+              13,
+              9,
+              3
+            ],
+            "forces": [
+              10,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "difficulty": 10,
+      "available": 121222,
+      "grades": {
+        "2": [
+          5,
+          4
+        ],
+        "3": [
+          72,
+          4
+        ],
+        "4": [
+          992,
+          4
+        ],
+        "5": [
+          7828,
+          4
+        ],
+        "6": [
+          36986,
+          4
+        ],
+        "7": [
+          61257,
+          4
+        ],
+        "8": [
+          14065,
+          4
+        ],
+        "9": [
+          17,
+          4
+        ]
+      },
+      "levels": [
+        {
+          "id": "10-01",
+          "board": "00100 01110 00000 00000 00000",
+          "minMoves": 2,
+          "minFlips": 10,
+          "solutionFlips": [
+            1,
+            0,
+            13,
+            12,
+            10,
+            19,
+            21,
+            24,
+            15,
+            22
+          ],
+          "solutionMoves": {
+            "flips": [
+              7
+            ],
+            "forces": [
+              12
+            ]
+          }
+        },
+        {
+          "id": "10-02",
+          "board": "11111 11111 11011 11110 11100",
+          "minMoves": 2,
+          "minFlips": 10,
+          "solutionFlips": [
+            17,
+            23,
+            14,
+            12,
+            11,
+            9,
+            0,
+            3,
+            5,
+            2
+          ],
+          "solutionMoves": {
+            "flips": [
+              24
+            ],
+            "forces": [
+              12
+            ]
+          }
+        },
+        {
+          "id": "10-03",
+          "board": "11111 11110 11000 11110 11111",
+          "minMoves": 2,
+          "minFlips": 10,
+          "solutionFlips": [
+            4,
+            19,
+            3,
+            23,
+            7,
+            12,
+            22,
+            15,
+            20,
+            11
+          ],
+          "solutionMoves": {
+            "flips": [
+              14
+            ],
+            "forces": [
+              12
+            ]
+          }
+        },
+        {
+          "id": "10-04",
+          "board": "00000 00100 01010 00100 00000",
+          "minMoves": 2,
+          "minFlips": 10,
+          "solutionFlips": [
+            10,
+            20,
+            5,
+            21,
+            1,
+            17,
+            2,
+            9,
+            4,
+            13
+          ],
+          "solutionMoves": {
+            "flips": [
+              12
+            ],
+            "forces": [
+              12
+            ]
+          }
+        },
+        {
+          "id": "10-05",
+          "board": "01000 11110 01011 00010 00000",
+          "minMoves": 3,
+          "minFlips": 10,
+          "solutionFlips": [
+            8,
+            1,
+            3,
+            2,
+            11,
+            18,
+            21,
+            23,
+            22,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              13,
+              6
+            ],
+            "forces": [
+              12
+            ]
+          }
+        },
+        {
+          "id": "10-06",
+          "board": "11111 10111 00000 10111 11111",
+          "minMoves": 3,
+          "minFlips": 10,
+          "solutionFlips": [
+            11,
+            9,
+            8,
+            1,
+            10,
+            13,
+            14,
+            21,
+            19,
+            18
+          ],
+          "solutionMoves": {
+            "flips": [
+              11
+            ],
+            "forces": [
+              14,
+              13
+            ]
+          }
+        },
+        {
+          "id": "10-07",
+          "board": "01111 01111 01110 11100 11110",
+          "minMoves": 3,
+          "minFlips": 10,
+          "solutionFlips": [
+            5,
+            19,
+            22,
+            24,
+            15,
+            18,
+            12,
+            14,
+            3,
+            0
+          ],
+          "solutionMoves": {
+            "flips": [
+              5,
+              19
+            ],
+            "forces": [
+              6
+            ]
+          }
+        },
+        {
+          "id": "10-08",
+          "board": "11000 10010 00000 00001 00011",
+          "minMoves": 3,
+          "minFlips": 10,
+          "solutionFlips": [
+            24,
+            0,
+            4,
+            1,
+            12,
+            10,
+            19,
+            20,
+            22,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              24,
+              0
+            ],
+            "forces": [
+              8
+            ]
+          }
+        },
+        {
+          "id": "10-09",
+          "board": "10111 11101 01000 00000 00000",
+          "minMoves": 4,
+          "minFlips": 10,
+          "solutionFlips": [
+            4,
+            3,
+            5,
+            8,
+            9,
+            13,
+            15,
+            16,
+            21,
+            17
+          ],
+          "solutionMoves": {
+            "flips": [
+              6,
+              4,
+              1
+            ],
+            "forces": [
+              6
+            ]
+          }
+        },
+        {
+          "id": "10-10",
+          "board": "11111 11110 11000 10111 00000",
+          "minMoves": 4,
+          "minFlips": 10,
+          "solutionFlips": [
+            14,
+            22,
+            19,
+            15,
+            13,
+            12,
+            10,
+            1,
+            0,
+            7
+          ],
+          "solutionMoves": {
+            "flips": [
+              14,
+              21,
+              24
+            ],
+            "forces": [
+              12
+            ]
+          }
+        },
+        {
+          "id": "10-11",
+          "board": "10011 10111 11101 11011 11111",
+          "minMoves": 4,
+          "minFlips": 10,
+          "solutionFlips": [
+            2,
+            8,
+            4,
+            3,
+            1,
+            0,
+            15,
+            20,
+            10,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              1
+            ],
+            "forces": [
+              0,
+              17,
+              13
+            ]
+          }
+        },
+        {
+          "id": "10-12",
+          "board": "10000 11000 00011 00111 00010",
+          "minMoves": 4,
+          "minFlips": 10,
+          "solutionFlips": [
+            10,
+            16,
+            24,
+            20,
+            22,
+            14,
+            6,
+            7,
+            9,
+            8
+          ],
+          "solutionMoves": {
+            "flips": [
+              5,
+              18
+            ],
+            "forces": [
+              14,
+              10
+            ]
+          }
+        },
+        {
+          "id": "10-13",
+          "board": "00000 00000 00011 11010 11000",
+          "minMoves": 5,
+          "minFlips": 10,
+          "solutionFlips": [
+            18,
+            19,
+            20,
+            21,
+            14,
+            11,
+            10,
+            3,
+            5,
+            6
+          ],
+          "solutionMoves": {
+            "flips": [
+              20,
+              13
+            ],
+            "forces": [
+              8,
+              12,
+              16
+            ]
+          }
+        },
+        {
+          "id": "10-14",
+          "board": "11110 01110 00010 01100 00000",
+          "minMoves": 5,
+          "minFlips": 10,
+          "solutionFlips": [
+            12,
+            7,
+            0,
+            1,
+            9,
+            15,
+            23,
+            17,
+            22,
+            18
+          ],
+          "solutionMoves": {
+            "flips": [
+              8,
+              1
+            ],
+            "forces": [
+              17,
+              16,
+              9
+            ]
+          }
+        },
+        {
+          "id": "10-15",
+          "board": "10110 01111 01111 10111 10111",
+          "minMoves": 5,
+          "minFlips": 10,
+          "solutionFlips": [
+            3,
+            2,
+            20,
+            10,
+            21,
+            12,
+            22,
+            19,
+            24,
+            13
+          ],
+          "solutionMoves": {
+            "flips": [
+              20,
+              15,
+              0
+            ],
+            "forces": [
+              4,
+              0
+            ]
+          }
+        },
+        {
+          "id": "10-16",
+          "board": "01001 00000 11101 00011 01111",
+          "minMoves": 5,
+          "minFlips": 10,
+          "solutionFlips": [
+            15,
+            4,
+            1,
+            6,
+            9,
+            11,
+            14,
+            23,
+            24,
+            17
+          ],
+          "solutionMoves": {
+            "flips": [
+              15,
+              8,
+              5
+            ],
+            "forces": [
+              17,
+              2
+            ]
+          }
+        },
+        {
+          "id": "10-17",
+          "board": "01000 00010 11100 01100 01100",
+          "minMoves": 6,
+          "minFlips": 10,
+          "solutionFlips": [
+            7,
+            20,
+            0,
+            2,
+            22,
+            3,
+            8,
+            13,
+            23,
+            18
+          ],
+          "solutionMoves": {
+            "flips": [
+              7,
+              16,
+              6,
+              10
+            ],
+            "forces": [
+              22,
+              2
+            ]
+          }
+        },
+        {
+          "id": "10-18",
+          "board": "01110 00101 10101 10010 00000",
+          "minMoves": 6,
+          "minFlips": 10,
+          "solutionFlips": [
+            13,
+            8,
+            1,
+            3,
+            6,
+            11,
+            14,
+            15,
+            23,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              13,
+              8,
+              5,
+              1
+            ],
+            "forces": [
+              15,
+              5
+            ]
+          }
+        },
+        {
+          "id": "10-19",
+          "board": "10001 00111 11010 00001 10111",
+          "minMoves": 6,
+          "minFlips": 10,
+          "solutionFlips": [
+            20,
+            13,
+            12,
+            6,
+            3,
+            1,
+            8,
+            10,
+            19,
+            22
+          ],
+          "solutionMoves": {
+            "flips": [
+              16,
+              13,
+              8,
+              6
+            ],
+            "forces": [
+              9,
+              2
+            ]
+          }
+        },
+        {
+          "id": "10-20",
+          "board": "11101 01011 10000 01101 00111",
+          "minMoves": 6,
+          "minFlips": 10,
+          "solutionFlips": [
+            1,
+            9,
+            21,
+            17,
+            12,
+            10,
+            4,
+            7,
+            5,
+            6
+          ],
+          "solutionMoves": {
+            "flips": [
+              20,
+              13,
+              7,
+              2,
+              6
+            ],
+            "forces": [
+              12
+            ]
+          }
+        },
+        {
+          "id": "10-21",
+          "board": "10101 10101 10011 10100 10100",
+          "minMoves": 7,
+          "minFlips": 10,
+          "solutionFlips": [
+            7,
+            12,
+            13,
+            4,
+            9,
+            24,
+            16,
+            5,
+            1,
+            10
+          ],
+          "solutionMoves": {
+            "flips": [
+              2,
+              17,
+              4,
+              13,
+              0,
+              15
+            ],
+            "forces": [
+              8
+            ]
+          }
+        },
+        {
+          "id": "10-22",
+          "board": "00001 00110 10010 10101 11010",
+          "minMoves": 7,
+          "minFlips": 10,
+          "solutionFlips": [
+            9,
+            14,
+            15,
+            21,
+            22,
+            20,
+            10,
+            0,
+            5,
+            6
+          ],
+          "solutionMoves": {
+            "flips": [
+              9,
+              23,
+              11,
+              0,
+              3
+            ],
+            "forces": [
+              10,
+              23
+            ]
+          }
+        },
+        {
+          "id": "10-23",
+          "board": "01000 11001 01000 11001 01010",
+          "minMoves": 7,
+          "minFlips": 10,
+          "solutionFlips": [
+            6,
+            24,
+            21,
+            20,
+            22,
+            18,
+            19,
+            4,
+            9,
+            8
+          ],
+          "solutionMoves": {
+            "flips": [
+              6,
+              14,
+              12,
+              16
+            ],
+            "forces": [
+              14,
+              12,
+              23
+            ]
+          }
+        },
+        {
+          "id": "10-24",
+          "board": "11011 01110 01001 11011 10101",
+          "minMoves": 7,
+          "minFlips": 10,
+          "solutionFlips": [
+            11,
+            20,
+            15,
+            5,
+            0,
+            6,
+            7,
+            13,
+            14,
+            18
+          ],
+          "solutionMoves": {
+            "flips": [
+              8,
+              22,
+              7,
+              5
+            ],
+            "forces": [
+              3,
+              22,
+              0
+            ]
+          }
+        },
+        {
+          "id": "10-25",
+          "board": "00010 11101 11001 01001 01101",
+          "minMoves": 8,
+          "minFlips": 10,
+          "solutionFlips": [
+            22,
+            7,
+            0,
+            1,
+            11,
+            4,
+            19,
+            9,
+            14,
+            18
+          ],
+          "solutionMoves": {
+            "flips": [
+              11,
+              1,
+              15,
+              9,
+              14,
+              18
+            ],
+            "forces": [
+              13,
+              11
+            ]
+          }
+        },
+        {
+          "id": "10-26",
+          "board": "10011 00100 11011 10101 11001",
+          "minMoves": 8,
+          "minFlips": 10,
+          "solutionFlips": [
+            6,
+            17,
+            3,
+            24,
+            13,
+            22,
+            1,
+            20,
+            10,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              6,
+              17,
+              12,
+              13,
+              24,
+              19
+            ],
+            "forces": [
+              2,
+              9
+            ]
+          }
+        },
+        {
+          "id": "10-27",
+          "board": "11010 01100 10111 10100 10001",
+          "minMoves": 8,
+          "minFlips": 10,
+          "solutionFlips": [
+            17,
+            18,
+            9,
+            4,
+            24,
+            7,
+            1,
+            11,
+            21,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              6,
+              19,
+              18,
+              15,
+              5,
+              11
+            ],
+            "forces": [
+              23,
+              3
+            ]
+          }
+        },
+        {
+          "id": "10-28",
+          "board": "10111 01000 11001 01100 11011",
+          "minMoves": 8,
+          "minFlips": 10,
+          "solutionFlips": [
+            3,
+            5,
+            16,
+            20,
+            23,
+            24,
+            15,
+            12,
+            4,
+            1
+          ],
+          "solutionMoves": {
+            "flips": [
+              3,
+              5,
+              13,
+              23,
+              21,
+              12
+            ],
+            "forces": [
+              7,
+              5
+            ]
+          }
+        },
+        {
+          "id": "10-29",
+          "board": "01011 10010 01101 11100 00010",
+          "minMoves": 9,
+          "minFlips": 10,
+          "solutionFlips": [
+            18,
+            10,
+            11,
+            13,
+            14,
+            7,
+            5,
+            24,
+            20,
+            17
+          ],
+          "solutionMoves": {
+            "flips": [
+              21,
+              19,
+              11,
+              6,
+              7,
+              8,
+              0
+            ],
+            "forces": [
+              14,
+              3
+            ]
+          }
+        },
+        {
+          "id": "10-30",
+          "board": "10010 10100 11001 01010 01011",
+          "minMoves": 9,
+          "minFlips": 10,
+          "solutionFlips": [
+            20,
+            7,
+            23,
+            24,
+            9,
+            13,
+            16,
+            11,
+            10,
+            6
+          ],
+          "solutionMoves": {
+            "flips": [
+              5,
+              7,
+              12,
+              17,
+              13,
+              23,
+              2
+            ],
+            "forces": [
+              1,
+              21
+            ]
+          }
+        },
+        {
+          "id": "10-31",
+          "board": "11001 01100 10100 00101 01001",
+          "minMoves": 9,
+          "minFlips": 10,
+          "solutionFlips": [
+            11,
+            22,
+            12,
+            13,
+            8,
+            7,
+            0,
+            6,
+            20,
+            5
+          ],
+          "solutionMoves": {
+            "flips": [
+              5,
+              6,
+              19,
+              24,
+              8,
+              15,
+              0
+            ],
+            "forces": [
+              22,
+              2
+            ]
+          }
+        },
+        {
+          "id": "10-32",
+          "board": "01010 10101 00111 10000 01010",
+          "minMoves": 9,
+          "minFlips": 10,
+          "solutionFlips": [
+            23,
+            18,
+            3,
+            17,
+            12,
+            2,
+            21,
+            1,
+            20,
+            15
+          ],
+          "solutionMoves": {
+            "flips": [
+              13,
+              4,
+              3,
+              22,
+              17,
+              2,
+              11,
+              10
+            ],
+            "forces": [
+              6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "difficulty": 11,
+      "available": 24458,
+      "grades": {
+        "2": [
+          1,
+          0
+        ],
+        "3": [
+          10,
+          4
+        ],
+        "4": [
+          130,
+          4
+        ],
+        "5": [
+          1362,
+          4
+        ],
+        "6": [
+          6992,
+          4
+        ],
+        "7": [
+          12910,
+          4
+        ],
+        "8": [
+          3049,
+          4
+        ],
+        "9": [
+          4,
+          4
+        ]
+      },
+      "levels": [
+        {
+          "id": "11-01",
+          "board": "00000 00011 00000 00011 00000",
+          "minMoves": 3,
+          "minFlips": 11,
+          "solutionFlips": [
+            9,
+            24,
+            23,
+            13,
+            3,
+            17,
+            12,
+            2,
+            5,
+            0,
+            11
+          ],
+          "solutionMoves": {
+            "flips": [
+              14,
+              13
+            ],
+            "forces": [
+              12
+            ]
+          }
+        },
+        {
+          "id": "11-02",
+          "board": "00000 10000 01010 10000 00000",
+          "minMoves": 3,
+          "minFlips": 11,
+          "solutionFlips": [
+            10,
+            18,
+            15,
+            24,
+            22,
+            12,
+            14,
+            5,
+            4,
+            2,
+            8
+          ],
+          "solutionMoves": {
+            "flips": [
+              10
+            ],
+            "forces": [
+              13,
+              10
+            ]
+          }
+        },
+        {
+          "id": "11-03",
+          "board": "11111 10111 11111 01101 00111",
+          "minMoves": 3,
+          "minFlips": 11,
+          "solutionFlips": [
+            11,
+            17,
+            20,
+            23,
+            18,
+            19,
+            13,
+            5,
+            6,
+            1,
+            7
+          ],
+          "solutionMoves": {
+            "flips": [
+              20
+            ],
+            "forces": [
+              6,
+              18
+            ]
+          }
+        },
+        {
+          "id": "11-04",
+          "board": "10111 00111 11101 11011 11111",
+          "minMoves": 3,
+          "minFlips": 11,
+          "solutionFlips": [
+            0,
+            1,
+            7,
+            6,
+            13,
+            10,
+            19,
+            21,
+            24,
+            15,
+            22
+          ],
+          "solutionMoves": {
+            "flips": [
+              12,
+              6
+            ],
+            "forces": [
+              12
+            ]
+          }
+        },
+        {
+          "id": "11-05",
+          "board": "00100 10000 00000 11000 11000",
+          "minMoves": 4,
+          "minFlips": 11,
+          "solutionFlips": [
+            1,
+            20,
+            0,
+            7,
+            17,
+            3,
+            19,
+            8,
+            9,
+            23,
+            18
+          ],
+          "solutionMoves": {
+            "flips": [
+              20
+            ],
+            "forces": [
+              2,
+              16,
+              5
+            ]
+          }
+        },
+        {
+          "id": "11-06",
+          "board": "11111 01111 11011 10110 00011",
+          "minMoves": 4,
+          "minFlips": 11,
+          "solutionFlips": [
+            10,
+            17,
+            24,
+            20,
+            18,
+            19,
+            13,
+            5,
+            6,
+            1,
+            7
+          ],
+          "solutionMoves": {
+            "flips": [
+              21
+            ],
+            "forces": [
+              5,
+              12,
+              19
+            ]
+          }
+        },
+        {
+          "id": "11-07",
+          "board": "11111 11011 01011 01001 01111",
+          "minMoves": 4,
+          "minFlips": 11,
+          "solutionFlips": [
+            17,
+            21,
+            16,
+            11,
+            7,
+            18,
+            24,
+            4,
+            19,
+            3,
+            14
+          ],
+          "solutionMoves": {
+            "flips": [
+              17,
+              15
+            ],
+            "forces": [
+              7,
+              22
+            ]
+          }
+        },
+        {
+          "id": "11-08",
+          "board": "00010 01000 00101 01110 00100",
+          "minMoves": 4,
+          "minFlips": 11,
+          "solutionFlips": [
+            7,
+            3,
+            18,
+            14,
+            4,
+            22,
+            2,
+            16,
+            5,
+            1,
+            10
+          ],
+          "solutionMoves": {
+            "flips": [
+              17
+            ],
+            "forces": [
+              6,
+              3,
+              14
+            ]
+          }
+        },
+        {
+          "id": "11-09",
+          "board": "00001 01111 00000 00000 00001",
+          "minMoves": 5,
+          "minFlips": 11,
+          "solutionFlips": [
+            7,
+            13,
+            3,
+            14,
+            9,
+            12,
+            22,
+            1,
+            20,
+            10,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              9
+            ],
+            "forces": [
+              6,
+              7,
+              24,
+              14
+            ]
+          }
+        },
+        {
+          "id": "11-10",
+          "board": "00111 00111 01011 11101 10111",
+          "minMoves": 5,
+          "minFlips": 11,
+          "solutionFlips": [
+            11,
+            0,
+            10,
+            5,
+            16,
+            1,
+            12,
+            2,
+            9,
+            4,
+            13
+          ],
+          "solutionMoves": {
+            "flips": [
+              5
+            ],
+            "forces": [
+              18,
+              12,
+              1,
+              21
+            ]
+          }
+        },
+        {
+          "id": "11-11",
+          "board": "10011 01101 10111 01111 11011",
+          "minMoves": 5,
+          "minFlips": 11,
+          "solutionFlips": [
+            7,
+            21,
+            11,
+            6,
+            0,
+            17,
+            3,
+            4,
+            8,
+            24,
+            9
+          ],
+          "solutionMoves": {
+            "flips": [
+              7,
+              6
+            ],
+            "forces": [
+              22,
+              12,
+              15
+            ]
+          }
+        },
+        {
+          "id": "11-12",
+          "board": "11100 10100 10000 11010 10000",
+          "minMoves": 5,
+          "minFlips": 11,
+          "solutionFlips": [
+            17,
+            11,
+            5,
+            15,
+            12,
+            2,
+            23,
+            24,
+            13,
+            14,
+            8
+          ],
+          "solutionMoves": {
+            "flips": [
+              0,
+              15
+            ],
+            "forces": [
+              18,
+              2,
+              7
+            ]
+          }
+        },
+        {
+          "id": "11-13",
+          "board": "10001 10011 11001 11111 01011",
+          "minMoves": 6,
+          "minFlips": 11,
+          "solutionFlips": [
+            12,
+            2,
+            10,
+            0,
+            15,
+            1,
+            17,
+            3,
+            8,
+            9,
+            13
+          ],
+          "solutionMoves": {
+            "flips": [
+              5,
+              16,
+              9,
+              24
+            ],
+            "forces": [
+              18,
+              6
+            ]
+          }
+        },
+        {
+          "id": "11-14",
+          "board": "00111 00011 01100 01000 00001",
+          "minMoves": 6,
+          "minFlips": 11,
+          "solutionFlips": [
+            17,
+            3,
+            18,
+            23,
+            14,
+            19,
+            24,
+            22,
+            21,
+            20,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              3,
+              11
+            ],
+            "forces": [
+              10,
+              6,
+              9,
+              24
+            ]
+          }
+        },
+        {
+          "id": "11-15",
+          "board": "10101 10111 10100 11100 01111",
+          "minMoves": 6,
+          "minFlips": 11,
+          "solutionFlips": [
+            14,
+            13,
+            9,
+            7,
+            3,
+            0,
+            5,
+            11,
+            12,
+            20,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              13,
+              7,
+              2
+            ],
+            "forces": [
+              20,
+              19,
+              11
+            ]
+          }
+        },
+        {
+          "id": "11-16",
+          "board": "10100 10101 11011 01110 00101",
+          "minMoves": 6,
+          "minFlips": 11,
+          "solutionFlips": [
+            5,
+            7,
+            12,
+            17,
+            13,
+            19,
+            23,
+            3,
+            20,
+            0,
+            11
+          ],
+          "solutionMoves": {
+            "flips": [
+              20,
+              2,
+              7,
+              24
+            ],
+            "forces": [
+              4,
+              24
+            ]
+          }
+        },
+        {
+          "id": "11-17",
+          "board": "01001 10100 11000 10111 11100",
+          "minMoves": 7,
+          "minFlips": 11,
+          "solutionFlips": [
+            1,
+            17,
+            2,
+            23,
+            18,
+            8,
+            3,
+            24,
+            19,
+            14,
+            9
+          ],
+          "solutionMoves": {
+            "flips": [
+              24,
+              14,
+              2,
+              6,
+              5,
+              11
+            ],
+            "forces": [
+              8
+            ]
+          }
+        },
+        {
+          "id": "11-18",
+          "board": "10100 10111 10001 11101 00010",
+          "minMoves": 7,
+          "minFlips": 11,
+          "solutionFlips": [
+            21,
+            2,
+            7,
+            12,
+            17,
+            9,
+            18,
+            3,
+            20,
+            0,
+            11
+          ],
+          "solutionMoves": {
+            "flips": [
+              21,
+              4,
+              14,
+              19,
+              11
+            ],
+            "forces": [
+              10,
+              1
+            ]
+          }
+        },
+        {
+          "id": "11-19",
+          "board": "01000 01001 00000 11111 10011",
+          "minMoves": 7,
+          "minFlips": 11,
+          "solutionFlips": [
+            3,
+            5,
+            11,
+            21,
+            23,
+            16,
+            14,
+            0,
+            7,
+            9,
+            8
+          ],
+          "solutionMoves": {
+            "flips": [
+              0,
+              5,
+              14,
+              19,
+              18,
+              15
+            ],
+            "forces": [
+              18
+            ]
+          }
+        },
+        {
+          "id": "11-20",
+          "board": "10001 00101 11011 00100 11000",
+          "minMoves": 7,
+          "minFlips": 11,
+          "solutionFlips": [
+            23,
+            11,
+            6,
+            4,
+            7,
+            9,
+            13,
+            15,
+            21,
+            22,
+            18
+          ],
+          "solutionMoves": {
+            "flips": [
+              16,
+              15,
+              9,
+              8,
+              4
+            ],
+            "forces": [
+              4,
+              0
+            ]
+          }
+        },
+        {
+          "id": "11-21",
+          "board": "11001 01101 11000 01000 01111",
+          "minMoves": 8,
+          "minFlips": 11,
+          "solutionFlips": [
+            15,
+            14,
+            13,
+            9,
+            3,
+            10,
+            16,
+            23,
+            24,
+            22,
+            18
+          ],
+          "solutionMoves": {
+            "flips": [
+              13,
+              12,
+              10,
+              0,
+              9,
+              23,
+              16
+            ],
+            "forces": [
+              6
+            ]
+          }
+        },
+        {
+          "id": "11-22",
+          "board": "00101 11001 01001 00110 11101",
+          "minMoves": 8,
+          "minFlips": 11,
+          "solutionFlips": [
+            21,
+            19,
+            11,
+            12,
+            14,
+            5,
+            6,
+            9,
+            0,
+            3,
+            4
+          ],
+          "solutionMoves": {
+            "flips": [
+              24,
+              19,
+              2,
+              4,
+              6,
+              22
+            ],
+            "forces": [
+              20,
+              24
+            ]
+          }
+        },
+        {
+          "id": "11-23",
+          "board": "01101 01110 01010 11111 10001",
+          "minMoves": 8,
+          "minFlips": 11,
+          "solutionFlips": [
+            5,
+            7,
+            3,
+            24,
+            19,
+            9,
+            13,
+            12,
+            21,
+            20,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              20,
+              17,
+              14,
+              18,
+              0,
+              15
+            ],
+            "forces": [
+              1,
+              3
+            ]
+          }
+        },
+        {
+          "id": "11-24",
+          "board": "00110 11111 00001 11100 10110",
+          "minMoves": 8,
+          "minFlips": 11,
+          "solutionFlips": [
+            11,
+            17,
+            2,
+            13,
+            3,
+            19,
+            0,
+            6,
+            20,
+            21,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              5,
+              6,
+              22,
+              23,
+              12
+            ],
+            "forces": [
+              11,
+              19,
+              4
+            ]
+          }
+        },
+        {
+          "id": "11-25",
+          "board": "10110 11111 00100 10001 01001",
+          "minMoves": 9,
+          "minFlips": 11,
+          "solutionFlips": [
+            11,
+            21,
+            7,
+            8,
+            4,
+            19,
+            24,
+            16,
+            5,
+            1,
+            10
+          ],
+          "solutionMoves": {
+            "flips": [
+              15,
+              16,
+              17,
+              13,
+              18,
+              9,
+              14
+            ],
+            "forces": [
+              1,
+              21
+            ]
+          }
+        },
+        {
+          "id": "11-26",
+          "board": "10101 01100 11010 11000 01011",
+          "minMoves": 9,
+          "minFlips": 11,
+          "solutionFlips": [
+            17,
+            14,
+            11,
+            7,
+            2,
+            10,
+            20,
+            23,
+            24,
+            22,
+            18
+          ],
+          "solutionMoves": {
+            "flips": [
+              17,
+              6,
+              8,
+              20,
+              16,
+              24,
+              19,
+              18
+            ],
+            "forces": [
+              6
+            ]
+          }
+        },
+        {
+          "id": "11-27",
+          "board": "10001 00110 11011 01110 01101",
+          "minMoves": 9,
+          "minFlips": 11,
+          "solutionFlips": [
+            11,
+            22,
+            8,
+            24,
+            19,
+            4,
+            9,
+            18,
+            2,
+            21,
+            10
+          ],
+          "solutionMoves": {
+            "flips": [
+              11,
+              1,
+              22,
+              2,
+              13,
+              24,
+              4
+            ],
+            "forces": [
+              19,
+              9
+            ]
+          }
+        },
+        {
+          "id": "11-28",
+          "board": "10011 00010 01011 11100 10001",
+          "minMoves": 9,
+          "minFlips": 11,
+          "solutionFlips": [
+            5,
+            1,
+            22,
+            18,
+            19,
+            3,
+            0,
+            15,
+            20,
+            21,
+            16
+          ],
+          "solutionMoves": {
+            "flips": [
+              20,
+              22,
+              23,
+              3,
+              13,
+              7,
+              0,
+              6
+            ],
+            "forces": [
+              16
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "difficulty": 12,
+      "available": 1625,
+      "grades": {
+        "4": [
+          1,
+          0
+        ],
+        "5": [
+          73,
+          4
+        ],
+        "6": [
+          437,
+          4
+        ],
+        "7": [
+          879,
+          4
+        ],
+        "8": [
+          235,
+          4
+        ]
+      },
+      "levels": [
+        {
+          "id": "12-01",
+          "board": "10011 10001 11011 10011 10011",
+          "minMoves": 5,
+          "minFlips": 12,
+          "solutionFlips": [
+            7,
+            21,
+            16,
+            20,
+            2,
+            12,
+            17,
+            3,
+            24,
+            9,
+            23,
+            14
+          ],
+          "solutionMoves": {
+            "flips": [
+              7,
+              21
+            ],
+            "forces": [
+              17,
+              1,
+              20
+            ]
+          }
+        },
+        {
+          "id": "12-02",
+          "board": "00000 10010 11000 00001 11100",
+          "minMoves": 5,
+          "minFlips": 12,
+          "solutionFlips": [
+            13,
+            19,
+            16,
+            22,
+            20,
+            24,
+            11,
+            14,
+            6,
+            3,
+            9,
+            2
+          ],
+          "solutionMoves": {
+            "flips": [
+              10,
+              20
+            ],
+            "forces": [
+              8,
+              19,
+              22
+            ]
+          }
+        },
+        {
+          "id": "12-03",
+          "board": "11111 00101 00011 11110 00011",
+          "minMoves": 5,
+          "minFlips": 12,
+          "solutionFlips": [
+            13,
+            11,
+            10,
+            19,
+            15,
+            22,
+            24,
+            12,
+            14,
+            4,
+            9,
+            8
+          ],
+          "solutionMoves": {
+            "flips": [
+              11,
+              21
+            ],
+            "forces": [
+              8,
+              5,
+              19
+            ]
+          }
+        },
+        {
+          "id": "12-04",
+          "board": "00001 00000 00000 10011 01011",
+          "minMoves": 5,
+          "minFlips": 12,
+          "solutionFlips": [
+            9,
+            13,
+            14,
+            24,
+            23,
+            15,
+            12,
+            10,
+            4,
+            7,
+            5,
+            6
+          ],
+          "solutionMoves": {
+            "flips": [
+              20,
+              24
+            ],
+            "forces": [
+              4,
+              18,
+              20
+            ]
+          }
+        },
+        {
+          "id": "12-05",
+          "board": "00000 11110 00010 10011 10011",
+          "minMoves": 6,
+          "minFlips": 12,
+          "solutionFlips": [
+            13,
+            12,
+            19,
+            23,
+            22,
+            20,
+            24,
+            14,
+            6,
+            3,
+            9,
+            2
+          ],
+          "solutionMoves": {
+            "flips": [
+              11,
+              22,
+              4,
+              1
+            ],
+            "forces": [
+              14,
+              23
+            ]
+          }
+        },
+        {
+          "id": "12-06",
+          "board": "10011 10010 11011 10010 10011",
+          "minMoves": 6,
+          "minFlips": 12,
+          "solutionFlips": [
+            22,
+            17,
+            7,
+            2,
+            23,
+            18,
+            13,
+            8,
+            3,
+            24,
+            14,
+            4
+          ],
+          "solutionMoves": {
+            "flips": [
+              17,
+              7,
+              13,
+              14
+            ],
+            "forces": [
+              21,
+              1
+            ]
+          }
+        },
+        {
+          "id": "12-07",
+          "board": "10000 10000 00001 01110 01110",
+          "minMoves": 6,
+          "minFlips": 12,
+          "solutionFlips": [
+            5,
+            11,
+            16,
+            20,
+            22,
+            15,
+            10,
+            12,
+            13,
+            0,
+            1,
+            7
+          ],
+          "solutionMoves": {
+            "flips": [
+              22,
+              0
+            ],
+            "forces": [
+              1,
+              14,
+              18,
+              16
+            ]
+          }
+        },
+        {
+          "id": "12-08",
+          "board": "11100 01001 10011 00100 11110",
+          "minMoves": 6,
+          "minFlips": 12,
+          "solutionFlips": [
+            19,
+            10,
+            5,
+            7,
+            4,
+            1,
+            6,
+            14,
+            12,
+            24,
+            23,
+            17
+          ],
+          "solutionMoves": {
+            "flips": [
+              14,
+              1,
+              22
+            ],
+            "forces": [
+              20,
+              19,
+              10
+            ]
+          }
+        },
+        {
+          "id": "12-09",
+          "board": "00000 01101 01001 11110 01101",
+          "minMoves": 7,
+          "minFlips": 12,
+          "solutionFlips": [
+            11,
+            14,
+            15,
+            21,
+            22,
+            20,
+            16,
+            10,
+            9,
+            0,
+            2,
+            6
+          ],
+          "solutionMoves": {
+            "flips": [
+              21,
+              18,
+              17,
+              0,
+              3
+            ],
+            "forces": [
+              10,
+              21
+            ]
+          }
+        },
+        {
+          "id": "12-10",
+          "board": "10001 00100 00110 01011 01000",
+          "minMoves": 7,
+          "minFlips": 12,
+          "solutionFlips": [
+            1,
+            22,
+            7,
+            2,
+            18,
+            3,
+            6,
+            0,
+            20,
+            5,
+            21,
+            10
+          ],
+          "solutionMoves": {
+            "flips": [
+              12,
+              16
+            ],
+            "forces": [
+              15,
+              0,
+              18,
+              19,
+              4
+            ]
+          }
+        },
+        {
+          "id": "12-11",
+          "board": "11100 10000 00101 00100 10011",
+          "minMoves": 7,
+          "minFlips": 12,
+          "solutionFlips": [
+            4,
+            11,
+            12,
+            22,
+            24,
+            19,
+            14,
+            10,
+            8,
+            1,
+            5,
+            2
+          ],
+          "solutionMoves": {
+            "flips": [
+              8,
+              11,
+              17,
+              16
+            ],
+            "forces": [
+              4,
+              11,
+              19
+            ]
+          }
+        },
+        {
+          "id": "12-12",
+          "board": "11011 01010 00011 11001 10110",
+          "minMoves": 7,
+          "minFlips": 12,
+          "solutionFlips": [
+            7,
+            14,
+            11,
+            10,
+            16,
+            15,
+            22,
+            5,
+            0,
+            6,
+            4,
+            1
+          ],
+          "solutionMoves": {
+            "flips": [
+              1,
+              3,
+              19,
+              23,
+              15
+            ],
+            "forces": [
+              13,
+              10
+            ]
+          }
+        },
+        {
+          "id": "12-13",
+          "board": "01001 10111 00011 01110 10101",
+          "minMoves": 8,
+          "minFlips": 12,
+          "solutionFlips": [
+            9,
+            23,
+            22,
+            15,
+            20,
+            16,
+            1,
+            2,
+            24,
+            13,
+            3,
+            8
+          ],
+          "solutionMoves": {
+            "flips": [
+              2,
+              22,
+              21,
+              23,
+              3,
+              14
+            ],
+            "forces": [
+              19,
+              5
+            ]
+          }
+        },
+        {
+          "id": "12-14",
+          "board": "10010 01110 01100 01001 11010",
+          "minMoves": 8,
+          "minFlips": 12,
+          "solutionFlips": [
+            9,
+            23,
+            7,
+            12,
+            22,
+            10,
+            15,
+            6,
+            1,
+            24,
+            4,
+            13
+          ],
+          "solutionMoves": {
+            "flips": [
+              9,
+              23,
+              0,
+              21,
+              6,
+              4,
+              19
+            ],
+            "forces": [
+              12
+            ]
+          }
+        },
+        {
+          "id": "12-15",
+          "board": "11101 00010 11011 11001 00110",
+          "minMoves": 8,
+          "minFlips": 12,
+          "solutionFlips": [
+            1,
+            9,
+            11,
+            14,
+            17,
+            23,
+            18,
+            16,
+            15,
+            4,
+            0,
+            7
+          ],
+          "solutionMoves": {
+            "flips": [
+              8,
+              10,
+              11,
+              18,
+              20,
+              24
+            ],
+            "forces": [
+              8,
+              16
+            ]
+          }
+        },
+        {
+          "id": "12-16",
+          "board": "10100 01001 10000 11101 01010",
+          "minMoves": 8,
+          "minFlips": 12,
+          "solutionFlips": [
+            7,
+            14,
+            13,
+            12,
+            17,
+            22,
+            10,
+            0,
+            3,
+            4,
+            2,
+            8
+          ],
+          "solutionMoves": {
+            "flips": [
+              7,
+              23,
+              6,
+              8,
+              9
+            ],
+            "forces": [
+              2,
+              23,
+              20
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
