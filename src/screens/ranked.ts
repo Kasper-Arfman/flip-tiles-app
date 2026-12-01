@@ -481,7 +481,7 @@ export function rankedLeaderboard(rerender: () => void) {
       // (the columns' names above the list, in the rows' own columns)
       const head = `<div class="leaderboard-head" aria-hidden="true"><span>#</span><span>Name</span>${overall
         ? `<span class="medals">${MEDALS.map((m) => `<span class="medal-head">${m}</span>`).join("")}<span class="points">Points</span></span>`
-        : `<span>${bonus ? "Stars" : "Score"}</span>`}</div>`;
+        : `<span>${bonus ? "Stars" : "Time"}</span>`}</div>`;
       list.innerHTML = `${head}<ol class="leaderboard-list">${data.entries.map(row).join("")}</ol>
         ${mine}
         <nav class="pager" aria-label="Pages">
