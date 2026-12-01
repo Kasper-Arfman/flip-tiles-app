@@ -99,6 +99,25 @@
   color: var(--muted);
 }
 
+/* The ? after Time: a small round button (How your time works) */
+.ranked-stats .time-help {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-left: 0.15rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--muted);
+  box-shadow: none;
+  color: var(--cream-light);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: 0.1em;
+}
+
 .ranked-stats dd {
   margin: 0;
   font-weight: 600;

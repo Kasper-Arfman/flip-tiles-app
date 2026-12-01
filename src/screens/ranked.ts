@@ -97,7 +97,7 @@ export function rankedLobby(rerender: () => void) {
       <dl class="ranked-stats">
         <dt>Games</dt><dd>${stats?.games ?? 0}</dd>
         <dt>Solved</dt><dd>${stats?.wins ?? 0}</dd>
-        <dt>Score</dt><dd>${formatScore(stats?.score ?? TIME_LIMIT)}</dd>
+        <dt>Time <button type="button" class="time-help" aria-label="How your time works">?</button></dt><dd>${formatScore(stats?.score ?? TIME_LIMIT)}</dd>
         <dt>Position</dt><dd class="ranked-position">${!hasJoined()
           ? `<a href="#/ranked/leaderboard">Join the leaderboards</a>`
           : stats ? "…" : "–"}</dd>
@@ -113,10 +113,31 @@ export function rankedLobby(rerender: () => void) {
   element.querySelector(".ranked-rules-link")!.addEventListener("click", () => {
     popup("ranked-rules", `<h2>How ranked works</h2>`, `<ul>
       <li>Solve puzzles quickly on a timer. Only the requested solution counts.</li>
-      <li>Your score starts at ${formatTime(TIME_LIMIT)} and estimates your average completion time. Get it as low as you can!</li>
+      <li>Your time starts at ${formatTime(TIME_LIMIT)} and estimates your average completion time. Get it as low as you can!</li>
       <li>Giving up, leaving the game or closing the app results in a penalty.</li>
       <li>Stuck? Hints begin to appear after ${formatTime(HINT_AFTER)}, separated by ${HINT_EVERY / 1000} s intervals.</li> 
       <li>Become the fastest player and climb to the top of the leaderboard.</li>
+    </ul>`);
+  });
+  // Your time: why a 3-second solve doesn't make it 0:03 (beginners wonder). A popup from the ?
+  // next to it, with the climb from the start worked out for a fast player.
+  element.querySelector(".time-help")!.addEventListener("click", () => {
+    const fast = 5_000; // ms: a fast solve, for the example
+    const climb: string[] = [];
+    for (let t = TIME_LIMIT, i = 0; i < 4; i++) {
+      t = (1 - SCORE_UPDATE_RATE) * t + SCORE_UPDATE_RATE * fast;
+      climb.push(formatScore(t));
+    }
+    popup("ranked-rules", `<h2>How your time works</h2>`, `<ul>
+      <li>Your time is an average over your games, not your last game. One lucky puzzle won't put you
+        on top; being fast consistently will.</li>
+      <li>It starts at ${formatTime(TIME_LIMIT)}. Each game nudges it a little bit in the direction of that
+        game's time.</li>
+      <li>Recent games matter more than old games, so a poor game in the past won't prevent you from
+        reaching the top!</li>
+      <li>For example, solving every puzzle in ${fast / 1000} seconds takes it from ${formatTime(TIME_LIMIT)} to
+        ${climb.join(", ")}, … Keep playing and it gets close to your real speed.</li>
+      <li>A puzzle you don't solve counts as a slow time, so your time goes up.</li>
     </ul>`);
   });
   for (const tab of element.querySelectorAll<HTMLButtonElement>("[data-mode]")) {
@@ -192,7 +213,7 @@ export function rankedPlay(rerender: () => void) {
     <div class="result ranked-result" hidden aria-live="polite">
       <p class="result-title" hidden>Time's up</p>
       <div class="score-change" aria-label="">
-        <span class="score-label">Score</span>
+        <span class="score-label">Time</span>
         <span class="score-value"></span>
         <span class="score-delta"></span>
       </div>
@@ -262,7 +283,7 @@ export function rankedPlay(rerender: () => void) {
     box.classList.toggle("worse", worse);
     delta.textContent = better ? `▼ ${amount(-change)}` : worse ? `▲ ${amount(change)}` : "=";
     box.setAttribute("aria-label",
-      `Score ${formatScore(after)}, ${better ? `${amount(-change)} better` : worse ? `${amount(change)} worse` : "the same"}`);
+      `Time ${formatScore(after)}, ${better ? `${amount(-change)} better` : worse ? `${amount(change)} worse` : "the same"}`);
     const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900;
     const start = performance.now();
     const step = (now: number) => {
