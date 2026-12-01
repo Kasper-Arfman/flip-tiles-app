@@ -1,5 +1,6 @@
 // The flip tiles widget: its behaviour, as a custom element <flip-tiles>. Copied from the website
 // (astro-website/src/components/FlipTiles.astro); the markup it works on comes from createFlipTiles.ts.
+import { playWires } from "./wires";
 import { N, MASKS, apply, isSolved, loadTable, type Move, type Ranking, type SolutionTable } from "./flipTiles";
 
 const HOLD_MS = 450; // how long to hold a tile on a touch screen to force it
@@ -62,6 +63,9 @@ class FlipTiles extends HTMLElement implements FlipTilesControls {
     let at = 0;
     const moveNumber = this.querySelector<HTMLSpanElement>(".move-number")!;
     const solvedText = this.querySelector<HTMLElement>(".solved strong")!;
+    // The wires over a solved board (wires.ts), and how to stop them when it isn't anymore
+    const runes = this.querySelector<HTMLCanvasElement>(".runes")!;
+    let stopWires = () => {};
     const newGame = (board: number) => {
       initial = state = board;
       steps = [{ state: board, tile: CENTER, kind: "flip" }];
@@ -141,6 +145,15 @@ class FlipTiles extends HTMLElement implements FlipTilesControls {
         this.style.setProperty("--solved-delay", `${solvedDelay}ms`);
         this.style.setProperty("--stamp-delay", `${stampDelay}ms`);
         celebrateIn = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : stampDelay;
+        stopWires = playWires(runes, {
+          delay: solvedDelay,
+          waveLength: ms("--wave-length"),
+          lightTime: ms("--light-time"),
+          settleTime: ms("--settle-time"),
+        });
+      } else if (!solvedNow) {
+        stopWires();
+        stopWires = () => {};
       }
       this.classList.toggle("is-solved", solvedNow);
       this.classList.toggle("all-one", solvedNow && state !== 0); // solved all yellow

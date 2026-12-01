@@ -199,96 +199,14 @@
   --sheet: var(--one);
 }
 
-/* The wires: golden lines over the sheet. Each lights up from its start to its end, as if a
-   signal runs through it, with a bright pulse at the front, over-bright at first, and then
-   settles into a faint steady line (like the writing on the ring in Lord of the Rings).
-   A wire starts when the light wave reaches the row where it begins. */
+/* The wires: golden lines over the sheet, drawn and animated by the script on this canvas
+   (wires.ts: their look and timing are there) */
 .runes {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  overflow: visible;
   pointer-events: none;
-}
-
-.runes polyline {
-  --wire-delay: calc(var(--solved-delay, 0ms) + var(--light-time) / 2 + var(--wire-start) * var(--wave-length));
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0;
-}
-
-.wire {
-  stroke: #fff3c4;
-  stroke-width: 0.04; /* in cells (half a tile): about 1.5px on a 400px board */
-  stroke-dasharray: 1 1; /* the whole wire (pathLength 1), then a gap as long */
-}
-
-/* The signal's front: a short bright dash that runs along the wire */
-.pulse {
-  stroke: #ffffff;
-  stroke-width: 0.09;
-  stroke-dasharray: 0.04 2;
-}
-
-/* The glow: each line again, under it, wide and faint in orange (a blur, drop-shadow, looked the
-   same but made phones redraw and blur the whole board every frame: the animation stuttered) */
-.wire.halo {
-  stroke: rgba(255, 170, 60, 0.45);
-  stroke-width: 0.16;
-}
-
-.pulse.halo {
-  stroke: rgba(255, 170, 60, 0.6);
-  stroke-width: 0.22;
-}
-
-
-.flip-tiles.is-solved .wire {
-  animation:
-    draw var(--wire-time) linear var(--wire-delay) both,
-    settle var(--settle-time) ease-in-out calc(var(--wire-delay) + var(--wire-time)) both;
-}
-
-.flip-tiles.is-solved .pulse {
-  animation: run var(--wire-time) linear var(--wire-delay) both;
-}
-
-/* The wire appears behind the signal: its gap (dash offset 1) slides off */
-@keyframes draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-/* Over-bright while the signal runs, then settling into a faint steady line */
-@keyframes settle {
-  from {
-    opacity: 0.9;
-  }
-  to {
-    opacity: 0.35;
-  }
-}
-
-/* The pulse runs from the start to the end of the wire, and goes out there */
-@keyframes run {
-  0% {
-    stroke-dashoffset: 0.04;
-    opacity: 1;
-  }
-  90% {
-    opacity: 1;
-  }
-  100% {
-    stroke-dashoffset: -1;
-    opacity: 0;
-  }
 }
 
 .flip-tiles.is-solved .tile::before {
@@ -400,16 +318,6 @@
   .flip-tiles.is-solved .tile::after {
     animation: none;
     opacity: 1;
-  }
-
-  .flip-tiles.is-solved .wire {
-    animation: none;
-    stroke-dashoffset: 0;
-    opacity: 0.35;
-  }
-
-  .flip-tiles.is-solved .pulse {
-    animation: none;
   }
 }
 

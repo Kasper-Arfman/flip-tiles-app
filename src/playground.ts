@@ -14,6 +14,7 @@ import "./game/flip-tiles.css";
 import "./styles/index.css";
 import { createFlipTiles } from "./game/createFlipTiles";
 import "./game/FlipTilesElement";
+import { wireClock } from "./game/wires";
 import { SKINS, SQUARE, applySkin } from "./skins";
 
 // The tiles a flip of tile k changes (itself and its 4 neighbours), as bits
@@ -50,9 +51,19 @@ const SCENES: Scene[] = [
   },
 ];
 
+// Parts of the solve animation that can be switched off, to find the one that costs the frames
+// (unchecked: the stage gets the class pg-no-<id>, and the rule here hides that part)
+const PARTS = [
+  { id: "wires", name: "Wires", hide: ".runes" },
+  { id: "flash", name: "Flash", hide: ".tile::before" },
+  { id: "lit", name: "Lit sheet", hide: ".tile::after" },
+  { id: "stamp", name: "Solved!", hide: ".solved" },
+];
+
 const root = document.querySelector<HTMLElement>("#playground")!;
 root.innerHTML = `
   <style>
+    ${PARTS.map((p) => `.pg-no-${p.id} ${p.hide} { display: none !important; animation: none !important; }`).join("\n")}
     body { margin: 0; padding: 1rem; }
     .pg-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: center; margin-bottom: 1rem; font-size: 0.9rem; }
     .pg-stage { max-width: 420px; margin: 0 auto; }
@@ -68,6 +79,9 @@ root.innerHTML = `
     </select>
     <select class="pg-skin">${SKINS.map((s) => `<option value="${s.id}">${s.name}</option>`).join("")}</select>
     <span class="pg-frames">Frames: -</span>
+  </div>
+  <div class="pg-bar pg-parts">Parts:
+    ${PARTS.map((p) => `<label><input type="checkbox" value="${p.id}" checked> ${p.name}</label>`).join("")}
   </div>
   <div class="pg-stage"></div>`;
 
@@ -85,13 +99,22 @@ const params = new URLSearchParams(location.hash.slice(1));
 sceneSelect.value = params.get("scene") ?? "0";
 speedSelect.value = params.get("speed") ?? "1";
 skinSelect.value = params.get("skin") ?? SKINS[0].id;
+const partBoxes = [...root.querySelectorAll<HTMLInputElement>(".pg-parts input")];
+const off = (params.get("off") ?? "").split(",");
+for (const box of partBoxes) box.checked = !off.includes(box.value);
+function applyParts() {
+  for (const box of partBoxes) stage.classList.toggle(`pg-no-${box.value}`, !box.checked);
+}
+applyParts();
 const remember = () => {
-  location.hash = new URLSearchParams({ scene: sceneSelect.value, speed: speedSelect.value, skin: skinSelect.value }).toString();
+  const offNow = partBoxes.filter((b) => !b.checked).map((b) => b.value).join(",");
+  location.hash = new URLSearchParams({ scene: sceneSelect.value, speed: speedSelect.value, skin: skinSelect.value, off: offNow }).toString();
 };
 
 // Slow motion: every animation running on the page, at the chosen speed
 const speed = () => Number(speedSelect.value);
 function applySpeed() {
+  wireClock.speed = speed(); // (the wires: a canvas, wires.ts)
   for (const animation of document.getAnimations()) animation.playbackRate = speed();
 }
 
@@ -139,6 +162,7 @@ async function play() {
 }
 
 for (const select of [sceneSelect, speedSelect, skinSelect]) select.addEventListener("change", () => { remember(); void play(); });
+for (const box of partBoxes) box.addEventListener("change", () => { applyParts(); remember(); void play(); });
 $(".pg-replay").addEventListener("click", () => void play());
 loop.addEventListener("change", () => { if (loop.checked) void play(); });
 void play();
