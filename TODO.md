@@ -1,5 +1,4 @@
 == VISUALS == 
- - HINT popup should spotlight the hint button
  - Leaderboard should say time instead of score (except for the global leaderboard)
 
 

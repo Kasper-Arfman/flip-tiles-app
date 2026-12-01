@@ -280,7 +280,7 @@
 
 /* (while it is open: the page grayed out by the Codex button's own shadow, the popup's backdrop
    clear, so the button stands out, pulsing) */
-.app-dialog.entry-new-dialog.spotlit::backdrop {
+.app-dialog.spotlit::backdrop {
   background: transparent;
 }
 

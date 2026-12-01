@@ -500,10 +500,15 @@ export function levelScreen(level: Level) {
           <button type="button" class="keep-trying">Keep trying</button>
           <button type="button" class="primary nudge-hint">Buy a hint</button>
         </div>`);
+      // The button that gives the hint, spotlit (codex.css) while the popup is open
+      const hintButton = adButton.hidden ? buyButton : adButton;
+      hintButton.classList.add("codex-spotlight");
+      dialog.classList.add("spotlit");
+      dialog.addEventListener("close", () => hintButton.classList.remove("codex-spotlight"));
       dialog.querySelector(".keep-trying")!.addEventListener("click", () => dialog.close());
       dialog.querySelector(".nudge-hint")!.addEventListener("click", () => {
         dialog.close();
-        (adButton.hidden ? buyButton : adButton).click();
+        hintButton.click();
       });
     }, HINT_NUDGE_MS);
   }
