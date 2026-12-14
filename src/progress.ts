@@ -14,6 +14,7 @@ import { ALL_TIERS, BONUS_TIERS, TIERS, bonusOf, findTier, standardForm, type Le
 import { log } from "./log";
 import { HINT_COST } from "./monetization";
 import { seeded, shuffle } from "./random";
+import { ALL_BONUS_STARS } from "./ranked/rules";
 import { DEFAULT_SKIN, SHAPES, SKINS, SQUARE, type Look, type Shape, type Skin } from "./skins";
 
 export const STAR_SOLVED = 1; // solved, in any number of moves
@@ -121,13 +122,15 @@ let shopLesson = 0;
 let bonusIntroduced = false;
 // The stages whose turning Mastered was shown (by id; see newlyMastered); null: never saved yet
 let masteredShown: number[] | null = null;
+// The popup for a player with every bonus star was shown (see masteryDue)
+let masteryShown = false;
 
 const KEYS = {
   stars: "progress-v1", wallet: "wallet-v1", hints: "hints-v1", replays: "replays-v1", tutorial: "tutorial-done-v1",
   starTimes: "star-times-v1", entries: "discoveries-v1" /* (the Codex; the old name stays, so saved entries are kept) */,
   rankedAnnounced: "ranked-announced-v1", finalRevealed: "final-revealed-v1",
   masteredShown: "mastered-shown-v1", hintNudged: "hint-nudged-v1", shopLesson: "shop-lesson-v1",
-  bonusIntroduced: "bonus-intro-v1",
+  bonusIntroduced: "bonus-intro-v1", masteryShown: "mastery-shown-v1",
 };
 
 async function read<T>(key: string, fallback: T): Promise<T> {
@@ -143,7 +146,7 @@ const write = (key: string, value: unknown) => void Preferences.set({ key, value
 
 export async function loadProgress() {
   let saved: Partial<ReturnType<typeof NEW_WALLET>>;
-  [stars, saved, hints, replays, tutorialDone, starTimes, entries, rankedAnnounced, finalRevealed, masteredShown, hintNudged, shopLesson, bonusIntroduced] = await Promise.all([
+  [stars, saved, hints, replays, tutorialDone, starTimes, entries, rankedAnnounced, finalRevealed, masteredShown, hintNudged, shopLesson, bonusIntroduced, masteryShown] = await Promise.all([
     read(KEYS.stars, {}),
     read(KEYS.wallet, {}),
     read(KEYS.hints, {}),
@@ -157,6 +160,7 @@ export async function loadProgress() {
     read<string | boolean | null>(KEYS.hintNudged, null),
     read(KEYS.shopLesson, 0),
     read(KEYS.bonusIntroduced, false),
+    read(KEYS.masteryShown, false),
   ]);
   // (a wallet saved before skins existed has none; one saved before versions is version 1; a new
   // player has none saved: the newest version)
@@ -277,6 +281,7 @@ export async function resetProgress() {
   hintNudged = null;
   shopLesson = 0;
   bonusIntroduced = false;
+  masteryShown = false;
   tutorialOpened = tutorialPicked = 0;
   await Promise.all(Object.values(KEYS).map((key) => Preferences.remove({ key })));
   write(KEYS.wallet, wallet);
@@ -873,6 +878,31 @@ export function awardFinalStar(goal: FinalGoal) {
   write(KEYS.stars, stars);
   write(KEYS.starTimes, starTimes);
 }
+// Every bonus star there is, the final challenge's two included: the game is mastered. The home screen
+// says so once (home.ts, announceMastery), and the name has a look of its own on the leaderboards
+export const hasMastered = () => bonusStars() >= ALL_BONUS_STARS;
+export const masteryDue = () => hasMastered() && !masteryShown;
+export function markMasteryShown() {
+  masteryShown = true;
+  write(KEYS.masteryShown, true);
+}
+
+// Test builds and developing only (the debug screen): the game mastered, with everything that comes
+// before it done, so the home screen shows only the popup for it (again, every time)
+export function giveMastery() {
+  giveAllStars();
+  for (const goal of ["solve", "flips", "moves"] as const) awardFinalStar(goal);
+  payStageRewards();
+  finishRankedLesson();
+  markBonusIntroduced();
+  shopLesson = 2;
+  write(KEYS.shopLesson, shopLesson);
+  masteredShown = TIERS.map((t) => t.id);
+  write(KEYS.masteredShown, masteredShown);
+  masteryShown = false;
+  write(KEYS.masteryShown, false);
+}
+
 // The order its hints come in, per goal: a random number made once on this device, and kept (under
 // "final-order"). So each player gets the solution's moves in an order of their own, the same on
 // every try: friends who share their hints together see more of it than each alone.

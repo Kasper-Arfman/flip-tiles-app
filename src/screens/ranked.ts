@@ -10,10 +10,10 @@ import { go, goUp, previousHash } from "../nav";
 import { sound } from "../sound";
 import { DIFFICULTIES, RANKED_MODES, boardText, hintSolution, type RankedMode } from "../ranked/puzzles";
 import {
-  activeGame, elapsed, hasJoined, join, lastChoice, lastGame, loseGame, myStats, playerName, startGame,
+  activeGame, elapsed, hasJoined, join, lastChoice, lastGame, loseGame, myStats, hasReward, playerName, startGame,
   takeCutOff, trySolve,
 } from "../ranked/ranked";
-import { fetchLeaderboard, isReported, knownTopPlayer, leaveLeaderboards, resetRanked, reportName, sendGames } from "../ranked/online";
+import { cancelReport, fetchLeaderboard, isReported, knownTopPlayer, leaveLeaderboards, resetRanked, reportName, sendGames } from "../ranked/online";
 import { isOffensive } from "../ranked/names";
 import type { Entry } from "../../netlify/leaderboard";
 import {
@@ -21,7 +21,7 @@ import {
 } from "../ranked/rules";
 import { isDifficultyOpen, unlockStage } from "../ranked/unlock";
 import { openCodex, pointAt, popup } from "./codex";
-import { codexOpen, finishRankedLesson, rankedLessonDue, starsToUnlock } from "../progress";
+import { codexOpen, finishRankedLesson, hasMastered, rankedLessonDue, starsToUnlock } from "../progress";
 import { BULB, LOCK, plural, screen, star, topbar } from "./ui";
 
 const MODE_NAMES: Record<RankedMode, string> = { moves: "Fewest moves", flips: "Flips only" };
@@ -63,6 +63,10 @@ const HISCORES = `<svg viewBox="0 0 24 24" aria-hidden="true">` +
 let mode: RankedMode | undefined;
 let difficulty: number | undefined;
 
+// The looks a name can have (ranked.css): a master's, with every bonus star, and a tester's
+const look = (player: { tester?: boolean; master?: boolean }) =>
+  [player.master ? "master" : "", player.tester ? "tester" : ""].join(" ").trim();
+
 export function rankedLobby(rerender: () => void) {
   mode ??= lastChoice().mode;
   difficulty ??= lastChoice().difficulty;
@@ -76,7 +80,7 @@ export function rankedLobby(rerender: () => void) {
   const element = screen("ranked-screen", `
     ${topbar("Play Ranked", "#/", `<button type="button" class="rules-button" aria-label="How ranked works">?</button>`)}
     ${cutOff ? `<p class="ranked-notice">${plural(cutOff, "ranked game")} ended when the app closed: counted as ${cutOff === 1 ? "a loss" : "losses"}.</p>` : ""}
-    ${hasJoined() ? `<p class="welcome">Welcome <strong>${escape(playerName())}</strong>
+    ${hasJoined() ? `<p class="welcome">Welcome <strong class="${look({ tester: hasReward("tester"), master: hasMastered() })}">${escape(playerName())}</strong>
       <button type="button" class="rename" aria-label="Change name">${PENCIL}</button></p>` : ""}
     <section class="ranked-card mode-card">
       <h2>Select game mode</h2>
@@ -545,7 +549,7 @@ const NAME_REFUSED = "That name can't be used on the leaderboards. Please pick a
 function confirmReport(id: string, name: string, done: () => void) {
   const dialog = popup("report-dialog", `<h2>Report this name?</h2>`, `
     <p class="hint-dialog-text">Is “${escape(name)}” offensive? It will be hidden for you right away,
-      and for everyone once it has been checked.</p>
+      and for everyone once it has been checked. Tap the hidden name to undo this.</p>
     <div class="dialog-buttons">
       <button type="button" class="cancel">Cancel</button>
       <button type="button" class="primary report">Report</button>
@@ -554,6 +558,22 @@ function confirmReport(id: string, name: string, done: () => void) {
   dialog.querySelector(".report")!.addEventListener("click", () => {
     dialog.close();
     void reportName(id);
+    done();
+  });
+}
+
+// A tap on a name you hid: show it again, and take the report back? (Not the name itself here.)
+function confirmReveal(id: string, done: () => void) {
+  const dialog = popup("report-dialog", `<h2>Reveal this name again?</h2>`, `
+    <p class="hint-dialog-text">It may be offensive.</p>
+    <div class="dialog-buttons">
+      <button type="button" class="cancel">No</button>
+      <button type="button" class="primary reveal">Yes</button>
+    </div>`);
+  dialog.querySelector(".cancel")!.addEventListener("click", () => dialog.close());
+  dialog.querySelector(".reveal")!.addEventListener("click", () => {
+    dialog.close();
+    void cancelReport(id);
     done();
   });
 }
@@ -621,9 +641,9 @@ export function rankedLeaderboard(rerender: () => void) {
       // (a name: a button to report it, except your own and Peter's, the made-up player with no
       // games; a name you reported is hidden for you)
       const name = (e: Entry) =>
-        e.me ? `<span class="name">${escape(e.name)}</span>`
-          : isReported(e.id) ? `<span class="name reported">Hidden name</span>`
-            : e.id && (e.games > 0 || bonus) ? `<button type="button" class="name" data-id="${e.id}" data-name="${escape(e.name)}">${escape(e.name)}</button>`
+        e.me ? `<span class="name ${look(e)}">${escape(e.name)}</span>`
+          : isReported(e.id) ? `<button type="button" class="name reported" data-id="${e.id}" aria-label="Hidden name: show it again">Hidden name</button>`
+            : e.id && (e.games > 0 || bonus) ? `<button type="button" class="name ${look(e)}" data-id="${e.id}" data-name="${escape(e.name)}">${escape(e.name)}</button>`
               : `<span class="name">${escape(e.name)}</span>`;
       const row = (e: Entry) =>
         `<li class="${[e.me ? "me" : "", e.rank === 1 ? "first" : ""].join(" ").trim()}"><span class="rank">${place(e)}</span><span class="name-cell">${name(e)}${medal(e)}</span>` +
@@ -663,7 +683,11 @@ export function rankedLeaderboard(rerender: () => void) {
       // Around me: your place in the middle of the page
       list.querySelector(".page-me")?.addEventListener("click", () => turnTo(Math.max(0, data.me!.rank - 1 - Math.floor(PAGE / 2))));
       for (const button of list.querySelectorAll<HTMLButtonElement>("button.name")) {
-        button.addEventListener("click", () => confirmReport(button.dataset.id!, button.dataset.name!, () => void show()));
+        button.addEventListener("click", () => {
+          const id = button.dataset.id!;
+          if (isReported(id)) confirmReveal(id, () => void show());
+          else confirmReport(id, button.dataset.name!, () => void show());
+        });
       }
       // When the server last worked the leaderboards out (in the phone's own time)
       if (data.updated) {

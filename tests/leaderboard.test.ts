@@ -3,9 +3,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { PETER_NAME, cleanName, forgetCache, handle, pointsAt, rebuild, type KeyValueStore } from "../netlify/leaderboard";
 import { storeName } from "../netlify/blobStore";
+import { BONUS_TIERS } from "../src/levels/levels";
 import { solveFlips } from "../src/game/flipTiles";
 import { fewestForcesSolution, makePuzzle, type RankedMode } from "../src/ranked/puzzles";
-import { FORCE, scoreRate, TIME_LIMIT, type GameRecord } from "../src/ranked/rules";
+import { ALL_BONUS_STARS, FORCE, scoreRate, TIME_LIMIT, type GameRecord } from "../src/ranked/rules";
 
 const MANY = 5; // games per player in most tests
 
@@ -44,6 +45,223 @@ function game(mode: RankedMode, difficulty: number, time: number, won = true): G
 }
 
 const games = (n: number, mode: RankedMode, d: number, time: number) => Array.from({ length: n }, () => game(mode, d, time));
+
+describe("promo codes", () => {
+  const DAY = 24 * 3_600_000;
+  let store: ReturnType<typeof memoryStore>;
+  beforeEach(() => {
+    store = memoryStore();
+    forgetCache();
+  });
+  const send = (path: string, body: unknown, now = Date.now(), token?: string) =>
+    handle(new Request(`${URL_BASE}${path}`, {
+      method: "POST", body: JSON.stringify(body), headers: token ? { authorization: `Bearer ${token}` } : {},
+    }), store, now, { adminToken: "secret" });
+  const make = async (count: number, uses: number, days = 183) =>
+    ({ codes: (await (await send("/admin/codes", { reward: "tester", count, uses, days }, Date.now(), "secret")).json())
+      .codes.map((c: { code: string }) => c.code) as string[] });
+  const enter = async (deviceId: string, code: string, now?: number) => (await send("/code", { deviceId, code }, now)).json();
+  const join = (deviceId: string, name: string) => post(store, { deviceId, name, games: games(1, "flips", 4, 20_000), bonusStars: 3 });
+  const testers = async (id = "flips-4") =>
+    (await board(store, id)).entries.filter((e: { tester?: true }) => e.tester).map((e: { name: string }) => e.name);
+
+  it("only the admin makes them, each different", async () => {
+    const body = { reward: "tester", count: 1, uses: 1, days: 1 };
+    expect((await send("/admin/codes", body)).status).toBe(404);
+    expect((await send("/admin/codes", body, Date.now(), "wrong")).status).toBe(404);
+    expect((await send("/admin/codes", { ...body, reward: "coins" }, Date.now(), "secret")).status).toBe(400);
+    const { codes } = await make(20, 1);
+    expect(new Set(codes).size).toBe(20);
+    for (const code of codes) expect(code).toMatch(/^FLIP-[2-9A-Z]{4}-[2-9A-Z]{4}$/);
+  });
+
+  it("entered (however it is typed): the name is marked on every leaderboard, and no one else's", async () => {
+    const { codes } = await make(1, 1);
+    await join("device-test", "Tess");
+    await join("device-other", "Otto");
+    expect(await enter("device-test", "FLIP-AAAA-AAAA")).toEqual({ ok: false, reason: "unknown" });
+    expect(await enter("device-test", codes[0].toLowerCase().replace(/-/g, " "))).toEqual({ ok: true, reward: "tester" });
+    for (const id of ["flips-4", "overall", "bonus"]) expect(await testers(id), id).toEqual(["Tess"]);
+    expect(await enter("device-test", codes[0])).toEqual({ ok: true, reward: "tester" }); // (again: nothing changes)
+    expect(await enter("device-other", codes[0])).toEqual({ ok: false, reason: "used" });
+    await post(store, { deviceId: "device-test", name: "Tessa", games: [] });
+    expect(await testers()).toEqual(["Tessa"]); // (kept with a new name)
+  });
+
+  it("needs a player on the leaderboards; a shared code works for as many as it says", async () => {
+    const { codes } = await make(1, 2);
+    expect(await enter("device-aaaa", codes[0])).toEqual({ ok: false, reason: "not joined" });
+    for (const id of ["device-aaaa", "device-bbbb", "device-cccc"]) await join(id, id);
+    expect((await enter("device-aaaa", codes[0])).ok).toBe(true);
+    expect((await enter("device-bbbb", codes[0])).ok).toBe(true);
+    expect(await enter("device-cccc", codes[0])).toEqual({ ok: false, reason: "used" });
+  });
+
+  const admin = async (path: string, body: unknown) => (await send(path, body, Date.now(), "secret")).json();
+  const see = async (path: string) =>
+    (await handle(new Request(`${URL_BASE}${path}`, { headers: { authorization: "Bearer secret" } }), store, Date.now(), { adminToken: "secret" })).json();
+
+  it("a code made for someone: the list says for whom, and which player used it", async () => {
+    const { codes } = await admin("/admin/codes", { reward: "tester", names: ["Anna", "Bob"], uses: 3, days: 183 });
+    expect(codes.map((c: { for: string }) => c.for)).toEqual(["Anna", "Bob"]);
+    await join("device-test", "Tess");
+    await enter("device-test", codes[0].code);
+    await testers(); // (worked out)
+    const list = await see("/admin/codes");
+    expect(list.find((c: { for: string }) => c.for === "Anna").players).toMatchObject([{ name: "Tess", id: expect.stringMatching(/^[0-9a-f]{16}$/) }]);
+    expect(list.find((c: { for: string }) => c.for === "Bob").players).toEqual([]);
+  });
+
+  it("a removed code takes its reward from everyone who used it, and is gone", async () => {
+    const { codes } = await make(2, 2);
+    for (const id of ["device-aaaa", "device-bbbb", "device-cccc"]) await join(id, id);
+    await enter("device-aaaa", codes[0]);
+    await enter("device-bbbb", codes[0]);
+    await enter("device-cccc", codes[1]);
+    expect((await send("/admin/codes/remove", { code: codes[0] })).status).toBe(404); // (no password)
+    expect(await admin("/admin/codes/remove", { code: codes[0] })).toEqual({ ok: true, players: 2 });
+    expect(await testers()).toEqual(["device-cccc"]);
+    expect(await enter("device-aaaa", codes[0])).toEqual({ ok: false, reason: "unknown" });
+  });
+
+  it("a player's looks removed, a master's too: not back by a code or starting over, only by you", async () => {
+    const { codes } = await make(2, 3);
+    const games1 = games(1, "flips", 4, 20_000);
+    await post(store, { deviceId: "device-test", name: "Tess", games: games1, bonusStars: ALL_BONUS_STARS });
+    await join("device-twin", "Tess");
+    await join("device-same", "Tess");
+    await enter("device-test", codes[0]);
+    const looks = async () => (await board(store, "bonus")).entries
+      .filter((e: { tester?: true; master?: true }) => e.tester || e.master).length;
+    expect(await looks()).toBe(1);
+
+    await post(store, { deviceId: "device-solo", name: "Solo", games: games1, bonusStars: 1 });
+    await looks();
+    expect((await admin("/admin/looks", { player: "Solo", remove: true })).ok).toBe(false); // (a name, even the only one: never)
+    const several = await admin("/admin/looks", { player: "tess", remove: true });
+    expect(several.ok).toBe(false); // (three of that name: none changed)
+    expect(several.found.length).toBe(3);
+    const { id } = several.found.find((p: { tester: boolean }) => p.tester);
+    expect((await send("/admin/looks", { player: id, remove: true })).status).toBe(404); // (no password)
+    expect((await admin("/admin/looks", { player: id, remove: true })).ok).toBe(true);
+    expect(await looks()).toBe(0);
+    expect((await post(store, { deviceId: "device-test", name: "Tess", games: [] })).rewards).toEqual([]); // (the app hears it)
+    expect((await enter("device-test", codes[1])).ok).toBe(false);
+
+    expect((await admin("/admin/looks", { player: id, remove: false })).ok).toBe(true);
+    expect(await looks()).toBe(1);
+    expect((await post(store, { deviceId: "device-test", name: "Tess", games: [] })).rewards).toEqual(["tester"]);
+
+    await admin("/admin/looks", { player: id, remove: true });
+    await send("/leave", { deviceId: "device-test" });
+    await join("device-new1", "Tess");
+    expect(await enter("device-new1", codes[0])).toEqual({ ok: false, reason: "unknown" });
+  });
+
+  it("test1 to test100 work only while testing, and can be removed again there", async () => {
+    await join("device-test", "Tess");
+    const at = (path: string, body: object, testing: boolean) =>
+      handle(new Request(`${URL_BASE}${path}`, { method: "POST", body: JSON.stringify({ deviceId: "device-test", ...body }) }), store, Date.now(), { testing });
+    expect(await (await at("/code", { code: "test1" }, false)).json()).toEqual({ ok: false, reason: "unknown" });
+    for (const code of ["test0", "test101", "test"]) expect((await (await at("/code", { code }, true)).json()).ok, code).toBe(false);
+    for (const code of ["test1", "Test100"]) expect((await (await at("/code", { code }, true)).json()).ok, code).toBe(true);
+    expect(await testers()).toEqual(["Tess"]);
+    expect((await at("/code/remove", {}, false)).ok).toBe(false);
+    expect(await testers()).toEqual(["Tess"]);
+    expect((await at("/code/remove", {}, true)).ok).toBe(true);
+    expect(await testers()).toEqual([]);
+  });
+
+  it("after its last day it can't be entered, but a tester keeps the look, also when starting over", async () => {
+    const { codes } = await make(2, 1);
+    const late = Date.now() + 184 * DAY;
+    await join("device-test", "Tess");
+    expect((await enter("device-test", codes[0])).ok).toBe(true);
+    expect(await enter("device-test", codes[1], late)).toEqual({ ok: false, reason: "expired" });
+    expect(await testers()).toEqual(["Tess"]);
+    // (Reset progress: the player leaves and joins as a new one, whose app enters the code again)
+    await send("/leave", { deviceId: "device-test" });
+    expect(await testers()).toEqual([]);
+    expect([...store.data.keys()].filter((k) => k.startsWith("rewards/"))).toEqual([]);
+    await join("device-new1", "Tess");
+    expect((await enter("device-new1", codes[0], late)).ok).toBe(true);
+    expect(await testers()).toEqual(["Tess"]);
+  });
+});
+
+describe("as many bonus stars", () => {
+  it("the first one there ranks higher, and sending the same number again changes nothing", async () => {
+    forgetCache();
+    const store = memoryStore();
+    const start = Date.now() - 1_000_000;
+    const send = (name: string, bonusStars: number, at: number) => handle(new Request(`${URL_BASE}/games`, {
+      method: "POST", body: JSON.stringify({ deviceId: `device-${name}`, name, games: [], bonusStars }),
+    }), store, start + at);
+    const names = async (id = "bonus") => (await board(store, id)).entries.filter((e: { value: number }) => e.value > 0).map((e: { name: string }) => e.name);
+    await send("Anna", 4999, 1);
+    await send("Zed", 5000, 2);
+    await send("Anna", 5000, 3);
+    await send("Mia", 5000, 4);
+    expect(await names()).toEqual(["Zed", "Anna", "Mia"]);
+    await send("Zed", 5000, 5);
+    expect(await names()).toEqual(["Zed", "Anna", "Mia"]);
+    expect((await names("overall"))[0]).toBe("Zed"); // (the points follow the places)
+
+    // (a player from before the time was kept: ahead of the others)
+    const key = [...store.data].find(([k, v]) => k.startsWith("players/") && JSON.parse(v).name === "Mia")![0];
+    const { bonusAt: _, ...old } = JSON.parse(store.data.get(key)!);
+    store.data.set(key, JSON.stringify(old));
+    await send("Mia", 5000, 6);
+    expect(await names()).toEqual(["Mia", "Zed", "Anna"]);
+  });
+});
+
+describe("taking back a report", () => {
+  it("shows a name again that the reports hid, but not one you hid yourself", async () => {
+    forgetCache();
+    const store = memoryStore();
+    const send = (path: string, body: unknown) => handle(new Request(`${URL_BASE}${path}`, {
+      method: "POST", body: JSON.stringify(body), headers: { authorization: "Bearer secret" },
+    }), store, Date.now(), { adminToken: "secret" });
+    const all = ["device-rude", "device-aaaa", "device-bbbb", "device-cccc"];
+    for (const d of all) await post(store, { deviceId: d, name: d, games: games(1, "flips", 4, 20_000) });
+    const names = async () => (await board(store, "flips-4")).entries.map((e: { name: string }) => e.name);
+    const { id } = (await board(store, "flips-4")).entries.find((e: { name: string }) => e.name === "device-rude");
+    const reporters = all.slice(1);
+    for (const deviceId of reporters) await send("/report", { deviceId, id });
+    expect(await names()).not.toContain("device-rude");
+
+    await send("/report/cancel", { deviceId: "device-none", id }); // (never reported it: nothing changes)
+    expect(await names()).not.toContain("device-rude");
+    await send("/report/cancel", { deviceId: "device-aaaa", id });
+    expect(await names()).toContain("device-rude");
+
+    await send("/admin/hide", { id });
+    for (const deviceId of reporters) await send("/report/cancel", { deviceId, id });
+    expect([...store.data.keys()].filter((k) => k.startsWith("reports/"))).toEqual([]);
+    expect(await names()).not.toContain("device-rude");
+  });
+});
+
+describe("a player who mastered the game", () => {
+  it("has every bonus star: marked on every leaderboard, one star less isn't", async () => {
+    forgetCache();
+    const store = memoryStore();
+    const join = (deviceId: string, name: string, bonusStars: number) =>
+      post(store, { deviceId, name, games: games(1, "flips", 4, 20_000), bonusStars });
+    await join("device-all1", "Max", ALL_BONUS_STARS);
+    await join("device-less", "Nell", ALL_BONUS_STARS - 1);
+    for (const id of ["flips-4", "overall", "bonus"]) {
+      const { entries } = await board(store, id);
+      expect(entries.filter((e: { master?: true }) => e.master).map((e: { name: string }) => e.name), id).toEqual(["Max"]);
+    }
+  });
+
+  it("the number of bonus stars is that of the levels in the game", () => {
+    const levels = BONUS_TIERS.reduce((n, t) => n + 3 * t.levels.length, 0);
+    expect(levels + 2).toBe(ALL_BONUS_STARS); // (2: the final challenge's)
+  });
+});
 
 describe("the leaderboard server", () => {
   let store: ReturnType<typeof memoryStore>;

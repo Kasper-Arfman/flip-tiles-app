@@ -2,6 +2,7 @@
 // tapping the version at the bottom of the home screen 5 times; players won't stumble on it,
 // and nothing on it can harm their progress, except the test tools (test builds only).
 //
+//   Promo code   enter a code, for whatever it gives (netlify/leaderboard.ts, REWARDS)
 //   This build   version, commit, platform: which build a tester has
 //   Saved        what the progress holds; Copy save (to send it, or load it elsewhere)
 //   Store        whether the App Store / Google Play answered, and the coin pack's price
@@ -12,12 +13,17 @@ import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 import { DEV_MODE, TEST_BUILD } from "../dev";
 import { clearLog, log, logText } from "../log";
-import { activeLook, exportSave, giveAllStars, giveTestCoins, importSave, saveSummary } from "../progress";
+import { activeLook, exportSave, giveAllStars, giveMastery, giveTestCoins, importSave, saveSummary } from "../progress";
 import { storeStatus } from "../purchases";
 import { adsAvailable, privacyOptionsRequired, usesTestAds } from "../ads";
 import { adOffer, resetAdsToday } from "../adRewards";
+import { enterCode, removeRewards } from "../ranked/online";
+import { rewardCodes } from "../ranked/ranked";
+import type { Reward } from "../../netlify/leaderboard";
 import { checkLevels } from "../selfCheck";
+import { go } from "../nav";
 import { applySkin } from "../skins";
+import { popup } from "./codex";
 import { screen, topbar } from "./ui";
 
 const escape = (text: string) =>
@@ -45,11 +51,46 @@ async function copy(text: string, fallback: HTMLTextAreaElement) {
 // never in a build for players)
 const TOOLS = TEST_BUILD || import.meta.env.DEV;
 
+// The answers to a promo code: what it gave, or why it didn't work
+// (a popup)
+const REWARD_TEXTS: Record<Reward, { title: string; text: string }> = {
+  tester: {
+    title: "Thank you for testing",
+    text: "Your name now shines on the leaderboards! This may take a minute or two to update.",
+  },
+};
+// (a reward newer than this version of the app has no text here yet)
+const NEWER_REWARD = { title: "That code works!", text: "Update the app to enjoy your reward." };
+function rewardPopup(reward: Reward) {
+  const { title, text } = REWARD_TEXTS[reward] ?? NEWER_REWARD;
+  const dialog = popup("reward-dialog", `<h2>${title}</h2>`, `
+    <p class="hint-dialog-text">${text}</p>
+    <div class="dialog-buttons"><button type="button" class="primary got-it">Got it</button></div>`);
+  dialog.querySelector(".got-it")!.addEventListener("click", () => dialog.close());
+}
+const CODE_ERRORS = {
+  "not joined": "Join the leaderboards first (in Ranked), then enter your code here.",
+  unknown: "That code isn't known. Check it for typos.",
+  expired: "That code can't be used anymore.",
+  used: "That code is already in use.",
+  offline: "Couldn't reach the server. Check your connection and try again.",
+};
+
+// Removing what codes gave: for testing (with the test tools, or after a test code: test1 to test100)
+const canRemove = () => rewardCodes().some((code) => TOOLS || /^test/i.test(code));
+
 export function debugScreen(rerender: () => void) {
   const store = storeStatus();
   const element = screen("debug-screen", `
     ${topbar("Debug", "#/")}
     <div class="debug">
+      <section><h2>Promo code</h2>
+        <form class="code-form"><input name="code" required maxlength="24" placeholder="Enter a code" aria-label="Promo code"
+            autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" />
+          <button type="submit">Enter</button></form>
+        <button type="button" class="remove-rewards" ${canRemove() ? "" : "hidden"}>Remove reward (test)</button>
+        <p class="code-result" role="status"></p></section>
+
       <section><h2>This build</h2>${table({
         version: __APP_VERSION__,
         build: __BUILD__,
@@ -89,6 +130,7 @@ export function debugScreen(rerender: () => void) {
       ${TOOLS ? `<section><h2>Test tools</h2>
         <button type="button" class="add-coins">+100 coins</button>
         <button type="button" class="all-stars">Every star</button>
+        <button type="button" class="master-game">Master the game (all 5000 bonus stars)</button>
         <button type="button" class="reset-ads">Reset videos (today's 10, the stack of 3)</button>
         <p>Load a save (from Copy save): paste it here. It replaces everything saved now.</p>
         <textarea class="save-input" rows="4" spellcheck="false"></textarea>
@@ -104,6 +146,24 @@ export function debugScreen(rerender: () => void) {
   const copied = async (text: string, what: string) => {
     done.textContent = (await copy(text, fallback)) ? `${what} copied.` : `Select the text above and copy it.`;
   };
+
+  $(".code-form")!.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const button = $<HTMLButtonElement>(".code-form button")!;
+    const result = $<HTMLElement>(".code-result")!;
+    button.disabled = true;
+    result.textContent = "Checking...";
+    const answer = await enterCode($<HTMLInputElement>(".code-form input")!.value.trim());
+    result.textContent = "reward" in answer ? "" : CODE_ERRORS[answer.reason];
+    if ("reward" in answer) rewardPopup(answer.reward);
+    button.disabled = false;
+    $<HTMLElement>(".remove-rewards")!.hidden = !canRemove();
+  });
+  $(".remove-rewards")!.addEventListener("click", async () => {
+    const removed = await removeRewards();
+    $<HTMLElement>(".code-result")!.textContent = removed ? "Reward removed." : "Not removed: this needs the test server (npm run serve).";
+    $<HTMLElement>(".remove-rewards")!.hidden = !canRemove();
+  });
 
   $(".copy-save")!.addEventListener("click", async () => copied(await exportSave(), "Save"));
   $(".copy-log")!.addEventListener("click", () => copied(logText(), "Log"));
@@ -151,6 +211,12 @@ export function debugScreen(rerender: () => void) {
       giveAllStars();
       log("info", "Test tools: every star given");
       rerender();
+    });
+    $(".master-game")!.addEventListener("click", () => {
+      if (!confirm("Give every star, also the final challenge's? The home screen then shows the popup for it.")) return;
+      giveMastery();
+      log("info", "Test tools: the game mastered");
+      go("#/");
     });
     $(".load-save")!.addEventListener("click", async () => {
       const text = $<HTMLTextAreaElement>(".save-input")!.value.trim();

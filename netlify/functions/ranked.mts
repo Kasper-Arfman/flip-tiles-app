@@ -10,10 +10,12 @@ declare const process: { env: Record<string, string | undefined> };
 
 export default async (request: Request) => {
   const name = storeName(request.url);
+  const testing = name === "ranked-test" || process.env.NETLIFY_DEV === "true";
   return handle(request, blobStore(name), Date.now(), {
     // No schedule runs on the local test server (`npm run serve`) or a test deploy: there the
     // leaderboards are worked out on each request
-    rebuildOnRead: name === "ranked-test" || process.env.NETLIFY_DEV === "true",
+    rebuildOnRead: testing,
+    testing,
     adminToken: process.env.RANKED_ADMIN_TOKEN || undefined,
     // A test deploy's leaderboards show the live site's players too, ranked by this version's
     // code (read from the live store, never written there), with the games played on the test

@@ -11,6 +11,7 @@
 //   - The clock is the wall clock: it runs on while the app is in the background. Within a run
 //     of the app, the time is the larger of the wall clock and the system's steady clock
 //     (performance.now), so setting the phone's clock back doesn't take time off.
+import type { Reward } from "../../netlify/leaderboard";
 import { Preferences } from "@capacitor/preferences";
 import { log } from "../log";
 import { makePuzzle, type RankedMode, type RankedPuzzle } from "./puzzles";
@@ -32,6 +33,9 @@ interface Saved {
   refused: string[]; // the ids of games the server refused: not in the score here either
   active: ActiveGame | null;
   choice: { mode: RankedMode; difficulty: number }; // last chosen in the lobby
+  // The promo codes entered, by what they gave. deviceId: the player the server gave it to (another
+  // one after leaving: the code is entered again by itself, online.ts)
+  rewards: Partial<Record<Reward, { code: string; deviceId: string }>>;
   cutOff: number; // games lost by leaving or closing the app, not yet told to the player
 }
 
@@ -42,7 +46,7 @@ const randomId = () =>
 
 const fresh = (): Saved => ({
   deviceId: randomId(), name: "", joined: false, games: [], uploaded: [], refused: [], active: null,
-  choice: { mode: "flips", difficulty: 4 }, cutOff: 0,
+  choice: { mode: "flips", difficulty: 4 }, rewards: {}, cutOff: 0,
 });
 let saved = fresh();
 // The steady clock at the moment the active game started in this run of the app
@@ -145,6 +149,34 @@ export function takeCutOff(): number {
 export const deviceId = () => saved.deviceId;
 export const playerName = () => saved.name;
 export const hasJoined = () => saved.joined;
+
+// The rewards of promo codes (online.ts, enterCode)
+export const hasReward = (reward: Reward) => saved.joined && saved.rewards[reward]?.deviceId === saved.deviceId;
+export const codesToSend = () => Object.values(saved.rewards).filter((r) => r.deviceId !== saved.deviceId).map((r) => r.code);
+export function keepReward(reward: Reward, code: string) {
+  saved.rewards[reward] = { code, deviceId: saved.deviceId };
+  save();
+}
+
+// The rewards the server says this player has: one taken away there goes here too
+export function syncRewards(has: Reward[]) {
+  for (const [reward, r] of Object.entries(saved.rewards) as [Reward, { deviceId: string }][]) {
+    if (r.deviceId === saved.deviceId && !has.includes(reward)) delete saved.rewards[reward];
+  }
+  save();
+}
+// A code the server no longer knows
+export function forgetCode(code: string) {
+  for (const [reward, r] of Object.entries(saved.rewards) as [Reward, { code: string }][]) {
+    if (r.code === code) delete saved.rewards[reward];
+  }
+  save();
+}
+export const rewardCodes = () => Object.values(saved.rewards).map((r) => r.code);
+export function clearRewards() {
+  saved.rewards = {};
+  save();
+}
 
 export function join(name: string) {
   saved.name = name.trim().slice(0, NAME_MAX);

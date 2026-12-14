@@ -15,6 +15,7 @@
     "check": "tsc --noEmit && vitest run && playwright test",
     "curate": "node scripts/curate-levels.mjs",
     "seed": "node scripts/seed-leaderboard.mjs",
+    "promo-codes": "node scripts/promo-codes.mjs",
     "icons": "node scripts/make-icons.mjs",
     "sync": "node scripts/sync-version.mjs && npm run build && cap sync",
     "android": "npm run sync && cap open android",

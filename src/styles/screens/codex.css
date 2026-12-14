@@ -274,7 +274,7 @@
   text-align: left;
 }
 
-.entry-new-dialog .dialog-buttons {
+:is(.entry-new-dialog, .reward-dialog) .dialog-buttons {
   grid-template-columns: minmax(8rem, 50%);
   justify-content: center;
 }

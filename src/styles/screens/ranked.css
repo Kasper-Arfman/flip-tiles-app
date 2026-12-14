@@ -588,6 +588,46 @@ html:has(.tip-low) .lesson-tip {
   text-align: left;
 }
 
+/* The name of a player who mastered the game (every bonus star: rules.ts, ALL_BONUS_STARS): sapphire
+   blue, brightening to azure, and now and then a glint running through. Deep enough to read on the
+   white, the gold and your own pale gold row. */
+:is(.leaderboard-list .name, .welcome strong).master {
+  /* (three times as wide as the name; its first and last third are the same, so the loop is seamless) */
+  background: linear-gradient(90deg, #0a4db0, #0a86dc 33.3%, #0a86dc 44%, #8fd6ff 50%, #0a4db0 56%, #0a4db0 66.7%, #0a86dc) 100% 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 700;
+  animation: master-shine 6s ease-in-out infinite;
+}
+
+@keyframes master-shine {
+  0%, 55% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.leaderboard-list .name, .welcome strong).master {
+    animation: none;
+  }
+}
+
+/* A tester's name (the reward of a promo code: ranked/online.ts, enterCode): a thin line under it, in
+   the same blues. (A master who is a tester too has both.) */
+:is(.leaderboard-list .name, .welcome strong).tester {
+  position: relative;
+  padding-bottom: 3px;
+}
+
+:is(.leaderboard-list .name, .welcome strong).tester::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 3px;
+  height: 1.4px; /* (not 1: between two pixels, a scaled screen would draw that thinner) */
+  border-radius: 1px;
+  background: linear-gradient(90deg, #0a4db0, #3fb0ff);
+}
+
 /* A name you reported: hidden for you */
 .leaderboard-list .name.reported {
   color: var(--muted);

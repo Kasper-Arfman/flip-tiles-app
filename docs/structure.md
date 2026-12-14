@@ -94,6 +94,7 @@ an HTML element. Capacitor wraps the built web app (`dist/`) in the Android and 
 | `release-check.mjs` | `release-check` | refuses a release with test settings or placeholders left |
 | `android-live.mjs` | `android:live`, `android:tunnel` | the app on your phone with live reload |
 | `seed-leaderboard.mjs` | `seed` | made-up players on the local test leaderboards |
+| `promo-codes.mjs` | `promo-codes` | makes and lists promo codes (such as the testers') |
 
 ## Tests
 

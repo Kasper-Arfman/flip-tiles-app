@@ -16,6 +16,10 @@
 import { MASKS, N, isSolved, solveFlips, solveMoves } from "../game/flipTiles";
 import { DIFFICULTIES, fewestForces, type RankedMode } from "./puzzles";
 
+// Every bonus star in the game (4998 from the bonus levels, 2 from the final challenge): who has them
+// all has mastered the game, and their name has a look of its own on the leaderboards
+export const ALL_BONUS_STARS = 5000;
+
 export const TIME_LIMIT = 5 * 60_000; // ms
 export const NAME_MAX = 16; // characters in a name on the leaderboards (a common limit in games)
 export const HINT_AFTER = 3 * 60_000; // ms: the first hint

@@ -33,8 +33,27 @@
   overflow-wrap: anywhere;
 }
 
+.code-form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.code-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  text-transform: uppercase;
+}
+
 .debug button {
   margin: 0.25rem 0.4rem 0.25rem 0;
+}
+
+.remove-rewards[hidden] {
+  display: none;
 }
 
 .debug-log {

@@ -20,6 +20,52 @@ the Netlify command line (or from git). Once:
 4. Check it: open `https://<your site>.netlify.app/api/ranked/leaderboard?board=overall` in a
    browser. It should answer `{"board":"overall","entries":[],...}`.
 
+### Promo codes
+
+Anyone can enter a promo code at the top of the debug screen (the version on the home screen,
+tapped 5 times), once they have joined the leaderboards. Each code gives a *reward*; so far there
+is one, `tester`: the player's name is underlined in blue on every leaderboard. (A new kind of
+reward: `REWARDS` in `netlify/leaderboard.ts` says what to add.)
+
+Only you can make codes, with a password that only you and the server know. Once:
+
+1. `npm run promo-codes -- setup` makes a long random password, keeps it in the file `.env` (on this
+   computer only: git ignores it) and shows it.
+2. On Netlify: the site → *Project configuration → Environment variables → Add a variable*, key
+   `RANKED_ADMIN_TOKEN`, value that password. It works from the next deploy on.
+
+Never share the password or `.env`: with it, anyone can make codes and hide names. Leaked? Delete its
+line from `.env` and do both steps again.
+
+Then:
+
+| Command (after `npm run promo-codes --`) | What |
+| --- | --- |
+| `tester Anna` | a code for Anna, in a message ready to send (`tester Anna Bob "Jan P"`: one each) |
+| `tester 20` | 20 codes without names |
+| `tester 1 --uses 50` | one code for everyone, for up to 50 devices |
+| `list` | all codes (for whom, used by which players), and every player with a look |
+| `find "Player Name"` | everyone called that, each with their player id |
+| `remove <player id>` | that player's looks gone, also the one for mastering the game |
+| `restore <player id>` | and back again |
+| `remove FLIP-XXXX-XXXX` | the code gone, and its reward from everyone who used it |
+
+The names after `tester` are only a note for you; `remove` and
+`restore` need the player id (made from their device's own id; `list` and `find` show it), since several
+players can have the same name. A removal shows on the leaderboards within a minute or two.
+
+A code can be entered for half a year (`--days 30` for another time) and works on 3 devices
+(`--uses`). The reward itself doesn't end. A player who resets their ranked progress keeps it: the
+app enters the code again.
+
+What can't be prevented: the app reports its own bonus stars, so a cheater can claim all 5000. `remove`
+takes the look away, but someone who then starts over as a new player can claim it again.
+
+With `--local` at the end, all of this works on your own computer's test server (`npm run serve`).
+To try it on your computer (`npm run serve`) or on a draft deploy: the codes `test1` to `test100` always
+work there, as often as you like, and *Remove reward (test)* under the box takes the reward away
+again. The live server refuses both, so they don't work in the phone apps, which always use it.
+
 ### On every release, by itself
 
 The site is not connected to git: pushing to `main` changes nothing online. Instead, publishing a

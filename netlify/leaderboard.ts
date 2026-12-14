@@ -14,6 +14,11 @@
 //          (a page: `limit` entries, at most 100, from place offset + 1; without them the top 100)
 //   POST   /api/ranked/report       { deviceId, id }  -> { ok }   (a name reported as offensive)
 //   POST   /api/ranked/leave        { deviceId }      -> { ok }   (the player and their games deleted)
+//   POST   /api/ranked/code         { deviceId, code } -> { ok, reward } or { ok: false, reason }  (a promo code)
+//   POST   /api/ranked/code/remove  { deviceId } -> { ok }  (only while testing: the player's rewards gone)
+//   GET    /api/ranked/admin/codes, POST { reward, names or count, uses, days }  (list the promo codes, make new ones)
+//   POST   /api/ranked/admin/codes/remove { code }  (the code gone, and its reward from everyone who has it)
+//   GET    /api/ranked/admin/looks, POST { player, remove }  (who has a look; take one player's away, or give it back)
 //   GET    /api/ranked/admin/reports                 (with the admin token: see below)
 //   POST   /api/ranked/admin/hide   { id }, /admin/show { id }
 //
@@ -38,7 +43,7 @@
 // can't be checked (the levels are played offline, nothing of them is sent). It counts towards
 // the overall leaderboard as one leaderboard more (see rank).
 import {
-  ALL_BOARDS, TIME_LIMIT, checkGame, pointsAt, statsOf,
+  ALL_BOARDS, ALL_BONUS_STARS, TIME_LIMIT, checkGame, pointsAt, statsOf,
   type BoardId, type GameRecord, type Stats,
 } from "../src/ranked/rules";
 import { HIDDEN_NAME, cleanName, isOffensive } from "../src/ranked/names";
@@ -60,6 +65,9 @@ export interface KeyValueStore {
 //                         the rebuild's own, kept up to date with the marked players
 //   boards/<board>        a leaderboard as worked out by the last rebuild (GET /leaderboard)
 //   reports/<id>          the reports on a player's name (by public id)
+//   codes/<code>          a promo code (see Code)
+//   rewards/<reward>/<hash>  a player who has that reward, and the code it came from
+//   plain/<hash>          a player whose looks you took away (admin/looks), a master's too
 //   hidden/<id>           a hidden name: shown as "Player" for as long as the player keeps it
 // (The players were stored like this before the leaderboards had a schedule: the first rebuild
 // finds them all.)
@@ -83,6 +91,9 @@ interface Player {
   // The stars the player earned on the bonus levels, as their app reports them (the "bonus"
   // leaderboard)
   bonusStars?: number;
+  // When the server first heard of that number (its own clock, ms since 1970): of players with as many,
+  // the first one there ranks higher. None: from before this was kept, so before all others.
+  bonusAt?: number;
 }
 
 // A number of bonus stars as an app reports it (far more than the game has, as a sanity limit)
@@ -102,7 +113,42 @@ export interface Entry {
   games: number; // (bonus: 0)
   me: boolean;
   medals?: Medals; // overall: the player's golds, silvers and bronzes (1st, 2nd and 3rd places)
+  tester?: true; // has the reward "tester": the app underlines the name
+  master?: true; // has every bonus star there is: the app gives the name a look of its own
 }
+
+// Promo codes, entered on the app's debug screen, each worth a reward. Made by
+// scripts/promo-codes.mjs (the admin). The rewards there are:
+//   tester   the player's name is underlined on every leaderboard
+// For another one: add it here, do what it gives (as `testers` below, or in the app: ranked.ts,
+// hasReward), and give it a line in the app's answers (src/screens/debug.ts).
+export const REWARDS = ["tester"] as const;
+export type Reward = (typeof REWARDS)[number];
+const rewardKey = (reward: Reward, hash = "") => `rewards/${reward}/${hash}`;
+
+// `until` is the last moment to enter a code for the first time: its reward never ends, and a code in
+// use still works after it (who resets their ranked progress is a new player, whose app enters it
+// again by itself).
+interface Code {
+  reward: Reward;
+  until: number; // ms since 1970
+  uses: number; // on how many devices at the same time
+  by: string[]; // the players (hashes) who have it
+  used?: true; // entered at least once
+  for?: string; // who you made it for (only you see this)
+}
+const CODE_LETTERS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"; // (none that look alike: 0 O, 1 I L)
+// As typed, with or without dashes, spaces and capitals -> as stored
+const cleanCode = (code: unknown) => (typeof code === "string" ? code.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20) : "");
+const newCode = () => `FLIP${[...crypto.getRandomValues(new Uint8Array(8))].map((b) => CODE_LETTERS[b % CODE_LETTERS.length]).join("")}`;
+const showCode = (code: string) => code.match(/.{1,4}/g)!.join("-");
+// For testing: test1 to test100 always work, for anyone and as often as you like, but only where
+// Options.testing says so: never on the live site
+const TEST_CODE = /^TEST([1-9]\d?|100)$/;
+const PLAIN = "plain/";
+const plainOf = async (store: KeyValueStore) => (await store.list(PLAIN)).map((k) => k.slice(PLAIN.length));
+const testersOf = async (store: KeyValueStore) =>
+  (await store.list(rewardKey("tester"))).map((k) => k.slice(rewardKey("tester").length));
 
 const TOP = 100; // entries in a leaderboard
 const MAX_GAMES_PER_REQUEST = 200;
@@ -151,6 +197,7 @@ interface Summary {
   name: string;
   boards: Partial<Record<BoardId, [number, number]>>;
   bonus?: number;
+  bonusAt?: number; // see Player.bonusAt
 }
 interface Index {
   fullAt: number; // when the index was last made from all players
@@ -163,8 +210,8 @@ interface Index {
 // old way, would stay until someone plays or the daily rebuild). 2: points and medals; 3: the bonus
 // stars counting overall too; 4: the score's rate from 25% down to 10% over the first 50 games (scoreRate);
 // 5: Peter counts as a player for the points, POINTS_CURVE from 4 to 4.394, and
-// the score's rate from 40% down to 10% over the first 15 games.
-const RANKING = 5;
+// the score's rate from 40% down to 10% over the first 15 games; 6: the looks of a name (tester, master).
+const RANKING = 6;
 
 // A test deploy shows the live site's players too (functions/ranked.mts: live), so a new version
 // of the ranking can be judged on the real leaderboards before it goes live. Their summaries are
@@ -174,6 +221,8 @@ interface LiveView {
   at: number; // when the live players were last read
   players: Record<string, Summary>; // by key
   hidden: [string, string][]; // the live site's hidden names: [public id, name]
+  testers?: string[]; // the live site's testers (hashes)
+  plain?: string[]; // and its players without their looks
 }
 const LIVE = "live-view";
 const LIVE_MS = 60_000;
@@ -189,7 +238,7 @@ async function readLive(live: KeyValueStore, now: number): Promise<LiveView> {
     const h = await live.get(key);
     if (h) hidden.push([key.slice("hidden/".length), JSON.parse(h).name]);
   });
-  return { at: now, players, hidden };
+  return { at: now, players, hidden, testers: await testersOf(live), plain: await plainOf(live) };
 }
 
 async function summarize(key: string, player: Player): Promise<Summary> {
@@ -204,7 +253,7 @@ async function summarize(key: string, player: Player): Promise<Summary> {
   // (also a name stored before names were checked)
   const name = cleanName(player.name);
   const bonus = validBonus(player.bonusStars) && player.bonusStars > 0 ? player.bonusStars : undefined;
-  return { id: await publicId(key), name: isOffensive(name) ? HIDDEN_NAME : name, boards, ...(bonus ? { bonus } : {}) };
+  return { id: await publicId(key), name: isOffensive(name) ? HIDDEN_NAME : name, boards, ...(bonus ? { bonus, bonusAt: player.bonusAt } : {}) };
 }
 
 // A row of a stored leaderboard. k: the player's key (never sent: only to find "me")
@@ -215,6 +264,8 @@ interface Row {
   value: number; // see Entry
   games: number;
   medals?: Medals; // overall: see Entry
+  tester?: true; // see Entry
+  master?: true; // see Entry
 }
 
 // The overall ranking: points (pointsAt, in src/ranked/rules.ts: the app shows them too), 0 to 100, smooth in a player's place. On each leaderboard a player
@@ -237,8 +288,9 @@ export const PETER_NAME = "Peter Pathetic";
 const PETER_ID = "0000000000000000";
 const PETER: Row = { k: "made-up/peter-pathetic", id: PETER_ID, name: PETER_NAME, value: TIME_LIMIT, games: 0 };
 
-// All the leaderboards at once, from the index (hidden: the names hidden, by public id)
-function rank(index: Index, hidden: Map<string, string>): Map<BoardId, Row[]> {
+// All the leaderboards at once, from the index (hidden: the names hidden, by public id; testers, and plain, the
+// players whose looks were taken away: hashes)
+function rank(index: Index, hidden: Map<string, string>, testers: Set<string>, plain: Set<string>): Map<BoardId, Row[]> {
   const boards = new Map<BoardId, (Row & { score: number })[]>();
   for (const id of ALL_BOARDS) boards.set(id, []);
   for (const [k, p] of Object.entries(index.players)) {
@@ -253,15 +305,15 @@ function rank(index: Index, hidden: Map<string, string>): Map<BoardId, Row[]> {
   // A leaderboard: the lowest score first (more games first when equal)
   for (const list of boards.values()) list.sort((a, b) => a.value - b.value || b.games - a.games);
 
-  // Bonus stars: every player with at least one, the most first (equal: by name, then id, so the
-  // order stays the same between rebuilds). No Peter: it's no contest of times, and an empty one
+  // Bonus stars: every player with at least one, the most first (equal: who got there first;
+  // both from before that was kept: by name, then id, so the order stays the same between rebuilds). No Peter: it's no contest of times, and an empty one
   // simply says so.
-  const bonus: Row[] = [];
+  const bonus: (Row & { at: number })[] = [];
   for (const [k, p] of Object.entries(index.players)) {
     if (!p.bonus) continue;
-    bonus.push({ k, id: p.id, name: hidden.get(p.id) === p.name ? HIDDEN_NAME : p.name, value: p.bonus, games: 0 });
+    bonus.push({ k, id: p.id, name: hidden.get(p.id) === p.name ? HIDDEN_NAME : p.name, value: p.bonus, games: 0, at: p.bonusAt ?? 0 });
   }
-  bonus.sort((a, b) => b.value - a.value || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  bonus.sort((a, b) => b.value - a.value || a.at - b.at || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 
   // Overall: by points (see pointsAt), the most first; equal points: the lowest average score.
   // Every ranked leaderboard counts, and the bonus stars as one more (its places as on the others:
@@ -292,7 +344,15 @@ function rank(index: Index, hidden: Map<string, string>): Map<BoardId, Row[]> {
   overall.sort((a, b) => b.value - a.value || average(a) - average(b));
 
   const result = new Map<BoardId, Row[]>();
-  const row = ({ k, id, name, value, games }: Row): Row => ({ k, id, name, value, games });
+  const row = ({ k, id, name, value, games }: Row): Row => {
+    const hash = k.slice("players/".length);
+    const looks = !plain.has(hash);
+    return {
+      k, id, name, value, games,
+      ...(looks && testers.has(hash) ? { tester: true as const } : {}),
+      ...(looks && (index.players[k]?.bonus ?? 0) >= ALL_BONUS_STARS ? { master: true as const } : {}),
+    };
+  };
   for (const [id, list] of boards) result.set(id, list.map(row));
   result.set("overall", [...overall.map((p) => ({ ...row(p), medals: p.medals })), { ...PETER, value: 0, medals: [0, 0, 0] }]);
 
@@ -347,7 +407,9 @@ export async function rebuild(store: KeyValueStore, now = Date.now(), { full = f
   });
   // (a test deploy: the live site's players too, see LiveView)
   for (const [id, name] of view?.hidden ?? []) if (!hidden.has(id)) hidden.set(id, name);
-  const boards = rank(view ? { ...index!, players: { ...view.players, ...index!.players } } : index!, hidden);
+  const testers = new Set([...(await testersOf(store)), ...(view?.testers ?? [])]);
+  const plain = new Set([...(await plainOf(store)), ...(view?.plain ?? [])]);
+  const boards = rank(view ? { ...index!, players: { ...view.players, ...index!.players } } : index!, hidden, testers, plain);
   await each([...boards], ([id, rows]) => store.set(boardKey(id), JSON.stringify({ updated: now, rows } satisfies StoredBoard)));
   await store.set(INDEX, JSON.stringify(index));
   forgetCache();
@@ -392,6 +454,8 @@ export interface Options {
   // The token for /admin/... (the Netlify environment variable RANKED_ADMIN_TOKEN): without one
   // there is no admin
   adminToken?: string;
+  // The local test server or a test deploy: the test codes work (TEST_CODE), and rewards can be removed
+  testing?: boolean;
   // A test deploy: the live site's store, to show its players too (read only: see LiveView)
   live?: KeyValueStore;
 }
@@ -426,7 +490,10 @@ export async function handle(request: Request, store: KeyValueStore, now = Date.
         }
       }
       // ... and its bonus stars (see Player.bonusStars; not sent by older apps)
-      if (validBonus(body.bonusStars)) player.bonusStars = body.bonusStars;
+      if (validBonus(body.bonusStars) && body.bonusStars !== player.bonusStars) {
+        player.bonusStars = body.bonusStars;
+        player.bonusAt = now;
+      }
       const known = new Set(player.games.map((g) => g.id));
       const accepted: string[] = [];
       const rejected: { id: string; reason: string }[] = [];
@@ -447,7 +514,12 @@ export async function handle(request: Request, store: KeyValueStore, now = Date.
       await store.set(key, JSON.stringify(player));
       // (for the next rebuild: this player changed)
       await store.set(`${MARK}${key.slice("players/".length)}`, String(now));
-      return json({ accepted, rejected });
+      // (rewards: what they have now, so the app notices one you took away)
+      const hash = key.slice("players/".length);
+      const plain = await store.get(PLAIN + hash);
+      const rewards: Reward[] = [];
+      for (const reward of REWARDS) if (!plain && (await store.get(rewardKey(reward, hash)))) rewards.push(reward);
+      return json({ accepted, rejected, rewards });
     }
 
     if (request.method === "GET" && path === "/leaderboard") {
@@ -463,11 +535,53 @@ export async function handle(request: Request, store: KeyValueStore, now = Date.
       const limit = Math.max(1, Math.min(TOP, Math.floor(Number(params.get("limit")) || TOP)));
       const entry = (r: Row, i: number): Entry => ({
         rank: i + 1, id: r.id, name: r.name, value: r.value, games: r.games, me: r.k === myKey, ...(r.medals ? { medals: r.medals } : {}),
+        ...(r.tester ? { tester: true } : {}),
+        ...(r.master ? { master: true } : {}),
       });
       const entries = rows.slice(offset, offset + limit).map((r, i) => entry(r, offset + i));
       const mine = myKey ? rows.findIndex((r) => r.k === myKey) : -1;
       // (updated: when the leaderboards were last worked out, ms since 1970)
       return json({ board, entries, me: mine < 0 ? null : entry(rows[mine], mine), players: rows.length, updated });
+    }
+
+    // A promo code (see Code). The reward is kept apart from the player, so it can't be lost to games being
+    // stored at the same moment.
+    if (request.method === "POST" && path === "/code") {
+      const body = await request.json();
+      if (!validId(body?.deviceId)) return json({ error: "bad request" }, 400);
+      const key = await playerKey(body.deviceId);
+      if (!(await store.get(key))) return json({ ok: false, reason: "not joined" });
+      const hash = key.slice("players/".length);
+      const id = cleanCode(body.code);
+      // (you took this player's looks away: no code gives them back, admin/looks does)
+      if (await store.get(PLAIN + hash)) return json({ ok: false, reason: "expired" });
+      if (options.testing && TEST_CODE.test(id)) {
+        await dropReward(store, "tester", hash);
+        await store.set(rewardKey("tester", hash), id);
+        await store.set(`${MARK}${hash}`, String(now));
+        return json({ ok: true, reward: "tester" });
+      }
+      const text = id ? await store.get(`codes/${id}`) : null;
+      if (!text) return json({ ok: false, reason: "unknown" });
+      const code: Code = JSON.parse(text);
+      if (!code.by.includes(hash)) {
+        if (!code.used && now > code.until) return json({ ok: false, reason: "expired" });
+        if (code.by.length >= code.uses) return json({ ok: false, reason: "used" });
+        await dropReward(store, code.reward, hash); // (from another code before: that one is free again)
+        await store.set(`codes/${id}`, JSON.stringify({ ...code, used: true, by: [...code.by, hash] } satisfies Code));
+      }
+      await store.set(rewardKey(code.reward, hash), id);
+      await store.set(`${MARK}${hash}`, String(now));
+      return json({ ok: true, reward: code.reward });
+    }
+
+    if (request.method === "POST" && path === "/code/remove" && options.testing) {
+      const body = await request.json();
+      if (!validId(body?.deviceId)) return json({ error: "bad request" }, 400);
+      const hash = (await playerKey(body.deviceId)).slice("players/".length);
+      for (const reward of REWARDS) await dropReward(store, reward, hash);
+      await store.set(`${MARK}${hash}`, String(now));
+      return json({ ok: true });
     }
 
     // A name reported as offensive, by a player who joined the leaderboards. Hidden for everyone
@@ -484,7 +598,27 @@ export async function handle(request: Request, store: KeyValueStore, now = Date.
       if (!report.by.includes(by)) report.by.push(by);
       report.at = now;
       await store.set(`reports/${body.id}`, JSON.stringify(report));
-      if (report.by.length >= REPORTS_TO_HIDE && !report.allowed) await hide(store, body.id, row.name, now);
+      if (report.by.length >= REPORTS_TO_HIDE && !report.allowed) await hide(store, body.id, row.name, now, true);
+      return json({ ok: true });
+    }
+
+    // A report taken back. A name that only the reports hid shows again once there are too few.
+    if (request.method === "POST" && path === "/report/cancel") {
+      const body = await request.json();
+      if (!validId(body?.deviceId) || !validPublicId(body.id)) return json({ error: "bad request" }, 400);
+      const text = await store.get(`reports/${body.id}`);
+      if (!text) return json({ ok: true });
+      const report: Report = JSON.parse(text);
+      const me = await publicId(await playerKey(body.deviceId));
+      if (!report.by.includes(me)) return json({ ok: true });
+      report.by = report.by.filter((id) => id !== me);
+      if (report.by.length || report.allowed) await store.set(`reports/${body.id}`, JSON.stringify(report));
+      else await store.delete(`reports/${body.id}`);
+      const hidden = JSON.parse((await store.get(`hidden/${body.id}`)) ?? "null");
+      if (hidden?.byReports && report.by.length < REPORTS_TO_HIDE) {
+        await store.delete(`hidden/${body.id}`);
+        await store.set(MODERATION_MARK, String(now));
+      }
       return json({ ok: true });
     }
 
@@ -497,6 +631,8 @@ export async function handle(request: Request, store: KeyValueStore, now = Date.
       const key = await playerKey(body.deviceId);
       const id = await publicId(key);
       await store.delete(key);
+      for (const reward of REWARDS) await dropReward(store, reward, key.slice("players/".length));
+      await store.delete(PLAIN + key.slice("players/".length));
       await store.delete(`reports/${id}`);
       await store.delete(`hidden/${id}`);
       await store.set(`${MARK}${key.slice("players/".length)}`, String(now));
@@ -506,6 +642,67 @@ export async function handle(request: Request, store: KeyValueStore, now = Date.
     if (path.startsWith("/admin/")) {
       const token = request.headers.get("authorization")?.replace(/^Bearer /, "");
       if (!options.adminToken || token !== options.adminToken) return json({ error: "not found" }, 404);
+      // The promo codes: all of them, the first to end first
+      if (request.method === "GET" && path === "/admin/codes") {
+        const players = await summaries(store);
+        const list: { code: string; reward: Reward; for?: string; until: number; uses: number; players: { id: string; name: string }[] }[] = [];
+        await each(await store.list("codes/"), async (key) => {
+          const c: Code | null = JSON.parse((await store.get(key)) ?? "null");
+          if (c) list.push({ code: showCode(key.slice("codes/".length)), reward: c.reward, for: c.for, until: c.until, uses: c.uses, players: c.by.map((h) => ({ id: players[`players/${h}`]?.id ?? "?", name: players[`players/${h}`]?.name ?? "?" })) });
+        });
+        return json(list.sort((a, b) => a.until - b.until));
+      }
+      if (request.method === "POST" && path === "/admin/codes") {
+        const { reward, names, count = names?.length, uses, days } = await request.json();
+        const whole = (v: unknown, most: number) => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= most;
+        if (!REWARDS.includes(reward)) return json({ error: `unknown reward (there is: ${REWARDS.join(", ")})` }, 400);
+        if (!whole(count, 200) || !whole(uses, 10_000) || !whole(days, 3650)) return json({ error: "bad request" }, 400);
+        const until = now + days * 24 * 3_600_000;
+        const codes = Array.from({ length: count }, (_, i) => ({ code: newCode(), for: names ? String(names[i]).slice(0, 60) : undefined }));
+        await each(codes, (c) => store.set(`codes/${c.code}`, JSON.stringify({ reward, until, uses, by: [], for: c.for } satisfies Code)));
+        return json({ codes: codes.map((c) => ({ ...c, code: showCode(c.code) })), until, uses });
+      }
+      if (request.method === "POST" && path === "/admin/codes/remove") {
+        const id = cleanCode((await request.json()).code);
+        const text = id ? await store.get(`codes/${id}`) : null;
+        if (!text) return json({ error: "no such code" }, 400);
+        const code: Code = JSON.parse(text);
+        await store.delete(`codes/${id}`);
+        for (const hash of code.by) await store.delete(rewardKey(code.reward, hash));
+        await store.set(MODERATION_MARK, String(now));
+        return json({ ok: true, players: code.by.length });
+      }
+      // The players with a look, or whose looks you took away
+      if (path === "/admin/looks") {
+        const testers = new Set(await testersOf(store));
+        const plain = new Set(await plainOf(store));
+        const all = Object.entries(await summaries(store)).map(([key, p]) => {
+          const hash = key.slice("players/".length);
+          return { hash, id: p.id, name: p.name, tester: testers.has(hash), master: (p.bonus ?? 0) >= ALL_BONUS_STARS, removed: plain.has(hash) };
+        });
+        const show = ({ hash: _, ...p }: (typeof all)[number]) => p;
+        if (request.method === "GET") return json(all.filter((p) => p.tester || p.master || p.removed).map(show));
+        // One player, only ever by public id (made from their device's id): names aren't unique. A name
+        // (capitals don't matter) changes nothing: everyone called that is returned, with their ids.
+        const { player, remove } = await request.json(); // (remove: true or false; neither: only look)
+        const wanted = String(player).trim().toLowerCase();
+        const chosen = validPublicId(wanted) ? all.find((p) => p.id === wanted) : undefined;
+        if (!chosen) return json({ ok: false, found: all.filter((p) => p.name.toLowerCase() === wanted).map(show) });
+        if (typeof remove !== "boolean") return json({ ok: false, found: [show(chosen)] });
+        const { hash } = chosen;
+        if (remove) {
+          await store.set(PLAIN + hash, String(now));
+          // Their own codes go too, else starting over (a new player for the server) would bring the
+          // look back. A code others use as well stays.
+          for (const reward of REWARDS) {
+            const id = await store.get(rewardKey(reward, hash));
+            const code: Code | null = id ? JSON.parse((await store.get(`codes/${id}`)) ?? "null") : null;
+            if (code?.by.every((h) => h === hash)) await store.delete(`codes/${id}`);
+          }
+        } else await store.delete(PLAIN + hash);
+        await store.set(MODERATION_MARK, String(now));
+        return json({ ok: true, found: [show(chosen)] });
+      }
       // Every reported or hidden name, the latest report first
       if (request.method === "GET" && path === "/admin/reports") {
         const list: { id: string; name: string; reports: number; at: number; allowed: boolean; hidden: boolean }[] = [];
@@ -543,6 +740,23 @@ export async function handle(request: Request, store: KeyValueStore, now = Date.
   }
 }
 
+// The players as last worked out (at most a minute old), by key
+async function summaries(store: KeyValueStore): Promise<Index["players"]> {
+  const index: Index | null = JSON.parse((await store.get(INDEX)) ?? "null");
+  return index?.players ?? {};
+}
+
+// A player without a reward (they left, or entered another code for it): its code can be used elsewhere
+async function dropReward(store: KeyValueStore, reward: Reward, hash: string) {
+  const id = await store.get(rewardKey(reward, hash));
+  if (!id) return;
+  await store.delete(rewardKey(reward, hash));
+  const text = await store.get(`codes/${id}`);
+  if (!text) return;
+  const code: Code = JSON.parse(text);
+  await store.set(`codes/${id}`, JSON.stringify({ ...code, by: code.by.filter((h) => h !== hash) }));
+}
+
 // The reports on a name (by: the reporters' public ids). A new name starts with none.
 interface Report {
   name: string;
@@ -556,7 +770,8 @@ async function readReport(store: KeyValueStore, id: string, name: string): Promi
   return r && (r.name === name || !name) ? r : { name, by: [], at: 0 };
 }
 
-async function hide(store: KeyValueStore, id: string, name: string, now: number) {
-  await store.set(`hidden/${id}`, JSON.stringify({ name, at: now }));
+// (byReports: hidden by players' reports, not by you: taking a report back can show it again)
+async function hide(store: KeyValueStore, id: string, name: string, now: number, byReports = false) {
+  await store.set(`hidden/${id}`, JSON.stringify({ name, at: now, ...(byReports ? { byReports } : {}) }));
   await store.set(MODERATION_MARK, String(now)); // (the next rebuild shows it as Player)
 }

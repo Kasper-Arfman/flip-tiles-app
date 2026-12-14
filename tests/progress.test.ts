@@ -570,6 +570,24 @@ describe("the Codex", () => {
   });
 });
 
+describe("the game mastered", () => {
+  it("every bonus star and the final challenge's two: told once", async () => {
+    let app = await startApp();
+    app.giveAllStars();
+    expect(app.hasMastered()).toBe(false); // (the final challenge's two are missing)
+    app.awardFinalStar("flips");
+    expect(app.masteryDue()).toBe(false);
+    app.awardFinalStar("moves");
+    expect(app.masteryDue()).toBe(true);
+    app.markMasteryShown();
+    app = await restartApp();
+    expect(app.hasMastered()).toBe(true);
+    expect(app.masteryDue()).toBe(false);
+    app.giveMastery(); // (the test tool: told again)
+    expect(app.masteryDue()).toBe(true);
+  });
+});
+
 describe("replays", () => {
   it("only solves that earned the flips or the moves star are kept", async () => {
     const app = await startApp();

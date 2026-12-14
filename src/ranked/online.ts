@@ -8,8 +8,8 @@
 import { Capacitor } from "@capacitor/core";
 import { log } from "../log";
 import { bonusStars } from "../progress";
-import type { Entry } from "../../netlify/leaderboard";
-import { clearGames, deviceId, hasJoined, join, leave, markUploaded, myStats, pendingGames, playerName } from "./ranked";
+import type { Entry, Reward } from "../../netlify/leaderboard";
+import { clearGames, clearRewards, codesToSend, deviceId, forgetCode, hasJoined, join, keepReward, leave, markUploaded, myStats, pendingGames, playerName, syncRewards } from "./ranked";
 import type { BoardId } from "./rules";
 
 // Where the site is. On the web: the site the game came from. In the apps: this address, the
@@ -58,6 +58,12 @@ export function sendGames(always = false): Promise<void> {
       // (a refused game is never accepted later: it isn't sent again)
       markUploaded(result.accepted, result.rejected.map((r: { id: string }) => r.id));
       for (const r of result.rejected) log("warn", `Ranked: the server refused game ${r.id}: ${r.reason}`);
+      // (who left or started over is a new player: their promo codes again)
+      if (result.rewards) syncRewards(result.rewards);
+      for (const code of codesToSend()) {
+        const answer = await sendCode(code);
+        if ("reason" in answer && answer.reason === "unknown") forgetCode(code); // (you removed it)
+      }
     } catch (error) {
       log("info", `Ranked: games not sent now (${String(error)}); later`);
     } finally {
@@ -65,6 +71,39 @@ export function sendGames(always = false): Promise<void> {
     }
   })();
   return sending;
+}
+
+// --- promo codes ------------------------------------------------------------------------------
+// Entered on the debug screen. The server knows the codes and what each gives (netlify/leaderboard.ts,
+// REWARDS; scripts/promo-codes.mjs makes them).
+export type CodeResult = { reward: Reward } | { reason: "not joined" | "unknown" | "expired" | "used" | "offline" };
+
+async function sendCode(code: string): Promise<CodeResult> {
+  const result = await call("/code", { method: "POST", body: JSON.stringify({ deviceId: deviceId(), code }) });
+  if (result.ok) keepReward(result.reward, code);
+  log("info", `Ranked: promo code ${result.ok ? `accepted (${result.reward})` : `refused (${result.reason})`}`);
+  return result.ok ? { reward: result.reward } : { reason: result.reason };
+}
+
+export async function enterCode(code: string): Promise<CodeResult> {
+  if (!hasJoined()) return { reason: "not joined" }; // (nothing is sent before joining: see the top)
+  await sendGames(true); // (so the server knows the player)
+  try {
+    return await sendCode(code);
+  } catch {
+    return { reason: "offline" };
+  }
+}
+
+// For testing: without the rewards again (the live server refuses this: false)
+export async function removeRewards(): Promise<boolean> {
+  try {
+    await call("/code/remove", { method: "POST", body: JSON.stringify({ deviceId: deviceId() }) });
+    clearRewards();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export interface Leaderboard {
@@ -88,6 +127,7 @@ export async function fetchLeaderboard(board: BoardId, page?: { offset: number; 
 // A player can report a name on the leaderboards as offensive. It is hidden on this device at
 // once (also for a player who didn't join: blocking it), and, for a player who joined, sent to
 // the server: a name reported by a few players is hidden for everyone (netlify/leaderboard.ts).
+// Tapping the hidden name shows it again and takes the report back.
 const REPORTED_KEY = "flip-tiles-reported";
 
 function reportedIds(): string[] {
@@ -112,6 +152,20 @@ export async function reportName(id: string) {
     await call("/report", { method: "POST", body: JSON.stringify({ deviceId: deviceId(), id }) });
   } catch (error) {
     log("info", `Ranked: report not sent (${String(error)})`);
+  }
+}
+
+export async function cancelReport(id: string) {
+  try {
+    localStorage.setItem(REPORTED_KEY, JSON.stringify(reportedIds().filter((other) => other !== id)));
+  } catch {
+    // (no storage: then nothing was hidden either)
+  }
+  if (!hasJoined()) return;
+  try {
+    await call("/report/cancel", { method: "POST", body: JSON.stringify({ deviceId: deviceId(), id }) });
+  } catch (error) {
+    log("info", `Ranked: report not taken back (${String(error)})`);
   }
 }
 

@@ -3,6 +3,10 @@
 //   npm run serve          (in one terminal: the local server, see docs/developer/testing/web.md)
 //   npm run seed           (in another: 100 players; `npm run seed -- 30` for 30)
 //
+// And always, first, two players to see the looks a name can have (`npm run seed -- 0`: only these):
+// Max Diamond, who has every bonus star, and Tsjonge Dapper, a tester
+// (with letters that reach below the line: g, j, p).
+//
 // Only ever to the local server: any address but localhost is refused, so the live
 // leaderboards are never touched. The players are sent like any app sends its games (POST
 // /api/ranked/games), so the server checks every game as usual: real puzzles (made here with
@@ -26,7 +30,7 @@ if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(SERVER)) {
 // The game's own code (TypeScript), loaded through Vite
 const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: "custom", logLevel: "error" });
 const { DIFFICULTIES, fewestForcesSolution, makePuzzle } = await vite.ssrLoadModule("/src/ranked/puzzles.ts");
-const { FORCE, NAME_MAX, TIME_LIMIT } = await vite.ssrLoadModule("/src/ranked/rules.ts");
+const { ALL_BONUS_STARS, FORCE, NAME_MAX, TIME_LIMIT } = await vite.ssrLoadModule("/src/ranked/rules.ts");
 const { solveFlips } = await vite.ssrLoadModule("/src/game/flipTiles.ts");
 
 const FIRST = ["Ada", "Ben", "Cleo", "Dev", "Eli", "Fay", "Gus", "Hana", "Ivo", "Jade", "Kai", "Lena", "Milo", "Nora",
@@ -54,9 +58,9 @@ function game(player, i, { mode, difficulty }, playedAt) {
 }
 
 // (a dropped connection is tried again, a few times)
-const post = async (body, tries = 3) => {
+const post = async (body, path = "games", tries = 3) => {
   try {
-    const response = await fetch(`${SERVER}/api/ranked/games`, {
+    const response = await fetch(`${SERVER}/api/ranked/${path}`, {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
     });
     if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
@@ -64,7 +68,7 @@ const post = async (body, tries = 3) => {
   } catch (error) {
     if (tries <= 1) throw error;
     await new Promise((r) => setTimeout(r, 500));
-    return post(body, tries - 1);
+    return post(body, path, tries - 1);
   }
 };
 
@@ -76,6 +80,23 @@ try {
   await vite.close();
   process.exit(1);
 }
+
+// The two with a look of their own: near the top of the easiest leaderboards (a fixed device each, so
+// seeding again doesn't add them twice)
+const special = async (deviceId, name, score, more = {}) => {
+  const boards = BOARDS.filter((b) => b.difficulty <= 5);
+  const games = boards.flatMap((b, n) => Array.from({ length: 5 }, (_, i) => {
+    const g = game(name.split(" ")[0], n * 5 + i, b, Date.now() - (60 - n * 5 - i) * 60_000);
+    return g.won ? { ...g, time: score } : g;
+  }));
+  const scores = Object.fromEntries(boards.map((b) => [`${b.mode}-${b.difficulty}`, score]));
+  await post({ deviceId, name, scores, games, ...more });
+};
+await special("seed-device-master", "Max Diamond", 6_000, { bonusStars: ALL_BONUS_STARS });
+await special("seed-device-tester", "Tsjonge Dapper", 7_000);
+const code = await post({ deviceId: "seed-device-tester", code: "test1" }, "code");
+if (!code.ok) throw new Error(`Tsjonge Dapper's test code was refused: ${code.reason}`);
+console.log("Max Diamond (every bonus star) and Tsjonge Dapper (a tester) are on the leaderboards.");
 
 let sent = 0;
 let refused = 0;

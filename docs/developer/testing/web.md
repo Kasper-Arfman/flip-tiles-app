@@ -40,7 +40,10 @@ running, run `npm run seed` in a second terminal (100 players with about 11,000 
 minutes; `npm run seed -- 30` for 30). The script (`scripts/seed-leaderboard.mjs`) only sends to
 localhost and refuses any other address, so the live leaderboards are safe. Its games are
 checked by the server like any others. The players' scores are spread evenly from 0:05 to 4:55
-(each one sends its score, as the app does, and plays games of about that time). To start over, stop
+(each one sends its score, as the app does, and plays games of about that time). Two players always come first, to see the looks a name can
+have: *Max Diamond* (every bonus star) and *Tsjonge Dapper* (a tester); `npm run seed -- 0` adds only
+these, in a few seconds. To get those looks yourself: the promo code `test1`, and *Master the game*
+under the debug screen's test tools. To start over, stop
 the server and delete the folder `.netlify/blobs-serve` (all local leaderboard data).
 
 Plain `npm run dev` (port 5173) has no leaderboard server: its leaderboards say they need a

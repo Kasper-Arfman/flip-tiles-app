@@ -2,7 +2,7 @@
 // progress. A tier that is still locked says what opens it: more stars in all, or coins.
 import { BONUS_TIERS, TIERS, bonusOf, findTier, type Tier } from "../levels/levels";
 import {
-  UNLOCK_COST, activeLook, bonusCostOf, hasFinalStar, isFinalGoalOpen, isFinalOpen, bonusStars, buyTier, canBuyBonus, codexOpen, coins, entriesToClaim, isTierOpen, maxStars, payStageRewards, resetProgress,
+  UNLOCK_COST, activeLook, markMasteryShown, masteryDue, bonusCostOf, hasFinalStar, isFinalGoalOpen, isFinalOpen, bonusStars, buyTier, canBuyBonus, codexOpen, coins, entriesToClaim, isTierOpen, maxStars, payStageRewards, resetProgress,
   isRankedOpen, shopLessonStep, tutorialScreen, tutorialStep, openTutorialStage, hintLessonDue, bonusIntroDue, markBonusIntroduced, bonusLessonTier, coverLessonCost, buyBonus, nextLesson, rankedStage, finalRevealDue, markMasteredShown, newlyMastered,
   rewardOf, stageStars, starsToUnlock, tierSolved, tierStars, totalStars,
 } from "../progress";
@@ -14,7 +14,9 @@ import { go } from "../nav";
 import { applySkin } from "../skins";
 import { setSoundOn, sound, soundOn } from "../sound";
 import { homeArt } from "./homeArt";
-import { fetchTopPlayer, knownTopPlayer } from "../ranked/online";
+import { fetchTopPlayer, knownTopPlayer, sendGames } from "../ranked/online";
+import { hasJoined } from "../ranked/ranked";
+import { ALL_BONUS_STARS } from "../ranked/rules";
 import { STOPWATCH, TROPHY, showLeaderboard } from "./ranked";
 import { BULB, LOCK, coin, difficultyMarks, plural, screen, stageTitle, star } from "./ui";
 import { offerBonus } from "./tier";
@@ -312,6 +314,9 @@ export function homeScreen(rerender: () => void) {
   }
   if (lesson === "final") start(() => revealFinal(element), 1500 + coinsFly + (rewarded.length ? 1200 : 0));
 
+  // (every bonus star: after all lessons)
+  if (!lesson && masteryDue()) start(announceMastery, 1400 + coinsFly);
+
   // The world's #1, on the Ranked card (the last one known shows at once; offline it stays)
   const topPlayer = element.querySelector<HTMLElement>(".top-player")!;
   fetchTopPlayer().then((name) => {
@@ -320,6 +325,19 @@ export function homeScreen(rerender: () => void) {
     topPlayer.querySelector(".top-name")!.textContent = name ?? "";
   }, () => {});
   return element;
+}
+
+// The game mastered (progress.ts, masteryDue): a popup, once
+function announceMastery() {
+  markMasteryShown();
+  void sendGames(); // (the new number of bonus stars, so the name gets its look)
+  const dialog = popup("reward-dialog", "<h2>You mastered Flip Tiles!</h2>", `
+    <p class="hint-dialog-text">You collected all ${ALL_BONUS_STARS} bonus stars. An insane achievement!</p>
+    <p class="hint-dialog-text">${hasJoined()
+      ? "Your name now shines on the leaderboards! This may take a minute or two to update."
+      : "Join the leaderboards in Ranked, and your name will shine there."}</p>
+    <div class="dialog-buttons"><button type="button" class="primary got-it">Got it</button></div>`);
+  dialog.querySelector(".got-it")!.addEventListener("click", () => dialog.close());
 }
 
 // The start of the ranked lesson (progress.ts, rankedLessonDue): a popup that ranked is open, then
