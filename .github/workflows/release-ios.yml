@@ -35,7 +35,10 @@ jobs:
       - name: Version from the tag
         if: github.event_name == 'release'
         run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
+      # (a build number of its own for every run, so the same version can be uploaded again)
       - run: npm run sync
+        env:
+          IOS_BUILD: ${{ github.run_number }}.${{ github.run_attempt }}
 
       - name: The App Store Connect API key
         env:

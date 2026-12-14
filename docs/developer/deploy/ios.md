@@ -66,6 +66,10 @@ made, and the old one revoked).
     Store Connect. Add yourself as an *internal tester*, install the **TestFlight** app on your
     iPhone, and play. Test the coin packs with a **sandbox account** (see [Releasing to the
     stores](stores.md)).
+    Later test builds go the same way, also from a branch (pick it under *Run workflow*): nothing
+    reaches players or the other stores. The same version can be uploaded again and again: every run
+    gets a build number of its own (`IOS_BUILD` in `scripts/sync-version.mjs`). A build that is
+    wrong: leave it, or *Expire Build* in App Store Connect, and run the workflow again.
 11. **Switch it on**: *Settings → Secrets and variables → Actions → Variables* → *New repository
     variable* `IOS_RELEASE` = `true`. Until then a release only builds Android (so it can go out
     before the Apple setup is done); *Actions → Release iOS → Run workflow* still works by hand.
