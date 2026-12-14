@@ -292,8 +292,10 @@
   position: relative;
   z-index: 1;
   /* (important: many elements have a shadow of their own, such as a complete stage's card or a goal
-     whose hints show, which must not win from the gray-out) */
-  box-shadow: 0 0 0 100vmax rgba(20, 24, 40, 0.75) !important;
+     whose hints show, which must not win from the gray-out). 142vmax: around a round button this is a
+     circle, and from a button in one corner it must reach the opposite one: at most the diagonal of a
+     square screen, 1.414 times its side. With 100 an iPad's far corner stayed light. */
+  box-shadow: 0 0 0 142vmax rgba(20, 24, 40, 0.75) !important;
   outline: 3px solid rgba(255, 194, 50, 0.9);
   outline-offset: 1px;
   animation: codex-pulse 1.2s ease-in-out infinite;
