@@ -17,10 +17,15 @@ import { randomBytes } from "node:crypto";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 
 const ENV = new URL("../.env", import.meta.url);
+// (not process.exit: right after a request, that crashes Node on Windows with "Assertion failed")
+class Stop extends Error {}
 const stop = (message) => {
-  console.error(message);
-  process.exit(1);
+  throw new Stop(message);
 };
+process.on("uncaughtException", (error) => {
+  console.error(error instanceof Stop ? error.message : error);
+  process.exitCode = 1;
+});
 
 const words = process.argv.slice(2);
 const option = (name, fallback) => {
@@ -51,12 +56,12 @@ if (!token) stop("No password yet. Make one first: npm run promo-codes -- setup"
 async function call(path, body) {
   const response = await fetch(`${server}/api/ranked/admin/${path}`, {
     method: body ? "POST" : "GET",
-    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json", connection: "close" },
     body: body && JSON.stringify(body),
   }).catch(() => stop(`No answer from ${server}.${local ? " Start it first: npm run serve" : ""}`));
   if (response.status === 404) {
     stop(local ? "The local server doesn't know this password: restart npm run serve, so it reads .env."
-      : "The live server doesn't know this password, or this version isn't online yet.");
+      : "The live server doesn't know this password. On Netlify, RANKED_ADMIN_TOKEN needs it for Deploy Previews too, then a new deploy.");
   }
   const result = await response.json();
   if (!response.ok) stop(`The server refused: ${result.error}`);

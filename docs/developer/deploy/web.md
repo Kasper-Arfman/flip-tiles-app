@@ -32,7 +32,9 @@ Only you can make codes, with a password that only you and the server know. Once
 1. `npm run promo-codes -- setup` makes a long random password, keeps it in the file `.env` (on this
    computer only: git ignores it) and shows it.
 2. On Netlify: the site → *Project configuration → Environment variables → Add a variable*, key
-   `RANKED_ADMIN_TOKEN`, value that password. It works from the next deploy on.
+   `RANKED_ADMIN_TOKEN`, value that password, for *Production* and for *Deploy Previews*: a release
+   starts as a draft, which keeps the settings it was made with when you publish it. It works from
+   the next deploy on.
 
 Never share the password or `.env`: with it, anyone can make codes and hide names. Leaked? Delete its
 line from `.env` and do both steps again.
