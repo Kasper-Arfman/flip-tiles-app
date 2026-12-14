@@ -439,6 +439,12 @@ describe("saves from older versions", () => {
     expect(app.isFinalOpen()).toBe(true);
     const total = app.totalStars();
     expect(readSaved("progress-v1")).toMatchObject(stars); // (1.0.9 still finds every star)
+    // (the old ones saved, but never counted: 666 is the most there is, 700 with the final challenge)
+    expect(Object.keys(readSaved("progress-v1")).length).toBeGreaterThan(app.TIERS.flatMap((t) => t.levels).length);
+    expect(app.stageStars()).toBe(666);
+    expect(app.bonusStars()).toBe(0);
+    app.awardFinalStar("solve");
+    expect(app.stageStars()).toBe(700);
     app = await restartApp();
     expect(app.totalStars()).toBe(total);
   });
