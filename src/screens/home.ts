@@ -266,8 +266,9 @@ export function homeScreen(rerender: () => void) {
   });
 
   element.querySelector(".reset-progress")!.addEventListener("click", async () => {
-    if (!confirm("Remove all your stars, coins, hints, solutions and Codex entries, and start over? " +
-      "(Coins you bought are given back.)")) return;
+    if (!confirm("Remove all your stars, coins, hints, solutions and Codex entries, and start over?\n\n" +
+      "You get back all coins you bought or got from a promo code, including the ones you spent. " +
+      "Coins from stages and ads are lost.")) return;
     await resetProgress();
     applySkin(activeLook()); // back to the start's look (Classic, the square)
     rerender();

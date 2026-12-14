@@ -73,7 +73,7 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   - *Peter Pathetic*, a made-up player, is on every leaderboard with the worst score (5:00, no
     games), so none is empty; he counts as a player for the points, so every real player earns some; he always comes last overall (`netlify/leaderboard.ts`);
   - a player who mastered the game, with all 5000 bonus stars, has their name in shining sapphire
-    blue on every leaderboard (a popup on the home screen tells them, once); a tester who entered their promo code (debug screen) has a line in the
+    blue on every leaderboard (a popup on the home screen tells them, once); a tester who entered their promo code (debug screen) gets 500 coins, once, and has a line in the
     same blue under it (and who is both, both);
   - one more leaderboard, *Bonus stars*, isn't ranked games: the stars a player earned on the
     bonus levels, the most first (equal: who got there first, by the server's clock), for every player who joined and has at least one (also without

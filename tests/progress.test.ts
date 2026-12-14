@@ -458,6 +458,22 @@ describe("purchases (coins bought with real money)", () => {
   });
 });
 
+describe("the coins of a promo code", () => {
+  it("are given once, also after a restart, and come back with Reset progress", async () => {
+    const app = await startApp({ "wallet-v1": { coins: 30 } }); // (a save from before there were any)
+    expect(app.creditGift("tester", 200)).toBe(true);
+    expect(app.creditGift("tester", 200)).toBe(false);
+    expect(app.coins()).toBe(230);
+    await app.loadProgress();
+    expect(app.creditGift("tester", 200)).toBe(false);
+    app.devSetCoins(5); // (spent)
+    await app.resetProgress();
+    expect(app.coins()).toBe(app.STARTING_COINS + 200);
+    expect(app.creditGift("tester", 200)).toBe(false);
+    expect(app.hasPurchased()).toBe(false);
+  });
+});
+
 describe("saves from older versions", () => {
   it("1.0.9 to 1.1.0: the levels that were replaced give their stars to the new ones, and keep them for a rollback", async () => {
     const old109 = JSON.parse(readFileSync("e2e/saves/levels-1.0.9.json", "utf8")) as { tiers: { levels: { board: string }[] }[] };

@@ -8,6 +8,10 @@
 
 export const HINT_COST = 10; // coins for one hint (one move of a solution)
 
+// --- promo codes --------------------------------------------------------------------------------
+
+export const REWARD_COINS = 500; // coins that come with a promo code's reward (once per phone)
+
 // --- coin packs (bought with real money) --------------------------------------------------------
 // Each pack is a *consumable* product in both stores, with exactly this id. The ids never change
 // (a store never lets an id be used again): to change what a pack gives, change `coins` here (and

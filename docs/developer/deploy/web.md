@@ -24,7 +24,9 @@ the Netlify command line (or from git). Once:
 
 Anyone can enter a promo code at the top of the debug screen (the version on the home screen,
 tapped 5 times), once they have joined the leaderboards. Each code gives a *reward*; so far there
-is one, `tester`: the player's name is underlined in blue on every leaderboard. (A new kind of
+is one, `tester`: the player's name is underlined in blue on every leaderboard, and they get 500 coins
+(`REWARD_COINS` in `src/monetization.ts`), once per phone, however many codes they enter. Taking the
+reward away doesn't take the coins back. (A new kind of
 reward: `REWARDS` in `netlify/leaderboard.ts` says what to add.)
 
 Only you can make codes, with a password that only you and the server know. Once:

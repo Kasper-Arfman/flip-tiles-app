@@ -279,6 +279,26 @@
   justify-content: center;
 }
 
+/* What a promo code gave (screens/debug.ts): the gifts in a list */
+.code-dialog :is(p, ul) {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.95rem;
+  text-align: left;
+}
+
+.code-dialog ul {
+  padding-left: 1.2rem;
+}
+
+.code-dialog li + li {
+  margin-top: 0.4rem;
+}
+
+.code-dialog .reward-note {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 /* (while it is open: the page grayed out by the Codex button's own shadow, the popup's backdrop
    clear, so the button stands out, pulsing) */
 .app-dialog.spotlit::backdrop {

@@ -94,6 +94,7 @@ const NEW_WALLET = () => ({
   shapes: [SQUARE], shape: SQUARE, rewarded: [] as number[], version: WALLET_VERSION,
   purchases: [] as string[], // the store transactions whose coins were added (see creditPurchase)
   boughtCoins: 0, // all coins ever bought with real money (Reset progress gives them back)
+  gifts: {} as Record<string, number>, // reward of a promo code -> the coins that came with it (see creditGift)
 });
 let wallet = NEW_WALLET();
 // level key -> hints bought per goal (also the final challenge's, whose goals include "solve")
@@ -273,9 +274,10 @@ function enforceForceLimits() {
 export async function resetProgress() {
   stars = {};
   // Coins bought with real money are the player's: they come back, and the purchases stay
-  // known (so none is ever credited twice)
-  const { purchases, boughtCoins } = wallet;
-  wallet = { ...NEW_WALLET(), purchases, boughtCoins, coins: STARTING_COINS + boughtCoins };
+  // known (so none is ever credited twice). The same for the coins of promo codes.
+  const { purchases, boughtCoins, gifts } = wallet;
+  const given = Object.values(gifts).reduce((n, c) => n + c, 0);
+  wallet = { ...NEW_WALLET(), purchases, boughtCoins, gifts, coins: STARTING_COINS + boughtCoins + given };
   hints = {};
   replays = {};
   starTimes = {};
@@ -620,6 +622,21 @@ export function creditPurchase(transactionId: string, amount: number): boolean {
   wallet.boughtCoins += amount;
   write(KEYS.wallet, wallet);
   return true;
+}
+
+// The coins that come with a promo code's reward: once per reward, however often a code is entered.
+// False when they were given before.
+export function creditGift(reward: string, amount: number): boolean {
+  if (reward in wallet.gifts) return false;
+  wallet.gifts = { ...wallet.gifts, [reward]: amount };
+  wallet.coins += amount;
+  write(KEYS.wallet, wallet);
+  return true;
+}
+// For testing (the reward removed): the next code gives its coins again
+export function forgetGifts() {
+  wallet.gifts = {};
+  write(KEYS.wallet, wallet);
 }
 
 // Whether the player ever bought coins (the first purchase gets a bonus: monetization.ts)

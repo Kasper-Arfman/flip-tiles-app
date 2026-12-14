@@ -13,7 +13,8 @@ import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 import { DEV_MODE, TEST_BUILD } from "../dev";
 import { clearLog, log, logText } from "../log";
-import { activeLook, exportSave, giveAllStars, giveMastery, giveTestCoins, importSave, saveSummary } from "../progress";
+import { REWARD_COINS } from "../monetization";
+import { activeLook, creditGift, exportSave, forgetGifts, giveAllStars, giveMastery, giveTestCoins, importSave, saveSummary } from "../progress";
 import { storeStatus } from "../purchases";
 import { adsAvailable, privacyOptionsRequired, usesTestAds } from "../ads";
 import { adOffer, resetAdsToday } from "../adRewards";
@@ -52,19 +53,28 @@ async function copy(text: string, fallback: HTMLTextAreaElement) {
 const TOOLS = TEST_BUILD || import.meta.env.DEV;
 
 // The answers to a promo code: what it gave, or why it didn't work
-// (a popup)
-const REWARD_TEXTS: Record<Reward, { title: string; text: string }> = {
+// (a popup; its coins are given here, once per phone: see creditGift)
+const REWARD_POPUPS: Record<Reward, { title: string; first: string; again: string }> = {
   tester: {
-    title: "Thank you for testing",
-    text: "Your name now shines on the leaderboards! This may take a minute or two to update.",
+    title: "Thank you for testing!",
+    first: `<p>To show my appreciation, let me give you two small gifts:</p>
+      <ul>
+        <li><b>${REWARD_COINS} coins</b> have been added to your pouch.</li>
+        <li>A small <b>flourish</b> has been added to your name on the leaderboards, to immortalize your tester status!</li>
+      </ul>
+      <p class="reward-note">The leaderboards may take a minute or two to update.</p>`,
+    // (the same or another code on a phone that had its coins)
+    again: `<p>You already received your coins, and your name has its <b>flourish</b> on the leaderboards.</p>`,
   },
 };
-// (a reward newer than this version of the app has no text here yet)
-const NEWER_REWARD = { title: "That code works!", text: "Update the app to enjoy your reward." };
 function rewardPopup(reward: Reward) {
-  const { title, text } = REWARD_TEXTS[reward] ?? NEWER_REWARD;
-  const dialog = popup("reward-dialog", `<h2>${title}</h2>`, `
-    <p class="hint-dialog-text">${text}</p>
+  const known = REWARD_POPUPS[reward];
+  // (a reward newer than this version of the app has no text here yet: its coins come when the code
+  // is entered again after the update)
+  const title = known ? known.title : "That code works!";
+  const body = !known ? "<p>Update the app, then enter your code again to enjoy your reward.</p>"
+    : creditGift(reward, REWARD_COINS) ? known.first : known.again;
+  const dialog = popup("reward-dialog code-dialog", `<h2>${title}</h2>`, `${body}
     <div class="dialog-buttons"><button type="button" class="primary got-it">Got it</button></div>`);
   dialog.querySelector(".got-it")!.addEventListener("click", () => dialog.close());
 }
@@ -161,6 +171,7 @@ export function debugScreen(rerender: () => void) {
   });
   $(".remove-rewards")!.addEventListener("click", async () => {
     const removed = await removeRewards();
+    if (removed) forgetGifts();
     $<HTMLElement>(".code-result")!.textContent = removed ? "Reward removed." : "Not removed: this needs the test server (npm run serve).";
     $<HTMLElement>(".remove-rewards")!.hidden = !canRemove();
   });
