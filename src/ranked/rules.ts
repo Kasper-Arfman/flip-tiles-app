@@ -140,14 +140,14 @@ export function statsOf(games: GameRecord[]): Partial<Record<BoardId, Stats>> {
 }
 
 // A score as shown (the leaderboards, the record, the score after a game): under 10 seconds in
-// seconds with hundredths ("4.69"), under a minute with tenths ("59.9"), cut off, never rounded
-// up ("9.99", not "10.00"); from a minute on as formatTime ("1:07"). (The clock always shows
-// formatTime.)
+// seconds with hundredths ("4.69s"), under a minute with tenths ("59.9s"), cut off, never rounded
+// up ("9.99s", not "10.00s"); from a minute on "1m 07s": with the units, since "2:00" looked like
+// 2.00 seconds next to those. (The clock always shows formatTime.)
 export function formatScore(ms: number): string {
   const t = Math.max(0, ms);
-  if (t < 10_000) return (Math.floor(t / 10) / 100).toFixed(2);
-  if (t < 60_000) return (Math.floor(t / 100) / 10).toFixed(1);
-  return formatTime(t);
+  if (t < 10_000) return `${(Math.floor(t / 10) / 100).toFixed(2)}s`;
+  if (t < 60_000) return `${(Math.floor(t / 100) / 10).toFixed(1)}s`;
+  return `${Math.floor(t / 60_000)}m ${String(Math.floor((t % 60_000) / 1000)).padStart(2, "0")}s`;
 }
 
 // The minutes and seconds of a time: "1:07"

@@ -170,13 +170,13 @@ describe("the rules", () => {
     expect(formatTime(67_400)).toBe("1:07");
     expect(formatTime(TIME_LIMIT)).toBe("5:00");
     // A score: under 10 seconds with hundredths, under a minute with tenths (cut off, not rounded up)
-    expect(formatScore(59_990)).toBe("59.9");
-    expect(formatScore(10_000)).toBe("10.0");
-    expect(formatScore(9_999)).toBe("9.99");
-    expect(formatScore(4_690)).toBe("4.69");
-    expect(formatScore(4_230)).toBe("4.23");
-    expect(formatScore(60_000)).toBe("1:00");
-    expect(formatScore(67_400)).toBe("1:07");
+    expect(formatScore(59_990)).toBe("59.9s");
+    expect(formatScore(10_000)).toBe("10.0s");
+    expect(formatScore(9_999)).toBe("9.99s");
+    expect(formatScore(4_690)).toBe("4.69s");
+    expect(formatScore(4_230)).toBe("4.23s");
+    expect(formatScore(60_000)).toBe("1m 00s");
+    expect(formatScore(67_400)).toBe("1m 07s");
   });
 
   it("difficulties start at 4 in both modes", () => {

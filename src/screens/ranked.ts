@@ -17,7 +17,7 @@ import { cancelReport, fetchLeaderboard, isReported, knownTopPlayer, leaveLeader
 import { isOffensive } from "../ranked/names";
 import type { Entry } from "../../netlify/leaderboard";
 import {
-  FORCE, HINT_AFTER, HINT_EVERY, NAME_MAX, RECOVER_GAMES, pointsAt, SCORE_RATE_END, SCORE_RATE_GAMES, hintsAt, TIME_LIMIT, boardId, formatPoints, formatScore, formatTime, type BoardId,
+  FORCE, HINT_AFTER, NAME_MAX, RECOVER_GAMES, pointsAt, SCORE_RATE_END, SCORE_RATE_GAMES, hintsAt, TIME_LIMIT, boardId, formatPoints, formatScore, formatTime, type BoardId,
 } from "../ranked/rules";
 import { isDifficultyOpen, unlockStage } from "../ranked/unlock";
 import { openCodex, pointAt, popup } from "./codex";
@@ -119,11 +119,13 @@ export function rankedLobby(rerender: () => void) {
   // How ranked works: a popup, from the ? in the top bar
   element.querySelector(".rules-button")!.addEventListener("click", () => {
     popup("ranked-rules", `<h2>How ranked works</h2>`, `<ul>
-      <li>Solve puzzles quickly on a timer. Only the requested solution counts.</li>
-      <li>Your time starts at ${formatTime(TIME_LIMIT)} and estimates your average completion time. Get it as low as you can!</li>
+      <li>Solve puzzles quickly on a timer.</li>
+      <li>Your <b>time score</b> estimates your average completion time. It determines your leaderboard position.</li>
+      <li>Each <b>game mode</b> has a separate leaderboard.</li>
+      <li>Climb every leaderboard through consistent fast play, and gain <b>points</b>.</li>
+      <li>The player with the most points is the <b>Best Across the Board</b> - their name appears on the home screen.</li>
+      <li>Stuck? Hints start to appear after ${formatTime(HINT_AFTER)}.</li>
       <li>Leaving the game or closing the app results in a penalty.</li>
-      <li>Stuck? Hints begin to appear after ${formatTime(HINT_AFTER)}, separated by ${HINT_EVERY / 1000} s intervals.</li> 
-      <li>Become the fastest player and climb to the top of the leaderboard.</li>
     </ul>`);
   });
   // Your time: why a 3-second solve doesn't make it 0:03 (beginners wonder). A popup from the ?
@@ -152,22 +154,30 @@ export function rankedLobby(rerender: () => void) {
   // Your points: what some places give (share: of the players, how many are above that place)
   element.querySelector(".points-help")!.addEventListener("click", () => {
     const places: [string, number][] = [
-      ["1st place", 0], ["Top 1%", 0.01], ["Top 10%", 0.1], ["Top 25%", 0.25], ["Top 50%", 0.5],
+      ["1st place", 0], ["Top 1%", 0.01], ["Top 10%", 0.1], ["Top 50%", 0.5],
       ["Top 90%", 0.9], ["Last place", 1],
     ];
     const players = 1001; // (so each share is a whole place)
     popup("ranked-rules", `<h2>How your points work</h2>`, `
       <ul>
-        <li>Points determine your global ranking (Across the Board).</li>
-        <li>A higher rank = more points (see table).</li>
+        <li>Points show how impressive your position on a leaderboard is.</li>
+        <li>Each leaderboard gives you 0 to 100:</li>
       </ul>
+
       <table class="points-table">
         <thead><tr><th scope="col">Position</th><th scope="col">Points</th></tr></thead>
         <tbody>${places.map(([name, share]) => `<tr><th scope="row">${name}</th><td>${
           (100 * pointsAt(1 + Math.round(share * (players - 1)), players)).toFixed(1)}</td></tr>`).join("")}</tbody>
       </table>
+
       <ul>
-        <li>A leaderboard you are not on counts as 0 points.</li>
+        <li>Your average points over all leaderboards decides your place <b>Across the Board</b>.</li>
+        <li>A leaderboard you're not on counts as 0 points, so play them all!</li>
+      </ul>
+
+      <h3>Why like this?</h3>
+      <ul>
+        <li>Climbing from 2nd to 1st is more impressive than from 1000th to 999th. That's why more points are awarded near the top.</li>
       </ul>`);
   });
   // Each mode has its own row of difficulties: one tap chooses both
@@ -424,8 +434,8 @@ export function rankedPlay(rerender: () => void) {
     const better = change < -50; // (less than a twentieth of a second: no change)
     const worse = change > 50;
     // The difference in seconds, with tenths ("0.5s", "11.2s"): a loss can change the score by
-    // under a second; a minute or more as m:ss
-    const amount = (ms: number) => (ms < 60_000 ? `${(ms / 1000).toFixed(1)}s` : formatTime(ms));
+    // under a second; a minute or more as a score ("1m 07s")
+    const amount = (ms: number) => (ms < 60_000 ? `${(ms / 1000).toFixed(1)}s` : formatScore(ms));
     box.classList.toggle("better", better);
     box.classList.toggle("worse", worse);
     delta.textContent = better ? `▼ ${amount(-change)}` : worse ? `▲ ${amount(change)}` : "=";

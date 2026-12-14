@@ -238,6 +238,7 @@
 
 .ranked-stats .time-value {
   grid-area: 2 / 2;
+  white-space: nowrap; /* ("1m 07s") */
 }
 
 .ranked-stats .time-row {
