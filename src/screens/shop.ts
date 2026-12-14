@@ -222,7 +222,9 @@ export function shopScreen(rerender: () => void) {
       const open = target.closest<HTMLElement>(".lesson-box .open-box");
       if (!open) return;
       const found = KINDS[lesson].buy(1);
-      if (found.length) openBox(lesson, found, rerender, lesson === "skin" ? "use" : "keep");
+      if (!found.length) return;
+      advanceShopLesson();
+      openBox(lesson, found, rerender, lesson === "skin" ? "use" : "keep");
       return;
     }
     const tabButton = target.closest<HTMLElement>(".shop-tab");
@@ -336,7 +338,6 @@ function openBox(kind: Kind, found: Found[], rerender: () => void, lesson?: "use
       applySkin(activeLook());
     }
     if (lesson) {
-      advanceShopLesson();
       if (!shopLessonStep()) {
         const done = popup("entry-new-dialog shop-lesson-done", `<h2>That's the shop!</h2>`, `
           <p class="hint-dialog-text">Come back any time for more colors and shapes. Everything you

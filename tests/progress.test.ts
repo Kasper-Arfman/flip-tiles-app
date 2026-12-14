@@ -269,6 +269,35 @@ describe("unlocking", () => {
     expect((await restartApp()).shopLessonStep()).toBe(null);
   });
 
+  it("the shop lesson goes on with the shape when the app was closed after buying the color", async () => {
+    let app = await startApp({ "discoveries-v1": { 1: 1 << 18 } });
+    for (const stage of app.TIERS.slice(0, 4)) for (const level of stage.levels) app.award(level, ALL);
+    app.payStageRewards();
+    app.buyMysterySkins(1);
+    app.advanceShopLesson();
+    app = await restartApp();
+    expect(app.shopLessonStep()).toBe("shape");
+    app = await restartApp(); // (and again)
+    expect(app.shopLessonStep()).toBe("shape");
+    app.buyMysteryShapes(1);
+    app.advanceShopLesson();
+    expect((await restartApp()).shopLessonStep()).toBe(null);
+  });
+
+  it("the bonus levels' lesson goes on when the app was closed after buying them", async () => {
+    let app = await startApp({ "discoveries-v1": { 1: 1 << 18 }, "shop-lesson-v1": 2, "ranked-announced-v1": true });
+    for (const stage of app.TIERS.slice(0, 8)) for (const level of stage.levels) app.award(level, ALL);
+    app.payStageRewards();
+    const bonus = app.bonusLessonTier();
+    app.coverLessonCost(app.bonusCostOf(bonus));
+    expect(app.buyBonus(bonus)).toBe(true);
+    app = await restartApp();
+    expect(app.nextLesson()).toBe("bonus");
+    expect(app.isTierOpen(app.bonusLessonTier())).toBe(true); // (its second step: the bonus stars)
+    app.markBonusIntroduced();
+    expect((await restartApp()).nextLesson()).toBe(null);
+  });
+
   it("a player from before the lessons, past Delta with no Codex entry: the Codex lesson first, not both (main.ts would send them back and forth forever)", async () => {
     const app = await startApp({ "wallet-v1": { version: 3, coins: 300, unlocked: [], rewarded: [1, 2, 3, 4] } });
     for (const stage of app.TIERS.slice(0, 4)) for (const level of stage.levels) app.award(level, ALL);

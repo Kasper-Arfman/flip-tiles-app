@@ -194,3 +194,20 @@ test("a popup the player opened first: the lesson comes once it is closed", asyn
   await page.locator(".bonus-offer-dialog .close").click();
   await playAll(page, ["ranked"]);
 });
+
+test("the app closed right after buying the color: the shop lesson goes on with the shape", async ({ page }) => {
+  await open(page, {
+    "progress-v1": starsOf(levels.tiers.slice(0, 2)), "wallet-v1": { ...PAID, rewarded: [1, 2] },
+    ...Object.fromEntries(LESSONS.filter((l) => l !== "shop").map((l) => DONE[l])),
+  });
+  await tap(page, ".lesson-news .got-it");
+  await tap(page, ".lesson-box .open-box");
+  await expect(page.locator(".box-dialog")).toBeVisible();
+  await page.goto("about:blank"); // (closed, with what was in the box still on show)
+  await page.goto("./");
+  await tap(page, ".lesson-news .got-it");
+  await expect(page.locator('.shop-tab[aria-selected="true"]')).toHaveAttribute("data-tab", "shape");
+  await tap(page, ".lesson-box .open-box");
+  await tap(page, ".box-dialog.revealed .later");
+  await tap(page, ".shop-lesson-done .got-it");
+});

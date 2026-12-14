@@ -146,7 +146,9 @@ const write = (key: string, value: unknown) => void Preferences.set({ key, value
 
 export async function loadProgress() {
   let saved: Partial<ReturnType<typeof NEW_WALLET>>;
-  [stars, saved, hints, replays, tutorialDone, starTimes, entries, rankedAnnounced, finalRevealed, masteredShown, hintNudged, shopLesson, bonusIntroduced, masteryShown] = await Promise.all([
+  let shopSaved: number | null; // (null: that lesson never began)
+  let bonusSaved: boolean | null;
+  [stars, saved, hints, replays, tutorialDone, starTimes, entries, rankedAnnounced, finalRevealed, masteredShown, hintNudged, shopSaved, bonusSaved, masteryShown] = await Promise.all([
     read(KEYS.stars, {}),
     read(KEYS.wallet, {}),
     read(KEYS.hints, {}),
@@ -158,8 +160,8 @@ export async function loadProgress() {
     read(KEYS.finalRevealed, false),
     read<number[] | null>(KEYS.masteredShown, null),
     read<string | boolean | null>(KEYS.hintNudged, null),
-    read(KEYS.shopLesson, 0),
-    read(KEYS.bonusIntroduced, false),
+    read<number | null>(KEYS.shopLesson, null),
+    read<boolean | null>(KEYS.bonusIntroduced, null),
     read(KEYS.masteryShown, false),
   ]);
   // (a wallet saved before skins existed has none; one saved before versions is version 1; a new
@@ -167,9 +169,13 @@ export async function loadProgress() {
   const isNew = Object.keys(saved).length === 0;
   wallet = { ...NEW_WALLET(), ...saved, version: saved.version ?? (isNew ? WALLET_VERSION : 1) };
   // (a player who already found a color or shape knows the shop; one who already bought bonus
-  // levels knows them. After the wallet is read: before, these saw a new player's.)
-  if (wallet.skins.length > 1 || wallet.shapes.length > 1) shopLesson = 2;
-  if (wallet.unlocked.some((id) => BONUS_TIERS.some((b) => b.id === id))) bonusIntroduced = true;
+  // levels knows them. After the wallet is read: before, these saw a new player's. Only if that
+  // lesson never began: a player who closed the app halfway through it bought them in the lesson,
+  // and goes on where they were)
+  shopLesson = shopSaved ?? (wallet.skins.length > 1 || wallet.shapes.length > 1 ? 2 : 0);
+  // (stopped halfway in an older version, which then skipped the rest, and found a shape since: done)
+  if (shopLesson === 1 && wallet.shapes.length > 1) shopLesson = 2;
+  bonusIntroduced = bonusSaved ?? wallet.unlocked.some((id) => BONUS_TIERS.some((b) => b.id === id));
   // Skins and shapes taken out of the game since: gone from the wallet, and one that was on is
   // swapped for the start's (Classic, the square)
   wallet.skins = wallet.skins.filter((id) => SKINS.some((s) => s.id === id));
@@ -569,6 +575,7 @@ export function shopLessonStep(): "skin" | "shape" | null {
   if (shapesLeft().length) return "shape";
   return null;
 }
+// (at the purchase, not when its popup closes: the app may be closed in between)
 export function advanceShopLesson() {
   shopLesson = shopLessonStep() === "skin" ? 1 : 2;
   write(KEYS.shopLesson, shopLesson);
@@ -585,6 +592,8 @@ export const coverLessonBox = () => coverLessonCost(SKIN_COST);
 // Buy a stage's bonus levels; false when they can't be bought (yet) or coins are short
 export function buyBonus(tier: Tier): boolean {
   if (!canBuyBonus(tier) || !spend(bonusCostOf(tier))) return false;
+  // (bought in the lesson, which isn't done yet: saved as begun, see loadProgress)
+  if (!bonusIntroduced) write(KEYS.bonusIntroduced, false);
   wallet.unlocked.push(tier.id);
   write(KEYS.wallet, wallet);
   return true;
