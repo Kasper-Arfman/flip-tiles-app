@@ -551,6 +551,13 @@
   box-shadow: 0 0 0 300vh rgba(20, 24, 40, 0.75);
 }
 
+/* (the tab the box is in, Colors or Shapes: lit too, so the player sees where they are) */
+.shop-lesson .shop-tab[aria-selected="true"] {
+  position: relative;
+  z-index: 3; /* (over the gray-out) */
+  box-shadow: 0 0 0 3px rgba(255, 194, 50, 0.9);
+}
+
 .lesson-box .lesson-text {
   margin: 0.1rem 0 0.5rem;
   color: var(--muted);
@@ -562,10 +569,10 @@
   animation: lesson-pulse 1.2s ease-in-out infinite;
 }
 
-/* (in the box's popup: what to tap) */
-.box-lesson {
-  margin: 0.2rem 0 0.6rem;
-  color: var(--muted);
-  font-size: 0.9rem;
-  text-align: center;
+@media (prefers-reduced-motion: reduce) {
+  .lesson-box .open-box {
+    animation: none;
+    box-shadow: 0 0 0 4px rgba(255, 194, 50, 0.9);
+  }
 }
+

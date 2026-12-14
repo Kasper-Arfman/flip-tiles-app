@@ -34,6 +34,7 @@ an HTML element. Capacitor wraps the built web app (`dist/`) in the Android and 
 | `main.ts` | starts the app: loads what is saved, shows the screen the address asks for, starts the store and the ads |
 | `nav.ts` | the screens' addresses (`#/tier/4`, `#/level/4/7`, ...) and going back |
 | `progress.ts` | what the player has, saved on the device: stars, coins, hints, skins, which stages are open, the tutorial |
+| `random.ts` | random orders that stay the same every time (the hints) |
 | `levels/levels.ts`, `levels/levels.json` | the levels (made by `scripts/curate-levels.mjs`: don't edit the JSON by hand), grouped in stages, and each stage's bonus levels |
 | `skins.ts` | the colors (skins) and tile shapes sold in the shop, and putting a look on |
 | `sound.ts` | the sounds, made in code (Web Audio), and the sound on/off setting |
@@ -61,6 +62,7 @@ an HTML element. Capacitor wraps the built web app (`dist/`) in the Android and 
 | `home.ts`, `homeArt.ts` | the home screen (stages, Ranked, coins, round buttons) and its background art |
 | `tier.ts` | a stage's levels, in groups |
 | `level.ts` | a level: goals, hints, the board, the result |
+| `practice.ts` | the tutorial's help on Beta 1 and 2 (the popups, the hand) |
 | `replayDialog.ts` | the popup that replays your best solves |
 | `flipsWarning.ts` | the warning before a very hard flips-only level |
 | `codex.ts` | the Codex (draw a pattern, see its solution), and the shared `popup()` |

@@ -1,5 +1,5 @@
-// The Codex: every completed stage earns an entry (Alpha's makes itself: Alpha 2's flips-only
-// solution, once that star is earned, announced with a popup). The player makes a pattern on a solved board with
+// The Codex: every completed stage earns an entry. (Alpha's is the first and opens the Codex: earned
+// with Alpha 2's flips-only star, it is that level's own board.) The player makes a pattern on a solved board with
 // at most a stage's number of forces (Alpha 1, the last three stages 3, the others 2), presses
 // Discover, and from then on can see the flips-only solution of that pattern, here and in a popup
 // while solving a level. Only a stage completed earns one; coins only clear them again.
@@ -9,9 +9,10 @@
 import { solveFlips, tilesToForce } from "../game/flipTiles";
 import { TIERS, type Tier } from "../levels/levels";
 import {
-  ENTRY_RESET_COST, autoEntryLevel, codexLessonDue, coins, discover, entryForces, entryOf, hasEntrySlot,
-  entryResetAllCost, isAutoEntry, isLessonTier, resetAllEntries, resetEntry,
+  ENTRY_RESET_COST, codexLessonDue, coins, discover, entryForces, entryOf, fixedEntryLevel, fixedEntryPattern,
+  hasEntrySlot, entryResetAllCost, isFixedEntry, resetAllEntries, resetEntry,
 } from "../progress";
+import { HAND } from "./practice";
 import { LOCK, coin, plural, screen, stageTitle, topbar } from "./ui";
 
 const TILES = Array.from({ length: 25 }, (_, k) => k);
@@ -70,6 +71,76 @@ export function popup(className: string, heading: string, body: string) {
   return dialog;
 }
 
+// A popup that only its own buttons close (the tutorial's, and the lessons'): no ×, no tap next to
+// it, no Escape or back button
+export function onlyButtonsClose(dialog: HTMLDialogElement) {
+  dialog.querySelector(".dialog-head .close")!.remove();
+  dialog.addEventListener("click", (e) => {
+    if (e.target === dialog) e.stopImmediatePropagation();
+  }, { capture: true });
+  dialog.addEventListener("cancel", (e) => e.preventDefault()); // (the back button: main.ts)
+  // (a browser lets a page refuse only the first Escape, unless it says this)
+  dialog.setAttribute("closedby", "none");
+}
+
+// Point at the one thing to tap next (the tutorial, the lessons): it is spotlit, with a tip next to
+// it (not a popup: a popup would take every tap, and this one must reach it). No other tap, no
+// scrolling, until it is tapped; then `then`, besides what the tap itself does. With `button`, the
+// tip only explains the element: the tip has a button with this text, the one thing to tap. (Or `button`
+// is a button inside the element: then only that part of it can be tapped.)
+export function pointAt(target: HTMLElement, heading: string, text: string, then: () => void, arrow = true, button?: string | HTMLElement) {
+  target.scrollIntoView({ block: "center" });
+  document.documentElement.classList.add("revealing");
+  target.classList.add("codex-spotlight");
+  const box = target.getBoundingClientRect();
+  const tip = document.createElement("div");
+  tip.innerHTML = `<strong>${heading}</strong>${text && `<p>${text}</p>`}${typeof button === "string"
+    ? `<button type="button" class="primary tip-button">${button}</button>` : ""}`;
+  const toTap = button instanceof HTMLElement ? button : tip.querySelector<HTMLElement>(".tip-button") ?? target;
+  // (under it, or above it when it is low on the screen)
+  const above = box.bottom > window.innerHeight * 0.65;
+  tip.className = `lesson-tip${above ? " above" : ""}${arrow ? "" : " no-arrow"}`;
+  if (above) tip.style.bottom = `${window.innerHeight - box.top + 14}px`;
+  else tip.style.top = `${box.bottom + 14}px`;
+  document.body.append(tip);
+  // (the arrow at the element's middle, also when that isn't the middle of the screen)
+  const card = tip.getBoundingClientRect();
+  const middle = box.left + box.width / 2 - card.left;
+  tip.style.setProperty("--arrow-x", `${Math.min(Math.max(middle, 22), card.width - 22)}px`);
+  // (no room above something tall: at the bottom of the screen, over its end)
+  if (above && card.top < 8) {
+    tip.style.bottom = "calc(env(safe-area-inset-bottom) + 16px)";
+    tip.classList.add("no-arrow");
+  }
+  const block = (e: Event) => {
+    // (the screen was drawn again meanwhile: what this pointed at is gone)
+    if (!target.isConnected) {
+      done();
+      return;
+    }
+    if (toTap.contains(e.target as Node)) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const done = () => {
+    document.removeEventListener("click", block, true);
+    document.removeEventListener("mousedown", block, true);
+    window.removeEventListener("hashchange", done);
+    toTap.removeEventListener("click", tapped);
+    document.documentElement.classList.remove("revealing");
+    target.classList.remove("codex-spotlight");
+    tip.remove();
+  };
+  const tapped = () => {
+    done();
+    then();
+  };
+  document.addEventListener("click", block, true);
+  document.addEventListener("mousedown", block, true); // (a list to choose from opens on this, not on the click)
+  toTap.addEventListener("click", tapped);
+  window.addEventListener("hashchange", done);
+}
+
 // The popup on a level: all the entries in a grid, with only their flips-only solutions (an entry
 // not made yet is a gray board)
 export function openCodex() {
@@ -80,10 +151,10 @@ export function openCodex() {
     const unknown = (e.target as Element).closest<HTMLElement>(".entry-unknown");
     if (!unknown) return;
     const tier = TIERS.find((t) => t.difficulty === Number(unknown.dataset.difficulty))!;
-    popup("entry-locked-dialog", `<h2>${stageTitle(tier)}</h2>`, `<p class="hint-dialog-text">${isAutoEntry(tier)
-      ? autoEntryLocked()
-      : hasEntrySlot(tier)
+    popup("entry-locked-dialog", `<h2>${stageTitle(tier)}</h2>`, `<p class="hint-dialog-text">${hasEntrySlot(tier)
       ? "You earned this entry. Make it in the Codex, from the home screen."
+      : isFixedEntry(tier)
+      ? fixedEntryLocked()
       : `Complete stage ${tier.name} to unlock this entry.`}</p>`);
   });
   grid.innerHTML = TIERS.map((tier) => {
@@ -94,47 +165,34 @@ export function openCodex() {
   }).join("");
 }
 
-// Alpha's entry (made by itself: progress.ts, claimAutoEntry): what earns it, and the popup that
-// tells the player it is in the Codex now, with its pattern and the flips-only solution
-const autoEntryLocked = () => `Complete ${TIERS[0].name} ${autoEntryLevel().number} to earn this`;
-export function announceAutoEntry(onClose?: () => void) {
-  const tier = TIERS[0];
-  const board = entryOf(tier)!;
-  const dialog = popup("entry-new-dialog", `<h2>New Codex entry!</h2>`, `
-    <p class="hint-dialog-text">You discovered a new solution pattern! It will be useful to remember, so you
-      place it into your Codex. Access your Codex at any time to look up the patterns you have learned.</p>
-    ${solutionBoard(board)}
-    <p class="hint-dialog-text">A pattern can be discovered each time you complete a stage.</p>
+// Alpha's entry: what earns it, and the popup once it is made, the first one: what the Codex is for
+const fixedEntryLocked = () => `Solve ${TIERS[0].name} ${fixedEntryLevel().number} with flips only to unlock this`;
+function announceFirstEntry() {
+  const dialog = popup("entry-new-dialog", `<h2>Your first Codex entry!</h2>`, `
+    <p class="hint-dialog-text">This pattern and its solution now stay in your Codex. Open it on any
+      level to view the patterns you have discovered.</p>
+    ${solutionBoard(entryOf(TIERS[0])!)}
+    <p class="hint-dialog-text">You can discover one more pattern for each stage you complete.</p>
     <div class="dialog-buttons"><button type="button" class="primary got-it">Got it</button></div>`);
   dialog.querySelector(".got-it")!.addEventListener("click", () => dialog.close());
-  // (only Got it closes it: no ×, no tap next to it, no Escape)
-  dialog.querySelector<HTMLElement>(".dialog-head .close")!.remove();
-  dialog.addEventListener("click", (e) => {
-    if (e.target === dialog) e.stopImmediatePropagation();
-  }, { capture: true });
-  dialog.addEventListener("cancel", (e) => e.preventDefault());
-  // While it is open: the screen grayed out around the Codex button (on a level: at the top),
-  // which pulses, so the player sees where the Codex is
-  const codexButton = document.querySelector<HTMLElement>(".open-codex");
-  codexButton?.classList.add("codex-spotlight");
-  dialog.classList.toggle("spotlit", codexButton !== null);
-  dialog.addEventListener("close", () => {
-    codexButton?.classList.remove("codex-spotlight");
-    onClose?.();
-  });
+  onlyButtonsClose(dialog);
 }
 
 // Make the pattern of a stage's entry: on top one red diamond per force to place (the stage's
 // number of forces, fixed), filled as they are placed; tap a tile of the solved board to force it
 // (tap it again, or Undo, to take it back; Reset takes them all). Tiles that can't lead to a
-// pattern flips can solve are gray.
+// pattern flips can solve are gray. In the Codex lesson every tile looks available, but only the
+// one of Alpha 2's pattern works: the tapping hand is on it until it is forced, then Discover pulses.
 function openEditor(tier: Tier, done: () => void, lesson = false) {
   const forces = entryForces(tier);
-  const dialog = popup("entry-editor", `<div class="force-slots" role="img"></div>`, `
-    ${lesson ? `<p class="lesson-text">Tap ${plural(forces, "tile")} to make a pattern, then press Discover.</p>` : ""}
+  const lessonTile = TILES.find((k) => (fixedEntryPattern() >>> k) & 1)!; // (its pattern is one tile)
+  const dialog = popup(`entry-editor${lesson ? " lesson-editor" : ""}`, `<div class="force-slots" role="img"></div>`, `
+    ${lesson ? `<p class="lesson-text">Tap the tile to make the pattern of ${tier.name} ${fixedEntryLevel().number}, then press Discover.</p>` : ""}
     <div class="entry-grid">
       ${TILES.map((k) => `<button type="button" class="entry-tile" data-tile="${k}"
         aria-label="Tile ${k + 1}"><i class="force-gem" hidden></i></button>`).join("")}
+      ${lesson ? `<div class="touch-guide tap" aria-hidden="true" style="--x:${(lessonTile % 5 + 0.5) * 20}%;
+        --y:${(Math.floor(lessonTile / 5) + 0.5) * 20}%"><span class="touch-ring"></span>${HAND}</div>` : ""}
     </div>
     <div class="entry-controls">
       <button type="button" class="editor-previous">Undo</button>
@@ -151,21 +209,23 @@ function openEditor(tier: Tier, done: () => void, lesson = false) {
   const discoverButton = dialog.querySelector<HTMLButtonElement>(".discover")!;
 
   const draw = () => {
-    const open = tilesToForce(board(), forces);
+    const open = lesson ? 0 : tilesToForce(board(), forces);
     tiles.forEach((tile, k) => {
       const forced = placed.includes(k);
       tile.classList.toggle("one", forced);
-      tile.disabled = !forced && !((open >>> k) & 1);
+      tile.disabled = !lesson && !forced && !((open >>> k) & 1);
       tile.setAttribute("aria-pressed", String(forced));
       tile.querySelector<HTMLElement>(".force-gem")!.hidden = !forced;
     });
     slotRow.innerHTML = Array.from({ length: forces }, (_, i) => `<i class="force-slot${i < placed.length ? " filled" : ""}"></i>`).join("");
     slotRow.setAttribute("aria-label", `${placed.length} of ${plural(forces, "force")} placed`);
-    previous.disabled = reset.disabled = placed.length === 0;
+    previous.disabled = reset.disabled = lesson || placed.length === 0;
     discoverButton.disabled = placed.length !== forces;
+    if (lesson) dialog.querySelector<HTMLElement>(".touch-guide")!.hidden = placed.length > 0;
   };
 
   tiles.forEach((tile, k) => tile.addEventListener("click", () => {
+    if (lesson && k !== lessonTile) return;
     const at = placed.indexOf(k);
     if (at >= 0) placed.splice(at, 1);
     else placed.push(k);
@@ -185,19 +245,15 @@ function openEditor(tier: Tier, done: () => void, lesson = false) {
     done();
   });
   if (lesson) {
-    // (the lesson: only Discover closes it, no ×, no tap next to it, no Escape or back button)
-    dialog.querySelector<HTMLElement>(".dialog-head .close")!.remove();
-    dialog.addEventListener("click", (e) => {
-      if (e.target === dialog) e.stopImmediatePropagation();
-    }, { capture: true });
-    dialog.addEventListener("cancel", (e) => e.preventDefault());
+    // (the lesson: only Discover closes it)
+    onlyButtonsClose(dialog);
   }
   draw();
 }
 
 export function codexScreen(rerender: () => void) {
-  // The Codex lesson (progress.ts, codexLessonDue): the screen grayed out around Beta's card, no
-  // way back, and only its Discover works
+  // The Codex lesson (progress.ts, codexLessonDue): the screen grayed out around Alpha's card, a
+  // tip pointing at it, no way back, and only its Discover works
   const lesson = codexLessonDue();
   const row = (tier: Tier) => {
     const board = entryOf(tier);
@@ -207,36 +263,28 @@ export function codexScreen(rerender: () => void) {
         ${patternBoard(board)}
         <div>${head}
           <p>Solved with ${flipCount(board)}</p>
-          ${isAutoEntry(tier)
-            ? `<p>From ${tier.name} ${autoEntryLevel().number}</p>`
+          ${isFixedEntry(tier)
+            ? ""
             : `<button type="button" class="reset-entry" data-difficulty="${tier.difficulty}"
             ${coins() < ENTRY_RESET_COST ? "disabled" : ""}>Reset · ${coin()} ${ENTRY_RESET_COST}</button>`}
         </div>
       </li>`;
     }
-    if (isAutoEntry(tier)) return `<li class="entry-card locked">${EMPTY_BOARD}<div>${head}<p>${LOCK} ${autoEntryLocked()}</p></div></li>`;
-    if (lesson && isLessonTier(tier)) {
-      return `<li class="entry-card ready lesson-card"><div>${head}
-        <p class="lesson-text">Stage complete! You earned a Codex entry: draw a pattern, and its solution
-          stays here for good.</p>
-        <button type="button" class="primary new-entry" data-difficulty="${tier.difficulty}">Discover</button>
-      </div></li>`;
-    }
     if (hasEntrySlot(tier)) {
-      return `<li class="entry-card ready"><div>${head}
+      return `<li class="entry-card ready${lesson && isFixedEntry(tier) ? " lesson-card" : ""}"><div>${head}
         <button type="button" class="primary new-entry" data-difficulty="${tier.difficulty}">Discover</button>
       </div></li>`;
     }
-    return `<li class="entry-card locked">${EMPTY_BOARD}<div>${head}<p>${LOCK} Complete ${tier.name} to earn this</p></div></li>`;
+    return `<li class="entry-card locked">${EMPTY_BOARD}<div>${head}<p>${LOCK} ${isFixedEntry(tier) ? fixedEntryLocked() : `Complete ${tier.name} to earn this`}</p></div></li>`;
   };
 
   const resetAll = entryResetAllCost();
-  const element = screen(`codex-screen${lesson ? " codex-lesson" : ""}`, `
+  const element = screen("codex-screen", `
     ${topbar("Codex", lesson ? undefined : "#/", `${coin()} ${coins()}`)}
     ${resetAll ? `<button type="button" class="reset-all-entries" ${coins() < resetAll ? "disabled" : ""}>
       Reset all · ${coin()} ${resetAll}</button>` : ""}
-    <p class="codex-intro">Draw a pattern to permanently reveal its solution.
-    The codex becomes a useful guide as puzzles get harder, so choose wisely!</p>
+    <p class="codex-intro">Draw patterns and discover their solutions.
+    Use them to guide you through puzzles.</p>
     <ul class="entry-cards">${TIERS.map(row).join("")}</ul>`);
 
   const tierOf = (button: HTMLElement) => TIERS.find((t) => t.difficulty === Number(button.dataset.difficulty))!;
@@ -245,8 +293,11 @@ export function codexScreen(rerender: () => void) {
     const create = target.closest<HTMLElement>(".new-entry");
     if (create) {
       const tier = tierOf(create);
-      if (lesson && !isLessonTier(tier)) return;
-      openEditor(tier, rerender, lesson);
+      if (lesson && !isFixedEntry(tier)) return;
+      openEditor(tier, () => {
+        rerender();
+        if (lesson) announceFirstEntry();
+      }, lesson);
       return;
     }
     if (lesson) return; // (the lesson: nothing else)
@@ -262,7 +313,12 @@ export function codexScreen(rerender: () => void) {
         && resetAllEntries()) rerender();
     }
   });
-  // (the lesson's card in view, once the screen is on the page)
-  if (lesson) requestAnimationFrame(() => element.querySelector(".lesson-card")?.scrollIntoView({ block: "center" }));
+  // (once the screen is on the page)
+  if (lesson) requestAnimationFrame(() => {
+    const card = element.querySelector<HTMLElement>(".lesson-card")!;
+    if (!element.isConnected) return; // (the player already left)
+    pointAt(card, `Discover ${TIERS[0].name}`, `You just solved puzzle ${TIERS[0].name}-${fixedEntryLevel().number}.
+      Let's add the solution to the Codex.`, () => {}, true, card.querySelector<HTMLElement>(".new-entry")!);
+  });
   return element;
 }

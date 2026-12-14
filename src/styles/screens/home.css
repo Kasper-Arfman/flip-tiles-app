@@ -298,6 +298,11 @@ button.pill {
   padding: 0;
 }
 
+/* (no Codex button yet: next to the shop) */
+.shop-button + .ad-button {
+  left: 3.25rem;
+}
+
 .ad-button .clapper {
   width: 1.35rem;
   height: 1.35rem;
@@ -323,7 +328,7 @@ button.pill {
 
 /* Cards on the art: a shadow lifts them off it, and a faint light edge keeps them apart from a
    dark skin's art */
-.home-screen .tier-card {
+:is(.home-screen, .ranked-copy) .tier-card {
   border-color: rgba(255, 255, 255, 0.14);
   box-shadow: var(--lift-shadow);
 }
@@ -771,7 +776,7 @@ a.tier-card:active {
   stroke: var(--gold-bright);
 }
 
-/* (the home card's description under its title; Give up gone once the game is over) */
+/* (the home card's description under its title) */
 .ranked-entry .tier-meta {
   grid-column: 1 / -1;
 }
@@ -830,7 +835,7 @@ a.tier-card:active {
    big stopwatch dial pressed faintly into its left side, behind its title (cut off by the card):
    60 ticks, the 12 long ones, a gold sweep of time running out and its hand, and speed streaks
    trailing off to the right (drawn for the right side, mirrored) */
-.home-screen .ranked-row .ranked-entry:not(.locked) {
+:is(.home-screen .ranked-row, .ranked-copy) .ranked-entry:not(.locked) {
   border-color: rgba(255, 194, 50, 0.3);
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 120'%3E%3Cg fill='none' stroke-linecap='round' transform='translate(240 0) scale(-1 1)'%3E%3Cg stroke='%23ffffff' stroke-opacity='0.09' stroke-width='3'%3E%3Cline x1='24' y1='40' x2='92' y2='40'/%3E%3Cline x1='52' y1='58' x2='100' y2='58'/%3E%3Cline x1='8' y1='76' x2='90' y2='76'/%3E%3Cline x1='60' y1='92' x2='104' y2='92'/%3E%3C/g%3E%3Ccircle cx='170' cy='60' r='50' stroke='%23ffffff' stroke-opacity='0.12' stroke-width='6' stroke-dasharray='1 4.236' stroke-linecap='butt'/%3E%3Ccircle cx='170' cy='60' r='50' stroke='%23ffffff' stroke-opacity='0.2' stroke-width='11' stroke-dasharray='2 24.18' stroke-linecap='butt'/%3E%3Ccircle cx='170' cy='60' r='37' stroke='%23ffc232' stroke-opacity='0.18' stroke-width='5' stroke-dasharray='170 400' transform='rotate(-90 170 60)'/%3E%3Cline x1='170' y1='60' x2='170' y2='26' stroke='%23ffc232' stroke-opacity='0.3' stroke-width='3' transform='rotate(195 170 60)'/%3E%3Ccircle cx='170' cy='60' r='4' fill='%23ffc232' fill-opacity='0.3' stroke='none'/%3E%3Crect x='162' y='2' width='16' height='7' rx='2' fill='%23ffffff' fill-opacity='0.16' stroke='none'/%3E%3C/g%3E%3C/svg%3E")

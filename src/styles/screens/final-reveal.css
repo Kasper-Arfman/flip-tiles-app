@@ -2,10 +2,16 @@
    screen going dark, and Digamma rising from a red glow at the bottom. The scene's layer
    (.reveal-stage) lies over the whole screen and takes every tap; the page can't scroll. */
 
-html.revealing,
-html.revealing body {
+/* (only html, which stands for the whole screen: on the body too, the body would cut off a lesson's
+   gray-out at its own end, above the bottom of the screen when the page is short) */
+html.revealing {
   overflow: hidden;
   touch-action: none;
+}
+
+/* (nor may the page's column, on a screen wider than it: html clips the sides meanwhile) */
+html.revealing main {
+  overflow-x: visible;
 }
 
 .reveal-stage {

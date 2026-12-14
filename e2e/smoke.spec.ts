@@ -4,6 +4,7 @@
 // the coin pack works (test builds), and the game plays offline.
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { tap as press } from "./tap";
 
 const levels = JSON.parse(readFileSync("src/levels/levels.json", "utf8"));
 const testBuild = /export const TEST_BUILD = true/.test(readFileSync("src/dev.ts", "utf8"));
@@ -48,33 +49,185 @@ async function solve(page: Page, level: { solutionMoves: { flips: number[]; forc
 }
 
 test("a new player plays the tutorial, and the stars are kept", async ({ page }) => {
+  test.setTimeout(90_000); // (seven levels, with their animations)
   await page.goto("./");
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await expect(page).toHaveURL(/#\/level\/1\/1$/);
   const [tap, hold] = levels.tiers[0].levels;
+  // (only the board and what to do: the rest of a level's screen comes after the tutorial)
+  const rest = page.locator(".level-screen").locator(".topbar h1, .coin-count, .goals, .result-stars");
+  const forces = page.locator(".level-screen .available-forces");
+  const bare = async () => { for (const el of await rest.all()) await expect(el).toBeHidden(); };
+  await bare();
+  await expect(forces).toBeHidden();
   await solve(page, tap);
-  await page.locator(".next-level").click();
+  await bare();
+  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/#\/level\/1\/2$/);
+  await bare();
+  await expect(forces).toBeVisible();
   await solve(page, hold);
-  await page.locator(".next-level").click();
-  // (on to Beta's levels, which the tutorial's stars open)
-  await expect(page).toHaveURL(/#\/tier\/2$/);
-  await expect(page.locator(".tier-screen")).toBeVisible();
-  await page.goto("./#/");
+  await page.getByRole("button", { name: "Continue" }).click();
+  // Home: what a stage is, then only Beta's card can be tapped; on its screen only its first level
+  const news = page.locator(".lesson-news");
+  const openStage = async (id: number) => {
+    await expect(news).toContainText("You unlocked the next stage!");
+    await news.getByRole("button", { name: "Continue" }).click();
+    await page.locator(`.tier-card[data-tier="${id}"]`).click();
+    await expect(page.locator(".lesson-tip")).toContainText("Here you can view all puzzles");
+    await page.locator(".level-tile").first().click();
+  };
+  await openStage(2);
+  // Beta 1, guided: a wrong tile flips, a popup says so, and it flips back; after the second
+  // one the hand shows a right tile
+  await expect(page).toHaveURL(/#\/level\/2\/1$/);
+  const flipped = page.locator(".level-screen .tile.flipped");
+  const hand = page.locator(".level-screen .touch-finger");
+  const flips = page.locator(".practice-text .count");
+  await expect(page.locator(".practice-text")).toHaveText("Flip the whole board green. Flips 0/2");
+  await expect(forces).toContainText("none");
+  for (const help of [false, true]) {
+    await tile(page, 12).click();
+    await expect(flipped).toHaveCount(1);
+    await expect(flips).toHaveText("1/2");
+    await page.locator(".practice-dialog .got-it").click();
+    await expect(flipped).toHaveCount(0);
+    await expect(flips).toHaveText("0/2");
+    await expect(hand).toBeVisible({ visible: help });
+  }
+  await tile(page, 6).click();
+  await expect(hand).toBeHidden();
+  // (a right tile a second time undoes it: wrong too, and put back)
+  await tile(page, 6).click();
+  await expect(flipped).toHaveCount(0);
+  await page.locator(".practice-dialog .got-it").click();
+  await expect(flipped).toHaveCount(1);
+  await tile(page, 18).click();
+  await expect(page.locator(".level-screen .flip-tiles")).toHaveClass(/is-solved/);
+  await expect(page.locator(".level-screen .flip-tiles")).not.toHaveClass(/all-one/); // (green)
+  await page.getByRole("button", { name: "Continue" }).click();
+  // Beta 2 ends yellow, after a popup about the colors
+  await expect(page.locator(".practice-dialog")).toContainText("Some are solved yellow");
+  // (only its button closes it: no ×, no Escape, no tap next to it)
+  await expect(page.locator(".practice-dialog button")).toHaveCount(1);
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Escape");
+  await page.mouse.click(5, 5);
+  await expect(page.locator(".practice-dialog")).toBeVisible();
+  await page.locator(".practice-dialog .got-it").click();
+  await expect(page.locator(".practice-text")).toHaveText("Flip the whole board yellow. Flips 0/2");
+  for (const k of [2, 22]) await tile(page, k).click();
+  await expect(page.locator(".level-screen .flip-tiles")).toHaveClass(/all-one/);
+  await page.getByRole("button", { name: "Continue" }).click();
+  // Beta 3 and 4: which color isn't said; a wrong tile is put back here too
+  for (const n of [3, 4]) {
+    await expect(page).toHaveURL(new RegExp(`#/level/2/${n}$`));
+    await bare();
+    await expect(page.locator(".practice-text")).toHaveText("Flip the whole board one color. Flips 0/2");
+    await tile(page, 20).click();
+    await page.locator(".practice-dialog .got-it").click();
+    await expect(flips).toHaveText("0/2");
+    for (const k of levels.tiers[1].levels[n - 1].solutionFlips) await tile(page, k).click();
+    if (n === 3) await page.getByRole("button", { name: "Continue" }).click();
+  }
+  // Beta complete: to the main menu, its coins, and a popup about them that leads on to Gamma 1
+  await page.getByRole("button", { name: "Main menu" }).click();
   await expect(page.locator(".home-screen")).toBeVisible();
+  await expect(page.locator(".codex-button")).toHaveCount(0); // (no Codex before the tutorial is done)
+  await expect(news).toContainText("Completing a stage awards 50 coins!");
+  expect(await coinTotal(page)).toBe(50);
+  await news.getByRole("button", { name: "Continue" }).click();
+  // The coins are spent in the shop: a color, put on, then a shape, kept
+  await news.getByRole("button", { name: "To the shop" }).click();
+  for (const button of [".use-now", ".later"]) {
+    await press(page, ".lesson-box .open-box");
+    await press(page, `.box-dialog.revealed ${button}`);
+  }
+  await page.locator(".shop-lesson-done .got-it").click();
+  await openStage(3);
+  // Gamma 1, with its goals and stars, the three of them explained; no way back
+  await expect(page).toHaveURL(/#\/level\/3\/1$/);
+  await expect(page.locator(".star-ways li")).toHaveCount(3);
+  await page.keyboard.press("Escape");
+  await news.locator(".got-it").click();
+  await expect(page.locator(".level-screen .goals")).toBeVisible();
+  await expect(page.locator(".level-screen [data-up]")).toHaveCount(0);
+  await expect(page.locator(".open-codex")).toBeHidden();
+  await page.goto("./#/");
+  await expect(page).toHaveURL(/#\/level\/3\/1$/);
+  await news.locator(".got-it").click();
+  // First with 3 forces, then the same board with 3 flips
+  await solve(page, levels.tiers[2].levels[0]);
+  await expect(page.locator(".result-title")).toHaveText("in 3 moves");
+  await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled(); // (Retry is the way on)
+  await press(page, ".level-screen .again");
+  for (const k of levels.tiers[2].levels[0].solutionFlips) await tile(page, k).click();
+  await expect(page.locator(".result-title")).toHaveText("Three stars!");
+  await page.getByRole("button", { name: "Continue" }).click();
+  // Home, then Alpha 2 again: a hint to buy, and the tutorial is done (no Codex yet)
+  await news.getByRole("button", { name: "Show me" }).click();
+  await page.locator('.tier-card[data-tier="1"]').click();
+  await expect(page.locator(".lesson-tip")).toContainText("A tough one");
+  await page.locator(".level-tile").nth(1).click();
+  await expect(page).toHaveURL(/#\/level\/1\/2$/);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.locator(".buy-hint").click();
+  // The hint shows; its star hides it, and shows it again
+  const hintStar = page.locator('.goal[data-goal="flips"]');
+  await expect(hintStar).toHaveAttribute("aria-pressed", "true");
+  await hintStar.click();
+  await expect(hintStar).toHaveAttribute("aria-pressed", "false");
+  await hintStar.click();
+  await expect(hintStar).toHaveAttribute("aria-pressed", "true");
+  const marked = await page.locator(".level-screen .board .touch-guide").evaluate((hand: HTMLElement) => {
+    const at = (name: string) => Math.floor(parseFloat(hand.style.getPropertyValue(name)) / 20);
+    return 5 * at("--y") + at("--x");
+  });
+  expect(levels.tiers[0].levels[1].solutionFlips).toContain(marked);
+  await tile(page, marked).click(); // (the tile it marks, with the hand on it)
+  await page.getByRole("button", { name: "Got it" }).click();
+  await page.getByRole("button", { name: "Let's play!" }).click();
+  // Home for a moment, on to Gamma's puzzles by itself, and from there home
+  await expect(page).toHaveURL(/#\/tier\/3$/);
+  await page.locator(".topbar [data-up]").click();
+  await expect(page.locator(".home-screen")).toBeVisible();
+  await expect(page.locator(".codex-button")).toHaveCount(0);
   const stars = await page.locator(".wealth .pill").first().textContent();
-  expect(Number(stars!.trim().split(" ")[0])).toBeGreaterThanOrEqual(2);
+  expect(Number(stars!.trim().split(" ")[0])).toBe(20); // (all but Alpha 2's flips-only star)
   await page.reload();
   await expect(page.locator(".home-screen")).toBeVisible(); // (no tutorial again)
   expect(await page.locator(".wealth .pill").first().textContent()).toBe(stars);
+});
+
+// The Codex opens with Alpha 2's flips-only star ; then its entry must be made
+test("the Codex opens with Alpha 2 solved with flips only", async ({ page }) => {
+  await returningPlayer(page);
+  await expect(page.locator(".codex-button")).toHaveCount(0);
+  await page.goto("./#/level/1/2");
+  await expect(page.locator(".open-codex")).toBeHidden();
+  for (const k of levels.tiers[0].levels[1].solutionFlips) await tile(page, k).click();
+  await page.locator(".next-level").click();
+  await page.locator(".lesson-news .got-it").click(); // (at home: "Take me there")
+  await press(page, ".lesson-card .new-entry");
+  // (every tile looks available, only the one with the hand works)
+  const pattern = levels.tiers[0].levels[1].solutionMoves.forces[0];
+  await expect(page.locator(".entry-tile:enabled")).toHaveCount(25);
+  await page.locator(`.entry-tile[data-tile="${(pattern + 1) % 25}"]`).click();
+  await expect(page.locator(".entry-tile.one")).toHaveCount(0);
+  await expect(page.locator(".entry-editor .touch-finger")).toBeVisible();
+  await page.locator(`.entry-tile[data-tile="${pattern}"]`).click();
+  await expect(page.locator(".entry-editor .touch-finger")).toBeHidden();
+  await press(page, ".discover");
+  await page.locator(".entry-new-dialog .got-it").click();
+  await page.goto("./#/");
+  await expect(page.locator(".codex-button")).toBeVisible();
 });
 
 test("every screen opens", async ({ page }) => {
   await returningPlayer(page);
   for (const [hash, selector] of [
     ["#/", ".home-screen"], ["#/how-to-play", ".how-to-play-screen"], ["#/shop", ".shop-screen"],
-    ["#/codex", ".codex-screen"], ["#/tier/1", ".tier-screen"], ["#/level/1/2", ".level-screen .tile"],
+    ["#/tier/1", ".tier-screen"], ["#/level/1/2", ".level-screen .tile"],
     ["#/debug", ".debug-screen"],
   ]) {
     await page.goto(`./${hash}`);
@@ -92,7 +245,7 @@ test("a level with no forces refuses a force, one with forces takes them until t
   const before = await board();
   await tile(page, 0).click({ button: "right" });
   expect(await board()).toBe(before);
-  // Alpha 2 (the tutorial's force): one force, then no more
+  // Alpha 2 (the tutorial's force): one force, then no more 
   await page.goto("./#/level/1/2");
   await expect(page.locator(".available-forces .force-slot.filled")).toHaveCount(1);
   await tile(page, 0).click({ button: "right" });

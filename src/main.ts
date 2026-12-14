@@ -3,10 +3,10 @@ import { Capacitor } from "@capacitor/core";
 import "@fontsource/lilita-one/latin-400.css"; // the title's font, inside the app (works offline)
 import "./game/flip-tiles.css";
 import "./styles/index.css"; // (what is where: the top of that file)
-import { findLevel, findTier } from "./levels/levels";
+import { TIERS, findLevel, findTier } from "./levels/levels";
 import { currentRoute, go, goUp, onNavigate } from "./nav";
 import { log, startLog } from "./log";
-import { activeLook, codexLessonDue, shopLessonStep, isRankedOpen, isFinalGoalOpen, isFinalOpen, isLevelOpen, isTierOpen, loadProgress, tutorialStep } from "./progress";
+import { activeLook, codexOpen, nextLesson, isRankedOpen, isFinalGoalOpen, isFinalOpen, isLevelOpen, isTierOpen, loadProgress, tutorialScreen, tutorialStep } from "./progress";
 import { initPurchases } from "./purchases";
 import { initAds } from "./ads";
 import { loadAdRewards } from "./adRewards";
@@ -19,7 +19,7 @@ import { finalPlay, finalScreen } from "./screens/final";
 import { homeScreen } from "./screens/home";
 import { howToPlayScreen } from "./screens/howToPlay";
 import { levelScreen } from "./screens/level";
-import { rankedLeaderboard, rankedLobby, rankedPlay } from "./screens/ranked";
+import { LEAVE_GAME, rankedLeaderboard, rankedLobby, rankedPlay } from "./screens/ranked";
 import { shopScreen } from "./screens/shop";
 import { tierScreen } from "./screens/tier";
 import { applySkin } from "./skins";
@@ -35,7 +35,7 @@ function render() {
   // link): that ends the game as a loss, so ask first; staying goes back to the game, whose
   // clock has kept running
   if (activeGame() && route.screen !== "ranked-play") {
-    if (!confirm("Leave this ranked game? It counts as a loss (5:00).")) {
+    if (!confirm(LEAVE_GAME)) {
       go("#/ranked/play", true);
       return;
     }
@@ -43,22 +43,37 @@ function render() {
   }
 
   // A new player plays the tutorial first (the debug screen is always reachable)
+  // (only the screen it is on now: a level, or home or a stage's screen to open the next stage)
   const step = tutorialStep();
-  if (step && route.screen !== "debug" && !(route.screen === "level" && route.tier === step.tier && route.number === step.number)) {
-    go(`#/level/${step.tier}/${step.number}`, true);
+  const place = tutorialScreen();
+  // (before Gamma is opened, home leads to the shop and back: shopLessonStep)
+  const shopping = route.screen === "shop" && place === "home" && step?.tier === TIERS[2].id;
+  if (step && route.screen !== "debug" && !shopping && !(route.screen === place &&
+    (route.screen !== "tier" || route.tier === step.tier) &&
+    (route.screen !== "level" || (route.tier === step.tier && route.number === step.number)))) {
+    go(place === "home" ? "#/" : place === "tier" ? `#/tier/${step.tier}` : `#/level/${step.tier}/${step.number}`, true);
     return;
   }
 
-  // Beta complete and its Codex entry not made yet: to the Codex, to make it (progress.ts,
-  // codexLessonDue), whatever screen the player goes to, until they do
-  if (codexLessonDue() && route.screen !== "codex" && route.screen !== "debug") {
-    go("#/codex", true);
+  // Alpha's Codex entry earned (its flips-only star) and not made yet (progress.ts,
+  // codexLessonDue): only the home screen (whose popup leads to the Codex) and the Codex itself,
+  // until it is made
+  const lesson = nextLesson(); // (one at a time, also when more are due)
+  if (lesson === "codex" && !["home", "codex", "debug"].includes(route.screen)) {
+    go("#/", true);
     return;
   }
 
-  // The shop lesson (Delta cleared, its coins paid: progress.ts, shopLessonStep): only the home
+  // The shop lesson (Beta cleared, its coins paid: progress.ts, shopLessonStep): only the home
   // screen (whose popup leads to the shop) and the shop itself, until it is done
-  if (shopLessonStep() && !["home", "shop", "debug"].includes(route.screen)) {
+  // (and the Codex, whose own lesson may just have ended there: its last popup must stay)
+  if (lesson === "shop" && !["home", "shop", "codex", "debug"].includes(route.screen)) {
+    go("#/", true);
+    return;
+  }
+
+  // (no Codex yet: back home, where its button doesn't show either)
+  if (route.screen === "codex" && !codexOpen()) {
     go("#/", true);
     return;
   }
@@ -133,7 +148,7 @@ if (Capacitor.isNativePlatform()) {
     }
     const up = app.querySelector<HTMLElement>(".topbar [data-up]");
     if (up) {
-      goUp(up.dataset.up!);
+      up.click(); // (as a tap on it: a ranked game asks first)
       return;
     }
     if (currentRoute().screen !== "home" && canGoBack) history.back();

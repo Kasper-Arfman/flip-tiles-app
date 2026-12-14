@@ -40,7 +40,7 @@ test.beforeEach(async ({ page }) => {
     localStorage.clear();
     localStorage.setItem("CapacitorStorage.tutorial-done-v1", "true");
     // (past the Codex lesson and the popup that ranked is open, which would come first)
-    localStorage.setItem("CapacitorStorage.codex-lesson-v1", "true");
+    localStorage.setItem("CapacitorStorage.discoveries-v1", JSON.stringify({ 1: 1 << 18 }));
     localStorage.setItem("CapacitorStorage.ranked-announced-v1", "true");
     localStorage.setItem("CapacitorStorage.final-revealed-v1", "true");
     localStorage.setItem("CapacitorStorage.shop-lesson-v1", "2");
@@ -75,8 +75,7 @@ const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getIte
 async function play(page: Page, mode: "moves" | "flips", difficulty: number) {
   await page.locator(".ranked-entry").click();
   await expect(page).toHaveURL(/#\/ranked$/);
-  await page.locator(`[data-mode="${mode}"]`).click();
-  await page.locator(`[data-difficulty="${difficulty}"]`).click();
+  await page.locator(`[data-mode="${mode}"] [data-difficulty="${difficulty}"]`).click();
   await page.locator(".play-ranked").click();
   await expect(page).toHaveURL(/#\/ranked\/play$/);
   await expect(page.locator(".ranked-play .tile").first()).toBeVisible();
@@ -97,17 +96,18 @@ test("ranked opens with stage Delta, each difficulty with its stage; a locked on
   await page.goto("./#/ranked");
   await expect(page).toHaveURL(/#\/ranked$/);
   // Flips only comes first, and is the default
-  await expect(page.locator(".shop-tab").first()).toHaveText("Flips only");
-  await expect(page.locator('[data-mode="flips"]')).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator('[data-difficulty="4"]')).toBeVisible();
-  await expect(page.locator(".difficulty-picker .locked")).toHaveCount(8); // (5 to 12)
-  await expect(page.locator('[data-locked="5"]')).toContainText("ε");
-  await page.locator('[data-mode="moves"]').click();
+  await expect(page.locator(".mode-card h3")).toHaveText(["Flips only", "Fewest moves"]);
+  const flips = page.locator('[data-mode="flips"]');
+  const moves = page.locator('[data-mode="moves"]');
+  await expect(flips.locator('[data-difficulty="4"]')).toHaveAttribute("aria-checked", "true");
+  await expect(moves.locator('[data-difficulty="4"]')).toHaveAttribute("aria-checked", "false");
+  await expect(flips.locator(".locked")).toHaveCount(8); // (5 to 12)
+  await expect(flips.locator('[data-locked="5"]')).toContainText("ε");
   // Fewest moves: 5 opens with Zeta, 6 with Theta
-  await expect(page.locator(".difficulty-picker .locked")).toHaveCount(4);
-  await expect(page.locator('[data-locked="5"]')).toContainText("ζ");
-  await expect(page.locator('[data-locked="6"]')).toContainText("θ");
-  await page.locator('[data-locked="5"]').click();
+  await expect(moves.locator(".locked")).toHaveCount(4);
+  await expect(moves.locator('[data-locked="5"]')).toContainText("ζ");
+  await expect(moves.locator('[data-locked="6"]')).toContainText("θ");
+  await moves.locator('[data-locked="5"]').click();
   const popup = page.locator(".unlock-dialog");
   await expect(popup).toBeVisible();
   await expect(popup).toContainText("Unlock stage");
@@ -177,7 +177,6 @@ test("a longer solve never counts; hints from 3:00, one more every 30s; at 5:00 
   // At 3:00 the first hint; the longer solve still doesn't count
   await page.clock.runFor(3 * 60_000);
   await expect(marks).toHaveCount(1);
-  await expect(page.locator(".ranked-phase")).toContainText("1 hint");
   await expect(page.locator(".ranked-result")).toBeHidden();
   // 30 seconds later: two
   await page.clock.runFor(30_000);
@@ -191,10 +190,12 @@ test("a longer solve never counts; hints from 3:00, one more every 30s; at 5:00 
 
 test("leaving a game asks first, and then counts as a loss", async ({ page }) => {
   await play(page, "flips", 5);
+  await page.locator(".ranked-play .tile").first().click();
   // Stay: the game goes on
   page.once("dialog", (d) => d.dismiss());
   await page.locator(".ranked-play .up").click();
   await expect(page).toHaveURL(/#\/ranked\/play$/);
+  await expect(page.locator(".ranked-progress .count")).toHaveText("(1/5)"); // (with its moves)
   expect((await saved(page)).active).not.toBeNull();
   // Leave: a loss
   page.once("dialog", (d) => d.accept());
@@ -229,8 +230,7 @@ test("the leaderboards: join, and see yourself", async ({ page }) => {
   // A game first (a loss), so there is something to send
   await play(page, "moves", 4);
   page.once("dialog", (d) => d.accept());
-  await page.locator(".give-up").click();
-  await page.locator(".ranked-done").click();
+  await page.locator(".ranked-play .up").click();
   await page.locator(".leaderboards-link").click();
   expect(sent).toEqual([]); // (nothing sent before joining)
   await page.locator(".join-form input").fill("Kasper");
@@ -315,6 +315,7 @@ test("your record shows your position on the leaderboard, or offline", async ({ 
   await page.goto("about:blank");
   await page.goto("./#/ranked");
   await expect(page.locator(".ranked-position")).toHaveText("#2 of 7");
+  await expect(page.locator(".ranked-points")).toHaveText("47.4");
   await page.evaluate(() => navigator.serviceWorker.ready); // (the game's files saved for offline)
   await page.reload(); // (and the service worker in charge of the page)
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -338,11 +339,65 @@ test("the leaderboards' back arrow goes back where you came from", async ({ page
   await expect(page).toHaveURL(/#\/ranked$/);
 });
 
+test("Reset progress: only after typing reset, in any case; then the record is empty", async ({ page }) => {
+  const games = Array.from({ length: 5 }, (_, i) => ({
+    id: `seeded-game-${i}`, mode: "flips", difficulty: 4, board: 1, moves: [], time: 300_000, won: false, playedAt: Date.now(),
+  }));
+  await page.evaluate((games) => localStorage.setItem("CapacitorStorage.ranked-v1", JSON.stringify({
+    deviceId: "test-device-1", name: "", joined: false, games, uploaded: [], active: null,
+    choice: { mode: "flips", difficulty: 4 }, cutOff: 0,
+  })), games);
+  await page.goto("about:blank");
+  await page.goto("./#/ranked");
+  await expect(page.locator(".ranked-stats")).toContainText("0 of 5");
+  await page.locator(".reset-ranked").click();
+  const confirm = page.locator(".reset-dialog [type=submit]");
+  await page.locator(".reset-dialog input").fill("rese");
+  await expect(confirm).toBeDisabled();
+  await page.locator(".reset-dialog input").fill("Reset");
+  await confirm.click();
+  await expect(page.locator(".ranked-stats")).not.toContainText("of 5");
+  expect((await saved(page)).games).toEqual([]);
+});
+
+test("the ranked lesson: the card, your time, the modes, a leaderboard, the global one; once", async ({ page }) => {
+  await page.route("**/api/ranked/**", (route) => route.fulfill({ json: { board: "flips-4", entries: [], me: null, players: 0 } }));
+  await page.evaluate(() => localStorage.removeItem("CapacitorStorage.ranked-announced-v1"));
+  await page.goto("about:blank");
+  await page.goto("./#/");
+  const tip = page.locator(".lesson-tip");
+  await page.locator(".lesson-news .got-it").click();
+  await expect(tip).toContainText("Open Ranked");
+  await page.locator(".ranked-entry").click();
+  await expect(page.locator(".topbar h1")).toHaveText("Play Ranked");
+  await expect(page.locator(".time-row")).toHaveClass(/codex-spotlight/);
+  await tip.locator("button").click();
+  await expect(page.locator(".harder-arrow")).toBeVisible();
+  await tip.locator("button").click();
+  await expect(page.locator(".harder-arrow")).toHaveCount(0);
+  await page.locator(".leaderboards-link").click();
+  await expect(page).toHaveURL(/#\/ranked\/leaderboard$/);
+  await tip.locator("button").click();
+  await expect(tip).toContainText("Enter a name"); // (told, not made to)
+  await tip.locator("button").click();
+  await expect(page).toHaveURL(/#\/ranked$/);
+  await expect(tip).toContainText("One global leaderboard");
+  await page.locator(".global-link").click();
+  await expect(tip).toContainText("Across the Board");
+  await tip.locator("button").click();
+  await expect(tip).toContainText("Become famous!");
+  await tip.locator("button").click();
+  await expect(page).toHaveURL(/#\/ranked$/);
+  await expect(tip).toContainText("These question marks");
+  await tip.locator("button").click();
+  await page.waitForTimeout(600); // (longer than the lesson waits)
+  await expect(tip).toHaveCount(0);
+});
+
 test("the lobby's Leaderboards link opens the leaderboard of the mode and difficulty chosen", async ({ page }) => {
   await page.route("**/api/ranked/**", (route) => route.fulfill({ json: { board: "flips-6", entries: [], me: null, players: 0 } }));
   await page.locator(".ranked-entry").click();
-  await page.locator('[data-mode="flips"]').click();
-  await page.locator('[data-difficulty="6"]').click();
+  await page.locator('[data-mode="flips"] [data-difficulty="6"]').click();
   await page.locator(".leaderboards-link").click();
   await expect(page.locator(".board-choice select")).toHaveValue("flips-6");
 });

@@ -9,7 +9,7 @@ export function howToPlayScreen() {
   const element = screen("how-to-play-screen", `
     ${topbar("How to play", "#/")}
     <div class="rules">
-      <p>Turn every tile the same color: all green, or all gold.</p>
+      <p>Turn every tile the same color: all green, or all yellow.</p>
 
       <h2>Flip</h2>
       <p><strong>Tap</strong> a tile to flip it: the tile and its four neighbours change color.

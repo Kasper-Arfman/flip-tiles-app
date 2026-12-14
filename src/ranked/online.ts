@@ -9,7 +9,7 @@ import { Capacitor } from "@capacitor/core";
 import { log } from "../log";
 import { bonusStars } from "../progress";
 import type { Entry } from "../../netlify/leaderboard";
-import { deviceId, hasJoined, leave, markUploaded, myStats, pendingGames, playerName } from "./ranked";
+import { clearGames, deviceId, hasJoined, join, leave, markUploaded, myStats, pendingGames, playerName } from "./ranked";
 import type { BoardId } from "./rules";
 
 // Where the site is. On the web: the site the game came from. In the apps: this address, the
@@ -133,7 +133,21 @@ export async function leaveLeaderboards() {
   log("info", "Ranked: left the leaderboards (deleted on the server)");
 }
 
-// The name of the world's #1 on Top Ranked Players, for the home screen. Asked at most once a
+// Start over: every ranked game deleted, on the server too. A player who joined leaves the
+// leaderboards and joins again under the same name, as a new player without games. Throws, with
+// nothing changed, when they joined and the server can't be reached.
+export async function resetRanked() {
+  const name = hasJoined() ? playerName() : null;
+  await leaveLeaderboards();
+  clearGames();
+  if (name) {
+    join(name);
+    void sendGames(true); // (the name and the bonus stars, which stay)
+  }
+  log("info", "Ranked: all games reset");
+}
+
+// The name of the world's #1 on Across the Board, for the home screen. Asked at most once a
 // minute; the last one known is kept on the device, so it shows offline too. None while only
 // Peter Pathetic is there (the made-up player: the only one with no games), or when this device
 // reported the name.

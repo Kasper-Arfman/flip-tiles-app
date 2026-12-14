@@ -15,10 +15,11 @@ import { DEV_MODE } from "../dev";
 import {
   BOX_BUNDLE, SKIN_COST, UNLOCK_ALL_COST, activeLook, activeShape, activeSkin, advanceShopLesson, buyMysteryShapes,
   buyMysterySkins, buyUnlockAll, coins, coverLessonBox, ownsAll, ownsShape, ownsSkin, shapesLeft, shopLessonStep,
-  skinsLeft, useShape, useSkin,
+  skinsLeft, tutorialScreen, useShape, useSkin,
 } from "../progress";
 import { SHAPES, SKINS, SKIN_GROUPS, applySkin, findShape, findSkin, skinStyle, type Shape, type Skin } from "../skins";
-import { popup } from "./codex";
+import { go } from "../nav";
+import { onlyButtonsClose, popup } from "./codex";
 import { canTopUp, openTopUp } from "./topUp";
 import { coin, screen, topbar } from "./ui";
 
@@ -320,12 +321,10 @@ function openBox(kind: Kind, found: Found[], rerender: () => void, lesson?: "use
   });
   dialog.querySelector(".later")!.addEventListener("click", () => dialog.close());
   if (lesson) {
+    dialog.classList.add("lesson"); // (that button pulses once the box is open: codex.css)
     // (one way out: Use it, or Later; nothing else closes it)
     dialog.querySelector<HTMLButtonElement>(lesson === "use" ? ".later" : ".use-now")!.disabled = true;
     dialog.addEventListener("cancel", (e) => e.preventDefault());
-    result.insertAdjacentHTML("afterend", `<p class="box-lesson">${lesson === "use"
-      ? "Put it on now: tap Use it."
-      : "Keep this one for later: tap Later. You can put it on any time, in the Shapes tab."}</p>`);
   }
   const close = () => dialog.close();
   window.addEventListener("hashchange", close, { once: true });
@@ -339,9 +338,16 @@ function openBox(kind: Kind, found: Found[], rerender: () => void, lesson?: "use
     if (lesson) {
       advanceShopLesson();
       if (!shopLessonStep()) {
-        popup("shop-lesson-done", `<h2>That's the shop!</h2>`, `
+        const done = popup("entry-new-dialog shop-lesson-done", `<h2>That's the shop!</h2>`, `
           <p class="hint-dialog-text">Come back any time for more colors and shapes. Everything you
-            find stays yours, to put on whenever you like.</p>`);
+            find stays yours, to put on whenever you like.</p>
+          <div class="dialog-buttons"><button type="button" class="primary got-it">Continue</button></div>`);
+        onlyButtonsClose(done);
+        // (in the tutorial: home, where the next stage is)
+        done.querySelector(".got-it")!.addEventListener("click", () => {
+          done.close();
+          if (tutorialScreen() === "home") go("#/", true);
+        });
       }
     }
     if (location.hash.startsWith("#/shop")) rerender(); // (the coins and the collection changed)

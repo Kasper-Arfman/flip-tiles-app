@@ -31,9 +31,9 @@ export const MIN_MS_PER_MOVE = 200; // faster than this is not a human (the serv
 // number on that leaderboard: SCORE_RATE_START for the first game, down in a straight line to
 // SCORE_RATE_END at game SCORE_RATE_GAMES, and that from then on. A beginner gets near their real
 // speed quickly; a player with many games moves steadily, a bad game costing little.
-export const SCORE_RATE_START = 0.25;
+export const SCORE_RATE_START = 0.4;
 export const SCORE_RATE_END = 0.1;
-export const SCORE_RATE_GAMES = 50;
+export const SCORE_RATE_GAMES = 15;
 // The rate of a game, after `games` games on that leaderboard (0 for the first)
 export const scoreRate = (games: number) =>
   SCORE_RATE_END + (SCORE_RATE_START - SCORE_RATE_END) * Math.max(0, 1 - games / SCORE_RATE_GAMES);
@@ -67,6 +67,20 @@ export type BoardId = `${RankedMode}-${number}` | "overall" | "bonus";
 export const boardId = (mode: RankedMode, difficulty: number): BoardId => `${mode}-${difficulty}`;
 export const ALL_BOARDS = (["moves", "flips"] as RankedMode[])
   .flatMap((mode) => DIFFICULTIES[mode].map((d) => boardId(mode, d)));
+
+// The points a place on a leaderboard earns, from 1 (1st) to 0 (last), of `players` players (Peter
+// Pathetic, always the last, counts as one): shown times 100, in the lobby; their average over the leaderboards decides Across
+// the Board (netlify/leaderboard.ts, which says more about the curve)
+export const POINTS_CURVE = 4.394; // (2 ln 9: the middle of a leaderboard earns 10 of the 100 points)
+export function pointsAt(place: number, players: number): number {
+  const x = players > 1 ? (place - 1) / (players - 1) : 0;
+  const low = Math.exp(-POINTS_CURVE);
+  return (Math.exp(-POINTS_CURVE * x) - low) / (1 - low);
+}
+// Points (0 to 100) as shown: 3 significant digits ("100", "99.8", "9.66", "0.641"), but never more
+// than 3 decimals ("0.076"); none, or too few to show: "0"
+export const formatPoints = (points: number) =>
+  points < 0.0005 ? "0" : points < 0.1 ? points.toFixed(3) : points.toPrecision(3);
 
 // A game as saved, sent and stored
 export interface GameRecord {

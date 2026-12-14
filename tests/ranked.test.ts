@@ -42,6 +42,7 @@ describe("puzzles", () => {
             const { flips, forces } = solveMoves(p.board);
             expect(flips.length + forces.length).toBe(d);
             expect(p.maxForces).toBeLessThanOrEqual(forces.length);
+            expect(p.maxForces).toBeGreaterThan(0); // (never solvable as fast with flips alone)
             expect(p.maxForces).toBe(fewestForces(p.board, d));
           }
         }
@@ -114,7 +115,20 @@ describe("the rules", () => {
       const encoded = hints.map((m) => m.tile + (m.kind === "force" ? FORCE : 0));
       expect(hints.length).toBe(6);
       expect(acceptsSolve(p, encoded, 1000)).toBe(true);
+      expect(hintSolution(p)).toEqual(hints); // (the same order each time for the same puzzle)
     }
+  });
+
+  it("hints come in a random order: a force is as likely as a flip to be the first", () => {
+    const rand = random(5);
+    let first = 0; // (puzzles whose first hint is a force)
+    let expected = 0; // (how many that should be, by each puzzle's share of forces)
+    for (let i = 0; i < 400; i++) {
+      const hints = hintSolution(makePuzzle("moves", 4, rand));
+      if (hints[0].kind === "force") first++;
+      expected += hints.filter((m) => m.kind === "force").length / hints.length;
+    }
+    expect(Math.abs(first - expected)).toBeLessThan(40); // (4 times the usual spread)
   });
 
   it("a loss costs what RECOVER_GAMES games in half the score make up for, at most 5:00", () => {
@@ -142,7 +156,7 @@ describe("the rules", () => {
     expect(slowWin).toBeCloseTo(lost, 6);
   });
 
-  it("the score: from 5:00, scoreRate of the way (25% at first) to each game (a loss: 5:00), newest last; times in m:ss", () => {
+  it("the score: from 5:00, scoreRate of the way (40% at first) to each game (a loss: 5:00), newest last; times in m:ss", () => {
     const g = (time: number, won: boolean): GameRecord =>
       ({ id: `g${Math.random()}`, mode: "moves", difficulty: 4, board: 1, moves: [], time, won, playedAt: 0 });
     const first = { ...g(60_000, true), playedAt: 1 };
@@ -151,8 +165,8 @@ describe("the rules", () => {
     const afterFirst = (1 - scoreRate(0)) * TIME_LIMIT + scoreRate(0) * 60_000;
     expect(stats["moves-4"]!.score).toBeCloseTo((1 - scoreRate(1)) * afterFirst + scoreRate(1) * TIME_LIMIT, 6);
     expect(stats["moves-4"]).toMatchObject({ games: 2, wins: 1 });
-    // The rate: 25% for the first game, down in a straight line to 10% at game 50, then 10%
-    expect([0, 25, 50, 100].map(scoreRate)).toEqual([0.25, 0.175, 0.1, 0.1].map((x) => expect.closeTo(x, 9)));
+    // The rate: 40% for the first game, down in a straight line to 10% at game 15, then 10%
+    expect([0, 5, 15, 100].map(scoreRate)).toEqual([0.4, 0.3, 0.1, 0.1].map((x) => expect.closeTo(x, 9)));
     expect(formatTime(67_400)).toBe("1:07");
     expect(formatTime(TIME_LIMIT)).toBe("5:00");
     // A score: under 10 seconds with hundredths, under a minute with tenths (cut off, not rounded up)

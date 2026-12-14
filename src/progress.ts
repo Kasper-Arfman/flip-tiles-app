@@ -10,9 +10,10 @@
 // solves are moves on the board as shown, so they are kept by the board itself.
 import { Preferences } from "@capacitor/preferences";
 import { solveFlips, type Move } from "./game/flipTiles";
-import { ALL_TIERS, BONUS_TIERS, TIERS, type Level, type Tier } from "./levels/levels";
+import { ALL_TIERS, BONUS_TIERS, TIERS, bonusOf, findTier, standardForm, type Level, type Tier } from "./levels/levels";
 import { log } from "./log";
 import { HINT_COST } from "./monetization";
+import { seeded, shuffle } from "./random";
 import { DEFAULT_SKIN, SHAPES, SKINS, SQUARE, type Look, type Shape, type Skin } from "./skins";
 
 export const STAR_SOLVED = 1; // solved, in any number of moves
@@ -24,7 +25,7 @@ export const ALL_STARS = STAR_SOLVED | STAR_FLIPS | STAR_MOVES;
 // A tier opens when the player has earned UNLOCK_SHARE of all the stars of the tiers before it
 // (rounded up), or when it is bought with coins. Alpha is always open. So the cost grows with the
 // game: Gamma needs 15 of the 18 stars of Alpha and Beta, and so on. The exception is Beta, which
-// opens sooner (BETA_STARS of Alpha's 6: what the tutorial's two steps give) to get new players going.
+// opens sooner (BETA_STARS of Alpha's 6: what the tutorial's two steps there give) to get new players going.
 export const UNLOCK_SHARE = 0.8;
 export const BETA_STARS = 5;
 
@@ -101,11 +102,13 @@ let hints: Record<string, Partial<Record<string, number>>> = {};
 type Recorded = Partial<Record<ReplayKind, number[]>>;
 let replays: Record<string, Recorded> = {};
 
-// The player finished the tutorial (the first two levels, guided: see tutorialStep)
+// The player finished the tutorial (see tutorialStep)
 let tutorialDone = false;
-// The player made their first Codex entry, Beta's, guided (see codexLessonDue)
-let codexLessonDone = false;
-// The popup that ranked is open was shown (see rankedNewsDue)
+// In the tutorial: the stage whose card the player opened, and the one whose first level they picked
+// (by id; see tutorialScreen). Not saved: closed halfway, the stage is introduced again
+let tutorialOpened = 0;
+let tutorialPicked = 0;
+// The ranked lesson was done (see rankedLessonDue)
 let rankedAnnounced = false;
 // The final challenge's reveal was shown (see finalRevealDue)
 let finalRevealed = false;
@@ -122,7 +125,7 @@ let masteredShown: number[] | null = null;
 const KEYS = {
   stars: "progress-v1", wallet: "wallet-v1", hints: "hints-v1", replays: "replays-v1", tutorial: "tutorial-done-v1",
   starTimes: "star-times-v1", entries: "discoveries-v1" /* (the Codex; the old name stays, so saved entries are kept) */,
-  codexLesson: "codex-lesson-v1", rankedAnnounced: "ranked-announced-v1", finalRevealed: "final-revealed-v1",
+  rankedAnnounced: "ranked-announced-v1", finalRevealed: "final-revealed-v1",
   masteredShown: "mastered-shown-v1", hintNudged: "hint-nudged-v1", shopLesson: "shop-lesson-v1",
   bonusIntroduced: "bonus-intro-v1",
 };
@@ -140,7 +143,7 @@ const write = (key: string, value: unknown) => void Preferences.set({ key, value
 
 export async function loadProgress() {
   let saved: Partial<ReturnType<typeof NEW_WALLET>>;
-  [stars, saved, hints, replays, tutorialDone, starTimes, entries, codexLessonDone, rankedAnnounced, finalRevealed, masteredShown, hintNudged, shopLesson, bonusIntroduced] = await Promise.all([
+  [stars, saved, hints, replays, tutorialDone, starTimes, entries, rankedAnnounced, finalRevealed, masteredShown, hintNudged, shopLesson, bonusIntroduced] = await Promise.all([
     read(KEYS.stars, {}),
     read(KEYS.wallet, {}),
     read(KEYS.hints, {}),
@@ -148,7 +151,6 @@ export async function loadProgress() {
     read(KEYS.tutorial, false),
     read(KEYS.starTimes, {}),
     read(KEYS.entries, {}),
-    read(KEYS.codexLesson, false),
     read(KEYS.rankedAnnounced, false),
     read(KEYS.finalRevealed, false),
     read<number[] | null>(KEYS.masteredShown, null),
@@ -164,8 +166,6 @@ export async function loadProgress() {
   // levels knows them. After the wallet is read: before, these saw a new player's.)
   if (wallet.skins.length > 1 || wallet.shapes.length > 1) shopLesson = 2;
   if (wallet.unlocked.some((id) => BONUS_TIERS.some((b) => b.id === id))) bonusIntroduced = true;
-  // (a player who made Beta's entry before the lesson existed has had it)
-  if (entryOf(TIERS[1]) !== undefined) codexLessonDone = true;
   // Skins and shapes taken out of the game since: gone from the wallet, and one that was on is
   // swapped for the start's (Classic, the square)
   wallet.skins = wallet.skins.filter((id) => SKINS.some((s) => s.id === id));
@@ -173,15 +173,16 @@ export async function loadProgress() {
   if (!wallet.skins.includes(wallet.skin)) wallet.skin = DEFAULT_SKIN;
   if (!wallet.shapes.includes(wallet.shape)) wallet.shape = SQUARE;
   migrate();
+  copyStars();
   enforceForceLimits();
-  claimAutoEntry(); // (Alpha's entry, for a flips star on Alpha 2 earned before it was made by itself)
 }
 
 // --- updates of the game: what the player has stays theirs ----------------------------------
 //
 // Rules for changing the game without players losing anything (see docs/developer/deploy/web.md, "Updating the game"):
 //   - a level is saved by its board, so a released level must stay in levels.json (the curation
-//     script keeps them); stars on a level that leaves stay saved, but don't count
+//     script keeps them); stars on a level that leaves stay saved, but don't count. A level that
+//     another one replaces: its stars are copied to that one (REPLACED, below)
 //   - saved data in an older format is converted once, here (migrate)
 
 // Version 1 saved a bought group of levels by its place in the tier ("difficulty:index"). These
@@ -211,6 +212,31 @@ function migrate() {
   }
   wallet.version = WALLET_VERSION;
   write(KEYS.wallet, wallet);
+}
+
+// Levels swapped for others: the stars earned on the old one are the new one's, so a stage that was
+// complete stays complete (and with it the final challenge, which needs every stage). Safe to run
+// at every start. The old ones stay saved (they count for nothing here): an older version, put back
+// in the stores if this one fails, still finds them.
+const REPLACED: [string, Level][] = [
+  // (after 1.0.9: Beta's fourth, for the tutorial's two plus signs, now its first)
+  ["11111 01111 00111 00111 00011", TIERS[1].levels[0]],
+  // (after 1.0.9: Gamma's first, for one that takes 3 forces or 3 flips)
+  ["10000 01100 11000 11000 10000", TIERS[2].levels[0]],
+];
+function copyStars() {
+  const copied: string[] = [];
+  for (const [board, level] of REPLACED) {
+    const old = standardForm(board);
+    if ((starsOf(level) | (stars[old] ?? 0)) === starsOf(level)) continue; // (none, or nothing new)
+    stars[level.key] = starsOf(level) | stars[old];
+    starTimes[level.key] ??= starTimes[old] ?? Date.now();
+    copied.push(level.id);
+  }
+  if (!copied.length) return;
+  log("info", `Stars copied to the levels that replace theirs: ${copied.join(", ")}`);
+  write(KEYS.stars, stars);
+  write(KEYS.starTimes, starTimes);
 }
 
 // Levels got a limit on forces after players had already solved them. A moves star whose recorded
@@ -245,13 +271,13 @@ export async function resetProgress() {
   starTimes = {};
   entries = {};
   tutorialDone = false;
-  codexLessonDone = false;
   rankedAnnounced = false;
   finalRevealed = false;
   masteredShown = [];
   hintNudged = null;
   shopLesson = 0;
   bonusIntroduced = false;
+  tutorialOpened = tutorialPicked = 0;
   await Promise.all(Object.values(KEYS).map((key) => Preferences.remove({ key })));
   write(KEYS.wallet, wallet);
 }
@@ -348,22 +374,47 @@ export const saveSummary = () => ({
 
 // --- the tutorial ---------------------------------------------------------------------------
 
-// A new player starts with the tutorial: the first two levels, guided (a tap, then a tap and
-// hold), one after the other. This is the level they are at, or null once it is done (also for
-// a player who already has stars elsewhere: they have played before).
+// A new player starts with the tutorial, one level after the other: Alpha's two (a tap, then a tap
+// and hold), Beta's four (the first real puzzles, with a safety net: screens/practice.ts), which
+// completes Beta (its coins, on the home screen), then Gamma's first, where the three
+// stars are explained, then Alpha 2 again, to buy a hint (hintLessonDue). Beta and Gamma are opened by the player: see tutorialScreen. This is the level they are at, or null once it is done (also for a
+// player who already has stars elsewhere: they have played before).
 export function tutorialStep(): Level | null {
   if (tutorialDone) return null;
-  const [tap, hold] = TIERS[0].levels;
-  if (totalStars() > countStars(starsOf(tap)) + countStars(starsOf(hold))) return null;
-  if (!(starsOf(tap) & STAR_SOLVED)) return tap;
-  if (!(starsOf(hold) & STAR_SOLVED)) return hold;
-  return null;
+  const steps = [...TIERS[0].levels, ...TIERS[1].levels, TIERS[2].levels[0]];
+  if (totalStars() > steps.reduce((n, l) => n + countStars(starsOf(l)), 0)) return null;
+  // (Gamma's first is solved twice, with forces and with flips: until it has every star)
+  // (all done: back to Alpha 2, whose flips-only star is left, for a hint)
+  const [, hard] = TIERS[0].levels;
+  const step = steps.find((l) => (l === TIERS[2].levels[0] ? starsOf(l) !== ALL_STARS : !(starsOf(l) & STAR_SOLVED)))
+    ?? (starsOf(hard) & STAR_FLIPS ? undefined : hard);
+  // (Beta and Gamma open with the stars the guided levels before them give; a save with fewer, from before the
+  // tutorial existed, isn't led to a stage that is closed)
+  return step && isTierOpen(findTier(step.tier)!) ? step : null;
 }
+
+// The tutorial's last step: on Alpha 2, the player buys a hint (home.ts leads there, level.ts does it)
+export const hintLessonDue = () =>
+  tutorialStep() === TIERS[0].levels[1] && starsOf(TIERS[2].levels[0]) === ALL_STARS;
 
 export function finishTutorial() {
   tutorialDone = true;
   write(KEYS.tutorial, true);
 }
+
+// The screen the tutorial is on, the only one open (main.ts); null once it is done. A step is a
+// level, but a new stage (Beta, Gamma) is opened by the player first: home, where popups introduce
+// it and its card is the only thing to tap (home.ts; before Gamma also the shop, shopLessonStep), then the stage's screen, where its first level
+// is (tier.ts).
+export function tutorialScreen(): "home" | "tier" | "level" | null {
+  const step = tutorialStep();
+  if (!step) return null;
+  // (Alpha 2 the second time, for a hint: opened from home too)
+  if ((step.tier === TIERS[0].id && !hintLessonDue()) || (step.tier !== TIERS[0].id && step.number > 1) || tutorialPicked === step.tier) return "level";
+  return tutorialOpened === step.tier ? "tier" : "home";
+}
+export const openTutorialStage = () => void (tutorialOpened = tutorialStep()!.tier);
+export const pickTutorialLevel = () => void (tutorialPicked = tutorialStep()!.tier);
 
 // --- stars --------------------------------------------------------------------------------
 
@@ -479,26 +530,30 @@ export const canBuyBonus = (tier: Tier) =>
   tier.main !== undefined && bonusesShown() && starsToUnlock(tier) === 0 && !wallet.unlocked.includes(tier.id);
 
 // --- the lessons, one as a stage is cleared ---------------------------------------------------
-// (Beta: the Codex, codexLessonDue; Delta: the shop; Epsilon: bonus levels)
+// (Alpha, its flips-only star: the Codex, codexLessonDue; Beta: the shop; Theta: bonus levels)
 
-// Bonus levels are in the game from stage Epsilon's clearing on: before that none is offered,
+// Bonus levels are in the game from stage Theta's clearing on: before that none is offered,
 // and a cleared stage just looks Completed. Then a popup introduces them, once (home.ts).
-const BONUS_STAGE = () => TIERS[4];
-export const bonusesShown = () => isTierComplete(BONUS_STAGE());
-// (done once the player has bought Epsilon's bonus levels, as the popup makes them: until then it
+// (or for a player who knows them already: they used to come with Epsilon)
+const BONUS_STAGE = () => TIERS[7];
+export const bonusesShown = () => bonusIntroduced || isTierComplete(BONUS_STAGE());
+// (done once the player has bought Beta's bonus levels, as the popup makes them: until then it
 // comes back, also after the app is closed)
 export const bonusIntroDue = () => bonusesShown() && !bonusIntroduced;
-export const bonusLessonTier = () => BONUS_TIERS.find((b) => b.main === BONUS_STAGE())!;
+// (Beta's: the tutorial has every player complete it. One from before that tutorial may not have:
+// then Theta's, just completed)
+export const bonusLessonTier = () => bonusOf(isTierComplete(TIERS[1]) ? TIERS[1] : BONUS_STAGE())!;
 export function markBonusIntroduced() {
   bonusIntroduced = true;
   write(KEYS.bonusIntroduced, true);
 }
 
-// The shop lesson, once stage Delta is cleared and its coins are paid: the player opens a mystery
+// The shop lesson, once stage Beta is cleared and its coins are paid (in the tutorial, before Gamma is
+// opened: those coins pay for exactly its two boxes): the player opens a mystery
 // color and puts it on, then a mystery shape and keeps it for later (home.ts leads to the shop,
 // main.ts keeps the player there, shop.ts guides). Its step: "skin", then "shape"; null when it
 // isn't due (not yet, or done).
-const SHOP_STAGE = () => TIERS[3];
+const SHOP_STAGE = () => TIERS[1];
 export function shopLessonStep(): "skin" | "shape" | null {
   if (shopLesson >= 2 || !isTierComplete(SHOP_STAGE()) || !wallet.rewarded.includes(SHOP_STAGE().id)) return null;
   // (the Codex lesson first: both due at once, for a player from before the lessons, would send
@@ -637,11 +692,12 @@ export function entryForces(tier: Tier): number {
 }
 export const entryOf = (tier: Tier): number | undefined => entries[tier.difficulty];
 
-// Alpha's entry isn't made by the player: it is Alpha 2's board (the solved board with one tile
-// forced), put in the Codex by itself when Alpha 2 earns its flips-only star, with that level's
-// flips-only solution. It can't be reset.
-export const isAutoEntry = (tier: Tier) => tier === TIERS[0];
-export const autoEntryLevel = () => TIERS[0].levels[1];
+// Alpha's entry is the player's first, and opens the Codex: earned with Alpha 2's flips-only star
+// (the one the tutorial doesn't give), it can only be the board they just solved (the solved board
+// with one tile forced), made in the Codex lesson (codexLessonDue). It can't be reset.
+export const isFixedEntry = (tier: Tier) => tier === TIERS[0];
+export const fixedEntryLevel = () => TIERS[0].levels[1];
+export const fixedEntryPattern = () => patternOf(fixedEntryLevel());
 // (a level's board as a pattern: the tiles not of its main color, tile k = bit k)
 function patternOf(level: Level): number {
   const bits = level.board.replace(/\s/g, "");
@@ -649,21 +705,15 @@ function patternOf(level: Level): number {
   const odd = ones * 2 > bits.length ? "0" : "1";
   return [...bits].reduce((board, b, k) => (b === odd ? board | (1 << k) : board), 0);
 }
-// Put Alpha's entry in the Codex once Alpha 2's flips-only star is earned; true when it is new
-export function claimAutoEntry(): boolean {
-  const level = autoEntryLevel();
-  const tier = TIERS[0];
-  if (!(starsOf(level) & STAR_FLIPS)) return false;
-  const pattern = patternOf(level);
-  if (entryOf(tier) === pattern) return false;
-  entries[tier.difficulty] = pattern;
-  write(KEYS.entries, entries);
-  return true;
-}
-
 // A completed stage earns an entry; one already made stays, also if the stage gets new levels
-// (Alpha: only its own entry, made by itself)
-export const hasEntrySlot = (tier: Tier) => (!isAutoEntry(tier) && isTierComplete(tier)) || entryOf(tier) !== undefined;
+// (Alpha: its flips-only star, see above)
+export const hasEntrySlot = (tier: Tier) => entryOf(tier) !== undefined ||
+  (isFixedEntry(tier) ? (starsOf(fixedEntryLevel()) & STAR_FLIPS) !== 0 : isTierComplete(tier));
+
+// The player has the Codex: from Alpha's entry on (a player from before that rule: from any entry
+// made). Until then there is no Codex button and no Codex; entries earned meanwhile wait there.
+export const codexOpen = () =>
+  tutorialStep() === null && (hasEntrySlot(TIERS[0]) || discoveredPatterns().length > 0);
 
 // How many entries are earned and not made yet (the home screen's red bubble)
 export const entriesToClaim = () => TIERS.filter((tier) => hasEntrySlot(tier) && entryOf(tier) === undefined).length;
@@ -677,28 +727,20 @@ export function discover(tier: Tier, board: number): boolean {
   const forces = Array.from({ length: 25 }, (_, k) => (board >>> k) & 1).reduce((n, bit) => n + bit, 0);
   if (!hasEntrySlot(tier) || entryOf(tier) !== undefined || forces < 1 || forces > entryForces(tier)) return false;
   if (!solveFlips(board)) return false;
+  if (isFixedEntry(tier) && board !== fixedEntryPattern()) return false;
   entries[tier.difficulty] = board;
   write(KEYS.entries, entries);
-  if (tier === LESSON_TIER()) {
-    codexLessonDone = true;
-    write(KEYS.codexLesson, true);
-  }
   return true;
 }
 
-// The Codex lesson: once Beta is complete, the player must make its entry before anything else
-// (the first entry they make themselves; Alpha's often comes later, or never). Until they press
-// Discover, every screen leads to the Codex (main.ts), where only Beta's Discover can be pressed,
-// and its editor only closes by Discover; also after closing the app. Once only: a Beta entry
-// reset later doesn't bring it back.
-const LESSON_TIER = () => TIERS[1];
-export const isLessonTier = (tier: Tier) => tier === LESSON_TIER();
 // Ranked opens with stage Delta (its first difficulty, 4, opens with Delta too: ranked/unlock.ts);
-// until then its card on the home screen is locked. Once open, a popup says so, once (home.ts).
+// until then its card on the home screen is locked. Once open, the ranked lesson, once: a popup says so
+// (home.ts), then the lobby and the leaderboards are explained (screens/ranked.ts, lobbyLesson). Closed
+// halfway, it starts again. (The saved name is older: a player who saw the popup alone is done too.)
 export const rankedStage = () => TIERS[3];
 export const isRankedOpen = () => isTierOpen(rankedStage());
-export const rankedNewsDue = () => isRankedOpen() && !rankedAnnounced;
-export function markRankedAnnounced() {
+export const rankedLessonDue = () => isRankedOpen() && !rankedAnnounced;
+export function finishRankedLesson() {
   rankedAnnounced = true;
   write(KEYS.rankedAnnounced, true);
 }
@@ -715,11 +757,14 @@ export function markHintNudged() {
   write(KEYS.hintNudged, hintNudged);
 }
 
+// The Codex lesson: once Alpha's entry is earned, the player must make it before anything else. Until
+// they press Discover, every screen leads home (main.ts), whose popup leads to the Codex (home.ts), where only Alpha's Discover can
+// be pressed, and its editor only closes by Discover; also after closing the app.
 export const codexLessonDue = () =>
-  !codexLessonDone && isTierComplete(LESSON_TIER()) && entryOf(LESSON_TIER()) === undefined;
+  tutorialStep() === null && hasEntrySlot(TIERS[0]) && entryOf(TIERS[0]) === undefined;
 
 export function resetEntry(tier: Tier): boolean {
-  if (isAutoEntry(tier) || entryOf(tier) === undefined || !spend(ENTRY_RESET_COST)) return false;
+  if (isFixedEntry(tier) || entryOf(tier) === undefined || !spend(ENTRY_RESET_COST)) return false;
   delete entries[tier.difficulty];
   write(KEYS.entries, entries);
   return true;
@@ -728,7 +773,7 @@ export function resetEntry(tier: Tier): boolean {
 // The price of clearing them all: 25 for each one that can be cleared (not Alpha's, which stays),
 // at most 100 (0 = there are none to clear)
 export const entryResetAllCost = () =>
-  Math.min(ENTRY_RESET_ALL_COST, ENTRY_RESET_COST * discoveredPatterns().filter((p) => !isAutoEntry(p.tier)).length);
+  Math.min(ENTRY_RESET_ALL_COST, ENTRY_RESET_COST * discoveredPatterns().filter((p) => !isFixedEntry(p.tier)).length);
 
 export function resetAllEntries(): boolean {
   const cost = entryResetAllCost();
@@ -741,20 +786,24 @@ export function resetAllEntries(): boolean {
 
 // --- hints ----------------------------------------------------------------------------------
 
-// The moves of a goal's solution, in the order the hints show them (forces first)
+// The moves of a goal's solution, in the order the hints show them: a random one, wherever on the
+// board and flips and forces alike, but always the same for the same level (hints bought stay)
 export function solutionFor(level: Level, goal: HintGoal): Move[] {
-  if (goal === "flips") return level.solutionFlips.map((tile) => ({ kind: "flip", tile }));
-  return [
+  const random = seeded(parseInt(level.key.replace(/\s/g, ""), 2));
+  const flips = (tiles: number[]) => tiles.map((tile): Move => ({ kind: "flip", tile }));
+  if (goal === "flips") return shuffle(flips(level.solutionFlips), random);
+  return shuffle([
     ...level.solutionMoves.forces.map((tile): Move => ({ kind: "force", tile })),
-    ...level.solutionMoves.flips.map((tile): Move => ({ kind: "flip", tile })),
-  ];
+    ...flips(level.solutionMoves.flips),
+  ], random);
 }
 
 export const hintsBought = (level: Level, goal: HintGoal) => hints[level.key]?.[goal] ?? 0;
 
 // Buy the next hint of a goal; false when there aren't enough coins or no hints left
-export function buyHint(level: Level, goal: HintGoal): boolean {
-  if (hintsBought(level, goal) >= solutionFor(level, goal).length || !spend(HINT_COST)) return false;
+// (`free`: the tutorial's, on the house)
+export function buyHint(level: Level, goal: HintGoal, free = false): boolean {
+  if (hintsBought(level, goal) >= solutionFor(level, goal).length || (!free && !spend(HINT_COST))) return false;
   hints[level.key] = { ...hints[level.key], [goal]: hintsBought(level, goal) + 1 };
   write(KEYS.hints, hints);
   return true;
@@ -801,6 +850,18 @@ export const finalRevealDue = () => isFinalOpen() && !finalRevealed && !hasFinal
 export function markFinalRevealed() {
   finalRevealed = true;
   write(KEYS.finalRevealed, true);
+}
+// What to teach next: the one lesson the home screen may start (home.ts), and that main.ts keeps the
+// player at. Several can be due at once (Alpha 2's flips-only star can also be the star that opens
+// ranked): they come one by one, in this order, each once the one before it is done.
+export type Lesson = "tutorial" | "codex" | "shop" | "ranked" | "bonus" | "final";
+export function nextLesson(): Lesson | null {
+  if (tutorialStep()) return "tutorial";
+  if (codexLessonDue()) return "codex";
+  if (shopLessonStep()) return "shop";
+  if (rankedLessonDue()) return "ranked";
+  if (bonusIntroDue()) return "bonus";
+  return finalRevealDue() ? "final" : null;
 }
 export const isFinalGoalOpen = (goal: FinalGoal) => isFinalOpen() && (goal === "solve" || BONUS_TIERS.every(isTierComplete));
 // Its stars, kept with the levels' stars (under "final:solve", "final:flips", "final:moves")

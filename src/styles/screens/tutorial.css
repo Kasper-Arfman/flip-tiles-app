@@ -1,8 +1,8 @@
-/* The tutorial (the first two levels, guided: screens/level.ts): the hand over the tile
+/* The tutorial (the first levels, guided: screens/level.ts, practice.ts): the hand over the tile
    to press, and its tap or hold. */
 
-/* No stepping back or Reset in the tutorial: the way on is Next level */
-.level-screen.guided .moves {
+/* No stepping back or Reset in the tutorial: the way on is Continue */
+.level-screen:is(.guided, .star-lesson, .hint-lesson) .moves {
   display: none;
 }
 
@@ -163,46 +163,6 @@
   }
 }
 
-/* The hold step (1.2): a talk box just over the forces row (inside it, placed above it), pointing
-   down at its diamond (like the lessons' tips, codex.css: .lesson-tip), so it is clear a puzzle
-   gives only so many forces. It takes no room; taps go through it. */
-.level-screen.guided .available-forces {
-  position: relative;
-}
-
-/* "Forces are limited" Speech bubble */
-.forces-note {
-  position: absolute;
-  z-index: 5;
-  bottom: calc(100% + 3px);
-  left: 50%;
-  width: max-content;
-  max-width: calc(100vw - 2rem);
-  padding: 0.45rem 0.9rem;
-  border-radius: 12px;
-  background: var(--card);
-  color: var(--ink);
-  font-size: 0.88rem;
-  font-weight: 600;
-  text-align: center;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-
-/* (its arrow over the force's diamond: --arrow-x, set by the script; else in the middle) */
-.forces-note::after {
-  content: "";
-  position: absolute;
-  bottom: -8px;
-  left: var(--arrow-x, 50%);
-  border: 8px solid transparent;
-  border-bottom: none;
-  border-top-color: var(--card);
-  transform: translateX(-50%);
-}
-
 /* The hold step's dark overlay (level.ts, spotlightHold): over the screen, holes where to look;
    taps go through it */
 .hold-spotlight {
@@ -221,4 +181,158 @@
 
 @keyframes spotlight-in {
   from { opacity: 0; }
+}
+
+/* Nothing on a guided level but the board and what to do: no name and coins (their room stays, so
+   the board keeps clear of the phone's notch), goals, or stars on the solved board (but "Stage complete!" on the last one); no
+   forces row on the first step, before the player knows what a force is */
+.level-screen.guided .topbar {
+  visibility: hidden;
+}
+
+.level-screen.guided .goals,
+.level-screen.guided .result-stars,
+.level-screen.guided .result:not(.stage-done) .result-title,
+.level-screen.guided:not(.holding, .practising) .available-forces {
+  display: none;
+}
+
+/* What to do: a box just above the board (no arrow: it isn't about one spot). It floats over the forces
+   row, taking no room */
+.level-screen:is(.guided, .star-lesson, .hint-lesson) .board-slot {
+  position: relative;
+}
+
+.practice-text {
+  position: absolute;
+  z-index: 5;
+  bottom: 100%;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  font-size: min(1.05rem, 4vw); /* (one line, also on a narrow phone) */
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* (the first step: no forces row above the board to push it to the middle of the screen) */
+.level-screen.guided:not(.holding, .practising) .board-slot {
+  margin-top: auto;
+}
+
+/* (the hold step: above the forces row, which stays readable) */
+.level-screen.holding .practice-text {
+  bottom: calc(100% + 2.4rem);
+}
+
+/* (a counter, not a line to read: a small gray pill after what to do) */
+.practice-text .flips-made {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(20, 24, 40, 0.07);
+  color: var(--muted);
+  font-size: 0.72em;
+  font-weight: 600;
+  vertical-align: 0.1em;
+  white-space: nowrap;
+}
+
+/* (its digits equally wide: the line stays still as it counts) */
+.practice-text .count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hiding and showing the hint (level.ts, toggleHint): one overlay with two holes, the star and the
+   hint (spotlightHint), instead of the star's own gray-out; and the tip at the bottom of the
+   screen, clear of the board */
+.toggling-hint .goal.codex-spotlight {
+  box-shadow: none !important;
+}
+
+.hold-spotlight.blocking {
+  pointer-events: auto;
+}
+
+/* (the hand on the star: placed on the screen, over the overlay; its ring gold, as the star's button
+   is white) */
+.touch-guide.on-star {
+  position: fixed;
+  z-index: 5;
+}
+
+.touch-guide.on-star .touch-ring {
+  border-color: var(--gold);
+  background: rgba(255, 194, 50, 0.25);
+  box-shadow: 0 0 12px rgba(255, 194, 50, 0.7);
+}
+
+.toggling-hint .hold-spotlight .spotlight-overlay {
+  fill: rgba(20, 24, 40, 0.75);
+}
+
+.lesson-tip.centered {
+  transform: translate(-50%, -50%);
+}
+
+html:has(.toggling-hint) .lesson-tip:not(.centered) {
+  top: auto !important; /* (over the place pointAt gives it) */
+  bottom: calc(env(safe-area-inset-bottom) + 16px) !important;
+}
+
+.practice-dialog .dialog-buttons {
+  grid-template-columns: minmax(8rem, 50%);
+  justify-content: center;
+}
+
+/* Gamma 1 (level.ts, explainStars): the three ways to earn a star, a line each */
+.star-ways {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.5rem 0 0.75rem;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.star-ways li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6rem;
+  align-items: start;
+}
+
+.star-ways strong {
+  display: block;
+}
+
+/* A stage's first level, pointed at (tier.ts): its gray-out goes over the top bar too */
+.level-tile.codex-spotlight {
+  z-index: 30;
+}
+
+/* Gamma 1 solved with forces: Retry, the only way on, pulses; Continue shows, but not yet */
+.result-buttons .again.to-tap {
+  animation: lesson-pulse 1.2s ease-in-out infinite;
+}
+
+.star-lesson .result-buttons .next-level:disabled {
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result-buttons .again.to-tap {
+    animation: none;
+    box-shadow: 0 0 0 4px rgba(255, 194, 50, 0.9);
+  }
 }

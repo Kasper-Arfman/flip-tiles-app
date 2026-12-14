@@ -1,6 +1,7 @@
 // What the player has, and that it is kept: stars, unlocking, coins, purchases, the Codex, hints,
 // replays, and saves from older versions of the game. Each test starts the app on a save (see
 // helpers.ts), as a phone does.
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readSaved, restartApp, saved, startApp } from "./helpers";
 
@@ -41,13 +42,62 @@ describe("stars", () => {
     expect(app.starsOf(app.TIERS[0].levels[0])).toBe(app.STAR_SOLVED | app.STAR_MOVES);
   });
 
-  it("the tutorial ends once its two levels are solved", async () => {
-    const app = await startApp();
+  it("the tutorial: Alpha, Beta, home for Beta's coins, then Gamma 1", async () => {
+    let app = await startApp();
     const [tap, hold] = app.TIERS[0].levels;
-    app.award(tap, app.STAR_SOLVED);
+    app.award(tap, ALL);
     expect(app.tutorialStep()).toBe(hold);
-    app.award(hold, app.STAR_SOLVED);
+    app.award(hold, app.STAR_SOLVED | app.STAR_MOVES);
+    app = await restartApp(); // (closed halfway: goes on where it was)
+    // (Beta is opened by the player: home, its screen, its first level)
+    expect(app.tutorialScreen()).toBe("home");
+    app.openTutorialStage();
+    expect(app.tutorialScreen()).toBe("tier");
+    app.pickTutorialLevel();
+    for (const level of app.TIERS[1].levels) {
+      expect(app.tutorialStep()).toBe(level);
+      expect(app.tutorialScreen()).toBe("level");
+      app.award(level, ALL);
+    }
+    const last = app.TIERS[2].levels[0];
+    expect(app.tutorialStep()).toBe(last); // (Gamma is open with these stars)
+    app.payStageRewards();
+    app = await restartApp();
+    expect(app.coins()).toBe(app.STAGE_REWARD);
+    expect(app.tutorialScreen()).toBe("home"); // (Gamma, to open)
+    expect(app.tutorialStep()!.id).toBe(last.id);
+    app.award(app.TIERS[2].levels[0], app.STAR_SOLVED | app.STAR_MOVES); // (with forces; then with flips)
+    expect(app.tutorialStep()!.id).toBe(last.id);
+    app.award(app.TIERS[2].levels[0], app.STAR_FLIPS);
+    expect(app.hintLessonDue()).toBe(true); // (last: Alpha 2 again, for a hint)
+    expect(app.tutorialScreen()).toBe("home");
+    app.pickTutorialLevel();
+    expect(app.tutorialScreen()).toBe("level");
+    app.finishTutorial();
     expect(app.tutorialStep()).toBeNull();
+    expect(app.codexOpen()).toBe(false); // (the Codex comes later, with Alpha 2's flips-only star)
+    expect(app.codexLessonDue()).toBe(false);
+  });
+
+  it("the tutorial never leads to Beta while it is closed, nor a player with stars elsewhere", async () => {
+    const app = await startApp();
+    for (const level of app.TIERS[0].levels) app.award(level, app.STAR_SOLVED);
+    expect(app.tutorialStep()).toBeNull(); // (2 stars: Beta needs 5)
+    for (const level of app.TIERS[0].levels) app.award(level, ALL);
+    app.award(app.TIERS[2].levels[1], app.STAR_SOLVED);
+    expect(app.tutorialStep()).toBeNull();
+  });
+
+  it("Beta's stars from 1.0.9: the level that came has those of the one that left, the others stay", async () => {
+    const old = JSON.parse(readFileSync("e2e/saves/levels-1.0.5.json", "utf8")).tiers[1].levels as { board: string }[];
+    const { standardForm } = await import("../src/levels/levels");
+    const keys = old.map((l) => standardForm(l.board));
+    let app = await startApp({ "tutorial-done-v1": true, "progress-v1": { [keys[0]]: 7, [keys[1]]: 5, [keys[2]]: 1, [keys[3]]: 3 } });
+    const bits = () => app.TIERS[1].levels.map((l) => app.starsOf(l));
+    expect(bits()).toEqual([3, 5, 7, 1]);
+    app = await restartApp();
+    expect(bits()).toEqual([3, 5, 7, 1]);
+    expect(readSaved("progress-v1")[keys[3]]).toBe(3); // (kept, for a rollback to 1.0.9)
   });
 });
 
@@ -98,8 +148,8 @@ describe("unlocking", () => {
     const app = await startApp({ "wallet-v1": { coins: 1_000 } });
     const bonus = app.BONUS_TIERS.find((b) => b.stage === "Eta")!; // (a full-size one: 150)
     const main = bonus.main!;
-    // (bonus levels are in the game once Epsilon is cleared: see "bonus levels only from Epsilon on")
-    for (const level of app.TIERS[4].levels) app.award(level, ALL);
+    // (bonus levels are in the game once Theta is cleared: see "bonus levels only from Theta on")
+    for (const level of app.TIERS[7].levels) app.award(level, ALL);
     // Not before the stage is complete, and not as a stage (buyTier)
     expect(app.starsToUnlock(bonus)).toBe(app.maxStars(main));
     expect(app.canBuyBonus(bonus)).toBe(false);
@@ -173,7 +223,7 @@ describe("unlocking", () => {
       };
       for (const stage of app.TIERS) {
         complete(stage);
-        // (as soon as possible: every bonus stage that can be bought now; none before Epsilon is
+        // (as soon as possible: every bonus stage that can be bought now; none before Theta is
         // cleared, then the ones of every stage cleared so far)
         if (order.startsWith("bonus")) app.BONUS_TIERS.filter(app.canBuyBonus).forEach(playBonus);
       }
@@ -184,20 +234,28 @@ describe("unlocking", () => {
     });
   }
 
-  it("bonus levels only from Epsilon on: none offered before it is cleared, then every cleared stage's", async () => {
+  it("bonus levels only from Theta on: none offered before it is cleared, then every cleared stage's", async () => {
     const app = await startApp({ "wallet-v1": { coins: 1_000 } });
-    for (const stage of app.TIERS.slice(0, 4)) for (const level of stage.levels) app.award(level, ALL);
+    for (const stage of app.TIERS.slice(0, 7)) for (const level of stage.levels) app.award(level, ALL);
     expect(app.bonusesShown()).toBe(false);
     expect(app.BONUS_TIERS.filter(app.canBuyBonus)).toEqual([]);
     expect(app.buyBonus(app.BONUS_TIERS[0])).toBe(false);
-    for (const level of app.TIERS[4].levels) app.award(level, ALL);
+    for (const level of app.TIERS[7].levels) app.award(level, ALL);
     expect(app.bonusesShown()).toBe(true);
     expect(app.bonusIntroDue()).toBe(true);
-    expect(app.BONUS_TIERS.filter(app.canBuyBonus).map((b) => b.stage)).toEqual(["Alpha", "Beta", "Gamma", "Delta", "Epsilon"]);
+    expect(app.bonusLessonTier().stage).toBe("Beta"); // (the first to buy)
+    expect(app.BONUS_TIERS.filter(app.canBuyBonus).map((b) => b.stage)).toEqual(app.TIERS.slice(0, 8).map((t) => t.stage));
+  });
+
+  it("a player who already knows bonus levels (they used to come with Epsilon) keeps them before Theta", async () => {
+    const app = await startApp({ "wallet-v1": { coins: 1_000 }, "bonus-intro-v1": true });
+    for (const level of app.TIERS[4].levels) app.award(level, ALL);
+    expect(app.bonusIntroDue()).toBe(false);
+    expect(app.BONUS_TIERS.filter(app.canBuyBonus).map((b) => b.stage)).toEqual(["Epsilon"]);
   });
 
   it("the shop lesson: after Delta's coins, a color then a shape, once", async () => {
-    const app = await startApp({ "codex-lesson-v1": true }); // (Beta's Codex lesson done: it comes first)
+    const app = await startApp({ "discoveries-v1": { 1: 1 << 18 } }); // (the Codex lesson done: it comes first)
     for (const stage of app.TIERS.slice(0, 4)) for (const level of stage.levels) app.award(level, ALL);
     expect(app.shopLessonStep()).toBe(null); // (Delta's coins not paid yet: the home screen pays them)
     app.payStageRewards();
@@ -211,11 +269,67 @@ describe("unlocking", () => {
     expect((await restartApp()).shopLessonStep()).toBe(null);
   });
 
-  it("a player from before the lessons, past Delta with no Beta entry: the Codex lesson first, not both (main.ts would send them back and forth forever)", async () => {
+  it("a player from before the lessons, past Delta with no Codex entry: the Codex lesson first, not both (main.ts would send them back and forth forever)", async () => {
     const app = await startApp({ "wallet-v1": { version: 3, coins: 300, unlocked: [], rewarded: [1, 2, 3, 4] } });
     for (const stage of app.TIERS.slice(0, 4)) for (const level of stage.levels) app.award(level, ALL);
     expect(app.codexLessonDue()).toBe(true);
     expect(app.shopLessonStep()).toBe(null);
+  });
+
+  it("lessons due at once come one by one: the Codex, the shop, ranked, bonus levels, the final challenge", async () => {
+    const app = await startApp();
+    for (const stage of app.TIERS) for (const level of stage.levels) app.award(level, ALL);
+    app.payStageRewards();
+    expect(app.nextLesson()).toBe("codex");
+    expect(app.discover(app.TIERS[0], app.fixedEntryPattern())).toBe(true);
+    expect(app.nextLesson()).toBe("shop");
+    app.advanceShopLesson();
+    expect(app.nextLesson()).toBe("shop");
+    app.advanceShopLesson();
+    expect(app.nextLesson()).toBe("ranked");
+    app.finishRankedLesson();
+    expect(app.nextLesson()).toBe("bonus");
+    app.markBonusIntroduced();
+    expect(app.nextLesson()).toBe("final");
+    app.markFinalRevealed();
+    expect(app.nextLesson()).toBe(null);
+  });
+
+  it("every combination of lessons due at once: each once, in the fixed order", async () => {
+    const probe = await startApp();
+    const stars = Object.fromEntries(probe.TIERS.flatMap((t) => t.levels).map((l) => [l.key, ALL]));
+    const order = ["codex", "shop", "ranked", "bonus", "final"] as const;
+    const pattern = probe.fixedEntryPattern();
+    // (what is saved once a lesson is done)
+    const done = {
+      codex: ["discoveries-v1", { 1: pattern }], shop: ["shop-lesson-v1", 2],
+      ranked: ["ranked-announced-v1", true], bonus: ["bonus-intro-v1", true], final: ["final-revealed-v1", true],
+    } as const;
+    for (let due = 0; due < 32; due++) {
+      saved.clear();
+      const left = order.filter((_, i) => (due >> i) & 1);
+      const app = await startApp({
+        "tutorial-done-v1": true, "progress-v1": stars,
+        "wallet-v1": { version: 3, coins: 400, unlocked: [], rewarded: probe.TIERS.map((t) => t.id) },
+        ...Object.fromEntries(order.filter((l) => !left.includes(l)).map((l) => done[l])),
+      });
+      const finish = {
+        codex: () => app.discover(app.TIERS[0], pattern),
+        shop: () => { app.advanceShopLesson(); app.advanceShopLesson(); },
+        ranked: app.finishRankedLesson, bonus: app.markBonusIntroduced, final: app.markFinalRevealed,
+      };
+      for (const lesson of left) {
+        expect(app.nextLesson(), left.join()).toBe(lesson);
+        finish[lesson]();
+      }
+      expect(app.nextLesson(), left.join()).toBe(null);
+    }
+  }, 20_000);
+
+  it("the tutorial comes before every other lesson (ranked bought open meanwhile)", async () => {
+    const app = await startApp({ "wallet-v1": { version: 3, coins: 0, unlocked: [4], rewarded: [] } });
+    expect(app.rankedLessonDue()).toBe(true);
+    expect(app.nextLesson()).toBe("tutorial");
   });
 
   it("a player who already owns a color skips the shop lesson (the wallet read first)", async () => {
@@ -257,6 +371,27 @@ describe("coins", () => {
     expect(app.coins()).toBe(app.STARTING_COINS + app.STAGE_REWARD);
   });
 
+  it("hints come in a random order, the same every time: no kind of move and no place on the board first", async () => {
+    const app = await startApp();
+    let forces = 0, expectedForces = 0, rows = 0, expectedRows = 0, count = 0;
+    for (const level of app.ALL_TIERS.flatMap((t) => t.levels)) {
+      for (const goal of ["flips", "moves"] as const) {
+        const hints = app.solutionFor(level, goal);
+        expect(app.solutionFor(level, goal)).toEqual(hints);
+        expect(hints.map((m) => m.tile).sort((a, b) => a - b)).toEqual((goal === "flips" ? level.solutionFlips
+          : [...level.solutionMoves.flips, ...level.solutionMoves.forces]).slice().sort((a, b) => a - b));
+        // (the first hint, against the average of all its moves)
+        rows += hints[0].tile;
+        expectedRows += hints.reduce((n, m) => n + m.tile, 0) / hints.length;
+        if (hints[0].kind === "force") forces++;
+        expectedForces += hints.filter((m) => m.kind === "force").length / hints.length;
+        count++;
+      }
+    }
+    expect(Math.abs(forces - expectedForces) / count).toBeLessThan(0.02);
+    expect(Math.abs(rows - expectedRows) / count).toBeLessThan(0.5); // (in tiles, of 0 to 24)
+  });
+
   it("a hint costs 5 coins, and there are no more hints than moves in the solution", async () => {
     const app = await startApp({ "wallet-v1": { coins: 100 } });
     const level = app.TIERS[0].levels[0];
@@ -295,6 +430,19 @@ describe("purchases (coins bought with real money)", () => {
 });
 
 describe("saves from older versions", () => {
+  it("1.0.9 to 1.1.0: the levels that were replaced give their stars to the new ones, and keep them for a rollback", async () => {
+    const old109 = JSON.parse(readFileSync("e2e/saves/levels-1.0.9.json", "utf8")) as { tiers: { levels: { board: string }[] }[] };
+    const probe = await startApp();
+    const stars = Object.fromEntries(old109.tiers.flatMap((t) => t.levels).map((l) => [probe.standardForm(l.board), ALL]));
+    let app = await startApp({ "tutorial-done-v1": true, "progress-v1": stars });
+    for (const tier of app.TIERS) expect(app.isTierComplete(tier), tier.name).toBe(true);
+    expect(app.isFinalOpen()).toBe(true);
+    const total = app.totalStars();
+    expect(readSaved("progress-v1")).toMatchObject(stars); // (1.0.9 still finds every star)
+    app = await restartApp();
+    expect(app.totalStars()).toBe(total);
+  });
+
   it("version 1: bought groups of levels by place become groups by minMoves", async () => {
     const app = await startApp({ "wallet-v1": { coins: 30, grades: ["5:1"] } });
     expect(readSaved("wallet-v1").grades).toEqual(["5/4"]);
@@ -376,11 +524,12 @@ describe("the Codex", () => {
   });
 
   it("a completed stage earns one entry, of 1 up to its number of forces, that flips can solve", async () => {
-    const app = await startApp();
+    const app = await startApp({ "tutorial-done-v1": true });
     const beta = app.TIERS[1];
     expect(app.discover(beta, 1)).toBe(false); // (not completed yet)
     for (const level of beta.levels) app.award(level, ALL);
     expect(app.entriesToClaim()).toBe(1);
+    expect(app.codexOpen()).toBe(false); // (it waits there: Alpha's opens the Codex)
     expect(app.discover(beta, 0)).toBe(false); // (no forces)
     expect(app.discover(beta, 0b111)).toBe(false); // (Beta: at most 2)
     const tile = [...Array(25).keys()].find((k) => app.discover(beta, 1 << k));
@@ -390,18 +539,28 @@ describe("the Codex", () => {
     expect((await restartApp()).entryOf((await restartApp()).TIERS[1])).toBe(1 << tile!);
   });
 
-  it("Alpha's entry makes itself: Alpha 2's pattern, once its flips-only star is earned", async () => {
-    const app = await startApp();
+  it("Alpha's entry opens the Codex: earned with Alpha 2's flips-only star, only its own board", async () => {
+    let app = await startApp({ "tutorial-done-v1": true });
+    const [one, two] = app.TIERS[0].levels;
+    app.award(one, ALL);
+    app.award(two, app.STAR_SOLVED | app.STAR_MOVES);
+    expect(app.codexOpen()).toBe(false);
+    expect(app.discover(app.TIERS[0], 1 << 18)).toBe(false);
+    app.award(two, app.STAR_FLIPS);
+    app = await restartApp(); // (closed before it was made: still due)
     const alpha = app.TIERS[0];
-    for (const level of alpha.levels) app.award(level, app.STAR_SOLVED);
-    expect(app.claimAutoEntry()).toBe(false); // (no flips star on Alpha 2 yet)
-    expect(app.entriesToClaim()).toBe(0); // (nothing to make by hand)
-    app.award(alpha.levels[1], app.STAR_FLIPS);
-    expect(app.claimAutoEntry()).toBe(true);
-    expect(app.claimAutoEntry()).toBe(false); // (once)
-    expect(app.entryOf(alpha)).toBe(1 << 18); // (Alpha 2: the solved board with tile 18 forced)
-    expect(app.discover(alpha, 1)).toBe(false);
+    expect(app.codexOpen()).toBe(true);
+    expect(app.codexLessonDue()).toBe(true);
+    expect(app.discover(alpha, 1)).toBe(false); // (another pattern)
+    expect(app.discover(alpha, 1 << 18)).toBe(true); // (Alpha 2: the solved board with tile 18 forced)
+    expect(app.codexLessonDue()).toBe(false);
     expect(app.resetEntry(alpha)).toBe(false); // (can't be reset)
+  });
+
+  it("a player who made an entry before that rule keeps the Codex", async () => {
+    const app = await startApp({ "tutorial-done-v1": true, "discoveries-v1": { 2: 1 } });
+    expect(app.codexOpen()).toBe(true);
+    expect(app.codexLessonDue()).toBe(false);
   });
 });
 

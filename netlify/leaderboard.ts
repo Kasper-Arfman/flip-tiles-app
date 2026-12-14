@@ -38,12 +38,12 @@
 // can't be checked (the levels are played offline, nothing of them is sent). It counts towards
 // the overall leaderboard as one leaderboard more (see rank).
 import {
-  ALL_BOARDS, TIME_LIMIT, checkGame, statsOf,
+  ALL_BOARDS, TIME_LIMIT, checkGame, pointsAt, statsOf,
   type BoardId, type GameRecord, type Stats,
 } from "../src/ranked/rules";
 import { HIDDEN_NAME, cleanName, isOffensive } from "../src/ranked/names";
 
-export { cleanName };
+export { cleanName, pointsAt };
 
 export interface KeyValueStore {
   get(key: string): Promise<string | null>;
@@ -161,8 +161,10 @@ interface Index {
 // The way the leaderboards are worked out (rank): one more whenever it changes, so the first
 // rebuild after such an update works them all out again at once (else the stored ones, made the
 // old way, would stay until someone plays or the daily rebuild). 2: points and medals; 3: the bonus
-// stars counting overall too; 4: the score's rate from 25% down to 10% over the first 50 games (scoreRate).
-const RANKING = 4;
+// stars counting overall too; 4: the score's rate from 25% down to 10% over the first 50 games (scoreRate);
+// 5: Peter counts as a player for the points, POINTS_CURVE from 4 to 4.394, and
+// the score's rate from 40% down to 10% over the first 15 games.
+const RANKING = 5;
 
 // A test deploy shows the live site's players too (functions/ranked.mts: live), so a new version
 // of the ranking can be judged on the real leaderboards before it goes live. Their summaries are
@@ -215,23 +217,17 @@ interface Row {
   medals?: Medals; // overall: see Entry
 }
 
-// The overall ranking: points, 0 to 100, smooth in a player's place. On each leaderboard a player
-// at place r of N real players (Peter doesn't count) earns, with x = (r - 1) / (N - 1) from 0 (1st)
+// The overall ranking: points (pointsAt, in src/ranked/rules.ts: the app shows them too), 0 to 100, smooth in a player's place. On each leaderboard a player
+// at place r of N players (Peter, always last, counts as one) earns, with x = (r - 1) / (N - 1) from 0 (1st)
 // to 1 (last):  (e^(-POINTS_CURVE x) - e^(-POINTS_CURVE)) / (1 - e^(-POINTS_CURVE)),  from 1 (1st) to 0
-// (last); alone on a leaderboard: 1. POINTS_CURVE sets the curve: near 0 it is straight (each place
-// the same), larger gives the top places more. At 4: the middle of a leaderboard earns 0.12, the top
-// quarter 0.35, the top 10% 0.66. A place more or less changes little: no jumps. Overall: the average
-// over all leaderboards that have players, one not played counting 0 (so 100: 1st everywhere; 0:
-// last everywhere, or nowhere; playing one more never costs points). Medals are simply the 1st, 2nd
+// (last, so Peter: every real player earns more; not on the bonus stars, which have no Peter); alone on a leaderboard: 1. POINTS_CURVE sets the curve: near 0 it is straight (each place
+// the same), larger gives the top places more. At 4.394: the middle of a leaderboard earns 0.10, the top
+// quarter 0.33, the top 10% 0.64. A place more or less changes little: no jumps. Overall: the average
+// over all leaderboards that have real players, one not played counting 0 (so 100: 1st everywhere;
+// playing one more never costs points). Medals are simply the 1st, 2nd
 // and 3rd places of each leaderboard (golds, silvers, bronzes, counted overall: shown, but the
 // points decide the order).
 export type Medals = [number, number, number]; // how many golds, silvers, bronzes
-export const POINTS_CURVE = 4;
-export function pointsAt(place: number, players: number): number {
-  const x = players > 1 ? (place - 1) / (players - 1) : 0;
-  const low = Math.exp(-POINTS_CURVE);
-  return (Math.exp(-POINTS_CURVE * x) - low) / (1 - low);
-}
 interface StoredBoard {
   updated: number; // ms since 1970
   rows: Row[];
@@ -272,12 +268,12 @@ function rank(index: Index, hidden: Map<string, string>): Map<BoardId, Row[]> {
   // most stars first). Medals: the 1st, 2nd and 3rd places. Peter comes last, with no points.
   const players = new Map<string, Row & { score: number; boards: number; medals: Medals }>();
   let played = 0; // (the leaderboards with players: the average is over these)
-  const count = (list: Row[], real: number, timed: boolean) => {
-    if (real > 0) played++;
+  const count = (list: Row[], timed: boolean) => {
+    if (list.some((row) => row.k !== PETER.k)) played++;
     list.forEach((row, i) => {
       if (row.k === PETER.k) return;
       const p = players.get(row.k) ?? { ...row, value: 0, games: 0, score: 0, boards: 0, medals: [0, 0, 0] };
-      p.value += pointsAt(i + 1, real);
+      p.value += pointsAt(i + 1, list.length);
       if (i < 3) p.medals[i]++;
       // (the average score, for equal points: of the timed leaderboards only)
       if (timed) {
@@ -288,8 +284,8 @@ function rank(index: Index, hidden: Map<string, string>): Map<BoardId, Row[]> {
       players.set(row.k, p);
     });
   };
-  for (const list of boards.values()) count(list, list.length - 1, true);
-  count(bonus, bonus.length, false);
+  for (const list of boards.values()) count(list, true);
+  count(bonus, false);
   const overall = [...players.values()].map((p) => ({ ...p, value: 100 * p.value / played }));
   // (no timed leaderboard: an average of the worst there is, so behind the others when equal)
   const average = (p: { score: number; boards: number }) => (p.boards ? p.score / p.boards : TIME_LIMIT);

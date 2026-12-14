@@ -36,7 +36,9 @@ two guided steps (a plus in the middle, 1 flip; a single odd tile diagonally nex
 1 force). The one other single-tile board that flips alone can also clear (the middle tile) is
 Alpha's bonus level (`ALPHA_LEVELS`): so the stages have 666 stars, the number at which the final
 challenge opens. β Beta (2 flips) is made by hand too (`BETA`): the random 2-flip boards
-were too trivial, so it has 4 chosen ones, each given by its two flips as (row, column). Then
+were too trivial, so it has 4 chosen ones, each given by its two flips as (row, column). The
+first two are the tutorial's last steps, one ending green and one yellow. The first (two plus signs)
+replaced a level after 1.0.9; the stars on that one are copied to it (`REPLACED` in `progress.ts`). Then
 γ Gamma (3 flips) up to μ Mu (12 flips). Rotations, mirror images and color swaps of a board
 are the same puzzle, so each is kept only once; it is shown turned or mirrored at random, and in
 each grade half the levels end on each color, so the color to aim for can't be guessed.
@@ -66,7 +68,7 @@ Result of the current run:
 |---|---|---|---|
 | α Alpha (1) | made by hand | 1 | 2 |
 | β Beta (2) | made by hand | 2 | 4 |
-| γ Gamma (3) | 318 | 3 | 8 |
+| γ Gamma (3) | 318 | 3 | 8 (γ 1 made by hand: 3 forces or 3 flips) |
 | δ Delta (4) | 1,660 | 4 | 12 |
 | ε Epsilon (5) | 87 | 3–4 | 16 (8 + 8) |
 | ζ Zeta (6) | 2,176 | 3–5 | 20 (4 + 8 + 8) |
@@ -122,7 +124,7 @@ its 11 warm-ups from them at random, each turned, mirrored and maybe color-swapp
 nothing and nothing is saved about them.
 
 In the game:
-- **They are bought with coins, once their stage is complete** (every star): 150 coins; the
+- **They are bought with coins, once their stage is complete** (every star), and Theta too (that introduces them): 150 coins; the
   others by their size, Alpha's 10, Beta's 25, Gamma's to Epsilon's 50, Zeta's 100, Mu's 200
   (`bonusCostOf` in `progress.ts`). They are offered on the home screen, on a blue strip
   joined to the bottom of the stage's card ("Bonus levels, 56 new puzzles", and *Unlock for
@@ -136,7 +138,7 @@ In the game:
   The purchase is saved per stage (by the bonus levels' id), not per level: bonus levels added in
   an update are open to whoever bought them.
 - **On the home screen**, once they are bought, the stage's card gets a second bar right under
-  its first, for the bonus stars, and the card then opens on the bonus levels.
+  its first, for the bonus stars, and the card then opens on the bonus levels (on the normal levels again once the stage is mastered).
 - **In the stage**, a small round button in the top bar, like a phone's camera switch (two
   arrows round a small grid), goes to the stage's own levels and, from there, back to the bonus
   levels. Both sides keep the levels in the same place and size: the stage's side has an empty

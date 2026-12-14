@@ -18,10 +18,14 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   picks a mode (*Flips only*, the default, or *Fewest moves*) and a difficulty (the number of
   moves of the solution: 4 to 12 flips, or 4 to 8 moves), and gets a random puzzle made on the spot
   (`puzzles.ts`: random moves on a solved board, kept only when the solvers confirm it can't be
-  done in fewer). Ranked itself opens with stage Delta: until then its card on the home screen
+  done in fewer, and for Fewest moves that it needs at least one force). Ranked itself opens with stage Delta: until then its card on the home screen
   is locked ("Unlock stage Delta to open", `isRankedOpen` in `progress.ts`), and once Delta opens
-  a popup says so, once, which only *Got it* closes (`announceRanked` in `home.ts`). Each
-  difficulty opens with a stage, as soon as that stage is open: its stars don't matter
+  the ranked lesson starts, once: a popup says so and the Ranked card must be opened
+  (`announceRanked` in `home.ts`). Then tips explain the lobby (*Play Ranked*) one part at a
+  time: your time, the game modes, the leaderboard of the mode chosen (which must be opened),
+  Across the Board and its score, and last the question marks that explain the time and the
+  points (`lobbyLesson` and `boardLesson` in `ranked.ts`).
+  Each difficulty opens with a stage, as soon as that stage is open: its stars don't matter
   (`unlock.ts`):
   - *Flips only* n: stage n (4 Delta, 5 Epsilon, ..., 12 Mu);
   - *Fewest moves* n: stage 2n − 4, every other stage (4 Delta, 5 Zeta, 6 Theta, 7 Kappa, 8 Mu).
@@ -29,9 +33,11 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   A locked difficulty shows a lock and the Greek letter of its stage; tapping it opens a popup
   with the stage's name and how many more stars it needs.
 
-  The lobby has *How ranked works* as underlined text under Play; it opens the rules in a popup.
-  Its buttons: the trophy (top right) opens Top Ranked Players, the high-scores list (in Your
-  record) the leaderboard of the mode and difficulty chosen.
+  The lobby shows both modes with all their difficulties on one card; one tap chooses both.
+  The *?* (top right) opens *How ranked works*, the rules, in a popup. The trophy (on the card
+  with the modes) opens Across the Board, the high-scores list (in Your
+  record) the leaderboard of the mode and difficulty chosen. *Reset progress*, under Play, deletes
+  every ranked game, here and on the server (`resetRanked` in `online.ts`), after typing "reset".
 
   The rules, in `rules.ts`, are shared with the server:
   - a stopwatch runs from the moment the puzzle appears; 5 minutes, or it's a loss;
@@ -39,14 +45,15 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
     on the levels;
   - no hints to buy, but from 3:00 the board shows one move of a solution, and one more every 30
     seconds (`HINT_AFTER`, `HINT_EVERY` and `hintsAt` in `rules.ts`; the solution is
-    `hintSolution` in `puzzles.ts`), marked like the hints on the levels;
-  - the Codex stays open (the clock keeps running);
+    `hintSolution` in `puzzles.ts`, its moves in a random order), marked like the hints on the levels;
+  - the Codex stays open (the clock keeps running), at the top right, as on a level; the back
+    arrow gives up, after asking ("Leave? It counts as a loss.");
   - the rank on a leaderboard is the *score*: a weighted average time that starts at 5:00 and
-    moves part of the way to each game's time: 25% for the first game, sliding down to 10% at game 50 and from then on (`scoreRate`), so a new player starts at the bottom, climbing
+    moves part of the way to each game's time: 40% for the first game, sliding down to 10% at game 15 and from then on (`scoreRate`), so a new player starts at the bottom, climbing
     takes many good games, and newer games count a little more (`scoreRate` in `rules.ts`).
     Everyone is on a leaderboard from their first game there;
   - a loss (time's up, giving up, leaving) counts as a *penalty* F, chosen so that 5 *good
-    games* (`RECOVER_GAMES`) (each in half your score s) bring you back to where you were. With w the rate (10% after 50 games) and
+    games* (`RECOVER_GAMES`) (each in half your score s) bring you back to where you were. With w the rate (10% after 15 games) and
     r = 1 − w, one loss makes the score r·s + w·F, and n good games after it make it
     rⁿ·(r·s + w·F) + (1 − rⁿ)·s/2. Setting that equal to s gives
 
@@ -56,18 +63,19 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
     lose the full 5:00, but on a leaderboard where people score 0:04 a loss costs about 0:18
     instead of wiping out a long run of fast games. A win slower than the penalty counts as the
     penalty, so finishing is never worse than giving up;
-  - the overall leaderboard, *Top Ranked Players*, ranks by points, 0 to 100 (shown as its *Score*): on every
+  - the overall leaderboard, *Across the Board*, ranks by points, 0 to 100 (shown as *Avg. points*): on every
     leaderboard a player earns from 1 (1st) to 0 (last) by their place, on a curve that gives the
-    top places more (`pointsAt`, `POINTS_CURVE` in `netlify/leaderboard.ts`), and overall is the
+    top places more (`pointsAt`, `POINTS_CURVE` in `src/ranked/rules.ts`; the lobby shows them, times 100, as your
+    *Points*, with a *?* that shows what some places give), and overall is the
     average over all leaderboards that have players, one not played counting 0. The *Bonus stars*
     leaderboard counts as one of them too. Medals: the 1st, 2nd and 3rd places of every
     leaderboard, shown but not deciding the order. Times are shown in minutes and seconds;
   - *Peter Pathetic*, a made-up player, is on every leaderboard with the worst score (5:00, no
-    games), so none is empty; he always comes last overall (`netlify/leaderboard.ts`);
+    games), so none is empty; he counts as a player for the points, so every real player earns some; he always comes last overall (`netlify/leaderboard.ts`);
   - one more leaderboard, *Bonus stars*, isn't ranked games: the stars a player earned on the
     bonus levels, the most first, for every player who joined and has at least one (also without
     ranked games). The app sends its count with the games, and again whenever it changed. It
-    counts towards Top Ranked Players as one leaderboard more (so a player with bonus stars and no
+    counts towards Across the Board as one leaderboard more (so a player with bonus stars and no
     ranked games is there too), has no Peter, and can't be checked by the server (the bonus levels
     are played offline), like the scores the app reports.
 
@@ -116,8 +124,8 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   under way. With every star earned the stage is complete: the bar turns gold, the card gets a
   gold trim and a crown with "Completed", and a sheen of light sweeps over it now and then
   (`.tier-card.complete` in `styles/screens/home.css`). Completing a stage pays 50 coins (`STAGE_REWARD`):
-  the solve that earns its last star shows "Stage complete!" without buttons and goes to the
-  menu by itself, where "+50" rises from the stage's card and its coins burst out and fly into
+  the solve that earns its last star shows "Stage complete!" with only a *Main menu* button, to the home screen,
+  where "+50" rises from the stage's card and its coins burst out and fly into
   the coin pouch, which counts up (`payStageRewards` in `progress.ts`, `flyCoins` in `home.ts`;
   the wallet remembers which stages were paid, so each pays once). A stage's bonus levels, bought
   for 150 coins once it is complete (others by their size: Alpha's 10, Beta's 25, Gamma's to Epsilon's 50, Zeta's 100,
@@ -135,16 +143,27 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   unlocked for 50 coins (`GRADE_UNLOCK_COST`). Locked or open is not saved: it follows from the
   stars every time (only coin purchases are saved), so only stars on levels that are in the game
   count.
-- **First time: the tutorial.** The app opens a new player in level α 1 (a gold plus on green):
+- **First time: the tutorial.** The app opens a new player in level α 1 (a yellow plus on green):
   a hand over the middle tile shows a tap, with "Tap to flip" under it, on the board. Solved, the
-  only button is *Next level*, to α 2 (one green tile in gold), where the hand shows a tap and
-  hold ("Tap and hold to force"). In each step only that move on that tile works, so it is always
+  only button is *Continue*, to α 2 (one green tile in yellow), where the hand shows a tap and
+  hold ("Tap and hold to force"). In these two steps only that move on that tile works, so each is always
   solved; the presses are caught on their way down to the board (`capture`) and only the right
   one is let through. (So the levels have no "Tap to flip, tap and hold to force" caption.) The
   hand is a white cartoon hand with a dark outline, tilted a little, the way casual games draw
   it (drawn from the "hand-pointer" icon of Font Awesome Free, CC BY 4.0); a hold is shown the common way, as a hollow ring that a growing disc
-  fills, like a loading circle. Solving it ends the tutorial, with
-  5 stars (`tutorialStep` in `progress.ts`, `guided` in `level.ts`). Until then every other
+  fills, like a loading circle. Those two give 5 stars, which open Beta. Then the home
+  screen: a popup says what a stage is, only Beta's card can be tapped, and on its screen only β 1
+  (`tutorialScreen` in `progress.ts`, `pointAt` in `codex.ts`). Beta's four levels have a safety net
+  (`screens/practice.ts`): β 1, two separate plus signs, which turns
+  green, and β 2, two flips at the edge, which turns yellow, after a popup that a puzzle can end in
+  either color; β 3 and 4 no longer say which color. There a wrong tile flips, a popup says so, and it flips back; after two wrong ones
+  the hand shows a right tile. Only the button closes these popups (`onlyButtonsClose`). That completes Beta: home again, its coins
+  come in with a popup about them, they are spent in the shop (its lesson, below), and Gamma is opened the same way. On γ 1 a
+  popup explains the three stars, and it is solved twice: with 3 forces (the hand shows each), then the
+  same board with 3 flips (a wrong one flips back, as in Beta). Then home
+  again: a popup leads to α 2, where the player must buy a hint for its flips-only star,
+  hide and show it with that star, and flip the tile it marks (`hintLessonDue`), and two popups wrap it up. That ends the tutorial, on Gamma's screen (`tutorialStep` in `progress.ts`, `guided` in `level.ts`). The levels of Alpha and Beta show only the board and what to do (and the forces from
+  α 2 on, a count of the flips in Beta): no name, coins, goals or stars, though the stars are earned (17 of 18). Until the end every other
   screen leads back to the step they are at, and there is no back arrow, Retry, hints, or
   stepping back. A player with stars elsewhere never gets it. How to play stays behind the ?.
 - **Stages.** In the app the difficulty tiers are stages named after the Greek letters: Alpha
@@ -199,10 +218,12 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   again undoes it and its mark goes away. This is in the widget (`draw` in
   `FlipTilesElement.ts`), so the replays show it too. Once solved, these marks and the hints'
   fade out after a moment (so the last move is seen filling its slot), for the celebration.
-- **Hints.** On a level, the goals "N moves" and "N flips" are buttons: tap one to show its
-  hints on the board, and buy the next hint for 10 coins (`HINT_COST`) with the Hint button, at
+- **Hints.** On a level, the goals "N moves" and "N flips" are buttons: tap one to show or
+  hide its hints on the board (on opening a level, hints bought before for a star not earned yet
+  show at once), and buy the next hint for 10 coins (`HINT_COST`) with the Hint button, at
   the top right above the goals (with ▶ Replay next to it once there is a solve to watch; no
-  text around them). A hint marks one move of a
+  text around them). The hints come in a random order, forces and flips alike, always the same
+  for a level (`solutionFor` in `progress.ts`). A hint marks one move of a
   solution for that goal: a hollow diamond (a slot), gold = flip that tile, red = force it, and
   making the move fills the slot with its diamond. A tile that needs both gets the two slots
   side by side, slightly apart. All of these marks are in `flip-tiles.css`. The solutions are
@@ -243,29 +264,35 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   the flips-only solution then stays visible, as gold diamonds, on this screen and in the
   *Codex* popup on every level. That popup shows all 12 as a grid of boards with nothing but
   their flips-only solutions (gray until made). (Not the fewest moves: for these patterns that is
-  nearly always just forcing their tiles, nothing to learn.) Alpha's entry isn't made by the
-  player: it is Alpha 2's pattern, added by itself when Alpha 2 earns its flips-only star, with a
-  popup that points at the Codex button (`claimAutoEntry` in `progress.ts`); it can't be reset. Flips alone solve only one board in four, so tiles that can't
+  nearly always just forcing their tiles, nothing to learn.) Alpha's entry is the
+  first one and opens the Codex: it is earned with Alpha 2's flips-only star (the one the tutorial
+  doesn't give), it can only be Alpha
+  2's own pattern, and it can't be reset. Until then there is no Codex and no button to it
+  (`codexOpen` in `progress.ts`); entries of stages completed earlier wait there. Flips alone solve only one board in four, so tiles that can't
   lead to a solvable pattern are gray, worked out again after every force (`tilesToForce`). The solution is calculated on the phone (`solveFlips` in
   `flipTiles.ts`): the flips of the first row, 32 ways, decide all the others, for both solved
   colors, and the shortest is kept. (Saved under the key `discoveries-v1`, the feature's old name: renaming a saved key would lose what players made.) One entry can be cleared for 25 coins, all of them for 100
   (or 25 each when there are fewer than four; Alpha's stays). Only a completed stage earns a new one.
-  **The Codex lesson:** once Beta is complete, its entry must be made before anything else (Alpha's
-  often comes later): every screen leads to the Codex, grayed out around Beta's card with no back
-  arrow, and its editor closes only by Discover, also after the app is closed and opened again
-  (`codexLessonDue` in `progress.ts`, saved as `codex-lesson-v1`; once only, a reset later doesn't
-  bring it back).
-- **A lesson as stages are cleared.** Beta: the Codex (above). Delta: **the shop**. Once its 50
+  **The Codex lesson:** once Alpha's entry is earned, it must be made before anything else: every
+  screen leads home, where a popup says what the Codex is and leads there (*Take me there*). The
+  Codex is grayed out around Alpha's card, with a tip pointing at it and no back arrow; only its Discover can be tapped. In its editor all tiles look
+  available, but only the tile of Alpha 2's pattern works, with the tapping hand on it; only Discover closes it, also after the app is closed
+  and opened again (`codexLessonDue` in `progress.ts`: due as long as the entry is earned and not made).
+- **One lesson at a time.** More than one can be due at once (the star that earns the Codex may also
+  open ranked). `nextLesson` in `progress.ts` picks the one to do, in a fixed order: the tutorial,
+  the Codex, the shop, ranked, bonus levels, the final challenge's reveal. The home screen starts
+  only that one, and the next when the player is back there.
+- **A lesson as stages are cleared.** Alpha, with its flips-only star: the Codex (above). Beta: **the shop**, in the tutorial, before Gamma is opened. Once its 50
   coins have flown into the pouch, a popup spotlights the shop button and leads there; the shop is
   grayed out around one mystery box at a time, with no way back: first a color, which can only be
   put on (*Use it*), then a shape, which can only be kept (*Later*: put on any time, in Shapes),
   then "That's the shop!". Until it is done only the home screen and the shop open, also after the
   app is closed (`shopLessonStep` in `progress.ts`, saved as `shop-lesson-v1`; a player short of
   coins for the box gets what is missing; one who already found a color or shape skips it).
-  Epsilon: **bonus levels**. Before it is cleared none are offered anywhere (a cleared stage just
-  looks Completed: `bonusesShown`). Then, on the home screen (the page held still): Epsilon's card
-  at the top, its bonus strip spotlit, a popup whose only button buys Epsilon's bonus levels (coins
-  made up if short); then the bonus stars' count appears (0), spotlit with a tip under it, and
+  Theta: **bonus levels**. Before it is cleared none are offered anywhere (a cleared stage just
+  looks Completed: `bonusesShown`; a player who met them earlier, when they came with Epsilon, keeps them). Then, on the home screen (the page held still): Beta's card (every player completes Beta, in the tutorial)
+  at the top, its bonus strip spotlit, with a popup that says what bonus levels are; then a tip points at the
+  strip, the only thing to tap, which buys Beta's bonus levels (coins made up if short); then the bonus stars' count appears (0), spotlit with a tip under it, and
   only it can be tapped: it opens their leaderboard. Done then, not before, also if the app is
   closed in between (`bonusIntroDue`, saved as `bonus-intro-v1`; `announceBonus` and
   `showBonusStars` in `home.ts`).

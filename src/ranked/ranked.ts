@@ -163,6 +163,15 @@ export function leave() {
   save();
 }
 
+// All ranked games gone from this device: every record empty, every time back at the start
+// (online.ts, resetRanked, which also deletes them on the server)
+export function clearGames() {
+  saved.games = [];
+  saved.uploaded = [];
+  saved.refused = [];
+  save();
+}
+
 export const pendingGames = () => saved.games.filter((g) => !saved.uploaded.includes(g.id));
 
 export function markUploaded(ids: string[], refused: string[] = []) {

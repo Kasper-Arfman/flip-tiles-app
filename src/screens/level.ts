@@ -19,25 +19,21 @@
 import { createFlipTiles } from "../game/createFlipTiles";
 import type { FlipTilesChange, FlipTilesControls } from "../game/FlipTilesElement";
 import { TIERS, findTier, levelName, nextLevel, type Level } from "../levels/levels";
-import { go } from "../nav";
+import { currentRoute, go } from "../nav";
 import { sound } from "../sound";
 import {
-  ALL_STARS, HINT_COST, STAR_FLIPS, STAR_MOVES, STAR_SOLVED, award, buyHint, claimAutoEntry, coins, countStars,
-  finishTutorial, hasRecordedSolves, hintNudgeDue, hintsBought, isLevelOpen, isTierComplete, markHintNudged, recordSolve,
+  ALL_STARS, HINT_COST, STAR_FLIPS, STAR_MOVES, STAR_SOLVED, award, buyHint, codexOpen, coins, countStars,
+  finishTutorial, hasRecordedSolves, hintLessonDue, hintNudgeDue, hintsBought, isLevelOpen, isTierComplete, markHintNudged, nextLesson, recordSolve,
   solutionFor, starsOf, tutorialStep, type HintGoal,
 } from "../progress";
-import { announceAutoEntry, openCodex, popup } from "./codex";
+import { onlyButtonsClose, openCodex, pointAt, popup } from "./codex";
+import { HAND, PRACTICE_GOALS, practise, tell } from "./practice";
 import { showBonusTabOf } from "./tier";
 
-// The tutorial's hold step (1.2): a dark overlay over the screen with two holes, the tile to hold
-// with the hand and its words under it, and the forces row; taps go through it. The talk box under
-// the forces row (.forces-note) is over it, its arrow moved under the force's diamond.
+// The tutorial's hold step (1.2): a dark overlay over the screen with a hole, the tile to hold with
+// the hand and its words under it; taps go through it.
 function spotlightHold(screenEl: HTMLElement, tile: HTMLElement | null): Element | undefined {
-  const row = screenEl.querySelector<HTMLElement>(".available-forces");
-  if (!row || !tile) return undefined;
-  // (the forces row: a rounded box close around its words and diamonds)
-  const box = (r: DOMRect, padX = 8, padY = 3) =>
-    `<rect x="${r.left - padX}" y="${r.top - padY}" width="${r.width + 2 * padX}" height="${r.height + 2 * padY}" rx="10" fill="black" />`;
+  if (!tile) return undefined;
   // (the tile to hold: a large circle, centered on the tile, the hand and its words)
   const circle = (r: DOMRect) =>
     `<circle cx="${r.left + r.width / 2}" cy="${r.top + r.height / 2}" r="${1.5 * (Math.max(r.width, r.height) / 2 + 6)}" fill="black" />`;
@@ -45,34 +41,36 @@ function spotlightHold(screenEl: HTMLElement, tile: HTMLElement | null): Element
     const left = Math.min(a.left, b.left), top = Math.min(a.top, b.top);
     return new DOMRect(left, top, Math.max(a.right, b.right) - left, Math.max(a.bottom, b.bottom) - top);
   };
-  // (the row's words and diamonds only, not its full width or height)
-  const inner = [...row.childNodes].filter((n) => !(n instanceof Element && n.matches(".forces-note"))).reduce<DOMRect | null>((acc, n) => {
-    const range = document.createRange();
-    range.selectNodeContents(n);
-    const r = range.getBoundingClientRect();
-    if (!r.width) return acc;
-    return acc ? union(acc, r) : r;
-  }, null) ?? row.getBoundingClientRect();
   // (the tile, with the hand and its words under it)
   const guide = screenEl.querySelector<HTMLElement>(".touch-guide");
   const around = [...(guide?.querySelectorAll<HTMLElement>(".touch-finger, .touch-text") ?? [])]
     .reduce((box, el) => union(box, el.getBoundingClientRect()), tile.getBoundingClientRect());
+  return overlayWithHoles(screenEl, circle(around));
+}
+
+// The overlay itself, with its holes: black shapes, in the screen's pixels
+function overlayWithHoles(screenEl: HTMLElement, holes: string): Element {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("class", "hold-spotlight");
   svg.innerHTML = `<defs><mask id="hold-holes">
       <rect width="100%" height="100%" fill="white" />
-      ${circle(around)}
+      ${holes}
     </mask></defs>
     <rect class="spotlight-overlay" width="100%" height="100%" mask="url(#hold-holes)" />`;
   screenEl.append(svg);
-  // (the talk box's arrow under the force's diamond)
-  const note = screenEl.querySelector<HTMLElement>(".forces-note");
-  const gem = row.querySelector<HTMLElement>(".force-slot");
-  if (note && gem) {
-    const g = gem.getBoundingClientRect();
-    note.style.setProperty("--arrow-x", `${g.left + g.width / 2 - note.getBoundingClientRect().left}px`);
-  }
   return svg;
+}
+
+// The hint lesson (showHint, toggleHint): all dark but a circle around the hint's diamond, and the
+// star to tap, if any (with room for its pulsing ring)
+const HOME_SHOWN_MS = 800; // the home screen at the tutorial's end, before Gamma opens
+const HINT_SHOWN_MS = 2000; // "There is your hint!", before the lesson goes on by itself
+function spotlightHint(screenEl: HTMLElement, tile: HTMLElement, goal?: HTMLElement): Element {
+  const g = goal?.getBoundingClientRect();
+  const t = tile.getBoundingClientRect();
+  return overlayWithHoles(screenEl, `
+    ${g ? `<rect x="${g.left - 8}" y="${g.top - 8}" width="${g.width + 16}" height="${g.height + 16}" rx="16" fill="black" />` : ""}
+    <circle cx="${t.left + t.width / 2}" cy="${t.top + t.height / 2}" r="${0.6 * t.width}" fill="black" />`);
 }
 
 // How long a player may struggle with a level never solved before a popup suggests a hint (at
@@ -93,26 +91,10 @@ const RESULT_TIMING = {
   betweenStars: 0.45, // each next star drops this much later
   starDrop: 0.55, // one star's drop: from big above the board to settled in its socket
   finalePause: 0, // three stars: the finale (glow, jump, "Three stars!") this long after the last star settled
-  menuAfter: 1.35, // the solve that completes a stage: to the menu this long after the last star settled
 };
 // (a star touches its socket 55% into its drop, as in the star-land keyframes: the ring, the
 // sparks and the ding come then)
 const TOUCHDOWN = 0.55;
-
-// The tutorial's hand, the way casual games draw it: a white cartoon hand with a dark outline,
-// tilted a little, so it shows on any tile color (the dark skins included). Its outline is the
-// "hand-pointer" icon of Font Awesome Free 6.7.2 (fontawesome.com, icons licensed CC BY 4.0)
-// without the lines on its palm, plus short lines between the fingers and a soft shade on the
-// palm's side. Its fingertip is at (168, 0) of its 448 x 512, and it is turned around that point.
-const HAND = `<svg class="touch-finger" viewBox="0 0 448 512" aria-hidden="true">
-  <g transform="rotate(-18 168 0)" stroke="#1b1d22" stroke-linecap="round" stroke-linejoin="round">
-    <path fill="#ffffff" stroke-width="40" paint-order="stroke"
-      d="M128 40c0-22.1 17.9-40 40-40s40 17.9 40 40l0 148.2c8.5-7.6 19.7-12.2 32-12.2c20.6 0 38.2 13 45 31.2c8.8-9.3 21.2-15.2 35-15.2c25.3 0 46 19.5 47.9 44.3c8.5-7.7 19.8-12.3 32.1-12.3c26.5 0 48 21.5 48 48l0 48 0 16 0 48c0 70.7-57.3 128-128 128l-16 0-64 0-.1 0-5.2 0c-5 0-9.9-.3-14.7-1c-55.3-5.6-106.2-34-140-79L8 336c-13.3-17.7-9.7-42.7 8-56s42.7-9.7 56 8l56 74.7L128 40z" />
-    <path fill="#dfe3ea" stroke="none"
-      d="M392 256c13 4 24 16 24 32l0 112c0 50-30 90-74 106c26-28 40-62 40-106l0-112c0-14 4-26 10-32z" />
-    <path fill="none" stroke-width="16" d="M208 200l0 64M285 214l0 52M368 236l0 34" />
-  </g>
-</svg>`;
 
 export function levelScreen(level: Level) {
   showBonusTabOf(level); // (back on its stage's screen: the bonus tab of this level)
@@ -125,18 +107,31 @@ export function levelScreen(level: Level) {
   const goalNames: Record<HintGoal, string> = {
     flips: "Flips-only", moves: plural(level.minMoves, "move"),
   };
-  // A step of the tutorial (a new player's first two levels): a finger shows what to do, and the
-  // only way on is Next level (no back arrow, hints or Retry)
-  const guided = tutorialStep() === level;
-  const endsTutorial = guided && level.number === 2; // solving it finishes the tutorial
+  // A step of the tutorial (a new player's first levels, Alpha and Beta), where the only way on is Continue
+  // (no back arrow, hints or Retry). Alpha 1 and 2: a finger shows the one move to make, a tap and a
+  // hold. Beta: the first puzzles of their own, with a safety net (practice.ts). Nothing on
+  // the screen but the board and what to do (tutorial.css; from the hold step on: the forces too): no name,
+  // coins, goals or stars. The stars are earned all the same, and show from Gamma 1 on
+  const tutorial = tutorialStep() === level;
+  // The tutorial's last step, Gamma 1: a level like any other, but there is no way back, and a popup
+  // first explains the three stars (explainStars). It is solved twice: with 3 forces (the hand
+  // shows each), then, the board set again, with 3 flips (with Beta's safety net)
+  const starLesson = tutorial && level.tier === TIERS[2].id;
+  const forcing = starLesson && !(starsOf(level) & STAR_MOVES);
+  const flipping = starLesson && !forcing;
+  // The very last step: Alpha 2 once more, to buy a hint (below: the hints)
+  const hintLesson = tutorial && hintLessonDue();
+  const guided = tutorial && !starLesson && !hintLesson;
+  const practising = guided && level.tier !== TIERS[0].id;
+  const holding = guided && !practising && level.number === 2;
   // A bonus level: its stars are blue (blue-stars, in icons.css), the big ones of the result too
   const bonusLevel = findTier(level.tier)?.main !== undefined;
 
-  const element = screen(`level-screen${guided ? " guided" : ""}${bonusLevel ? " blue-stars" : ""}`, `
-    ${topbar(levelName(level), guided ? undefined : tierHash, `${coin()} <span class="coin-count">${coins()}</span>`)}
-    <div class="hint-bar"${guided ? " hidden" : ""}>
+  const element = screen(`level-screen${guided ? " guided" : ""}${practising ? " practising" : holding ? " holding" : starLesson ? " star-lesson" : hintLesson ? " hint-lesson" : ""}${bonusLevel ? " blue-stars" : ""}`, `
+    ${topbar(levelName(level), tutorial ? undefined : tierHash, `${coin()} <span class="coin-count">${coins()}</span>`)}
+    <div class="hint-bar"${tutorial && !hintLesson ? " hidden" : ""}>
       <button type="button" class="replay" hidden>▶ Replay</button>
-      <button type="button" class="open-codex">${BULB} Codex</button>
+      <button type="button" class="open-codex"${codexOpen() ? "" : " hidden"}>${BULB} Codex</button>
       <button type="button" class="buy-hint">Hint · ${coin()} ${HINT_COST}</button>
       <button type="button" class="ad-hint primary" hidden>▶ Free hint <small class="ad-left"></small></button>
     </div>
@@ -150,18 +145,23 @@ export function levelScreen(level: Level) {
         ${star(earnedBefore(STAR_FLIPS))}<span>${goalNames.flips}</span><small class="goal-progress">(0/${level.minFlips})</small></button></li>
     </ol>
     <p class="available-forces" role="img">Available forces:
-      ${level.maxForces > 0
+      ${level.maxForces > 0 && !flipping
         ? `<span class="force-slots">${Array.from({ length: level.maxForces }, () => `<i class="force-slot filled"></i>`).join("")}</span>`
-        : "none"}${guided && level.number === 2
-        ? `<span class="forces-note">Forces are limited: this puzzle gives you ${level.maxForces}</span>` : ""}</p>
-    <div class="board-slot"></div>
+        : "none"}</p>
+    <div class="board-slot">
+      ${guided && !practising && !holding ? `<p class="practice-text">Welcome to Flip Tiles. Let's flip your first tile.</p>` : ""}
+      ${holding ? `<p class="practice-text">A tile can either be <strong>flipped</strong> or <strong>forced</strong>.</p>` : ""}
+      ${forcing ? `<p class="practice-text" hidden>Solve it with ${level.maxForces} forces. Tap and hold!</p>` : ""}
+      ${flipping ? `<p class="practice-text">To earn the last star, solve it using only flips.</p>` : ""}
+      ${practising ? `<p class="practice-text">${PRACTICE_GOALS[level.number - 1]} <span class="flips-made">Flips <span class="count">0/${level.minFlips}</span></span></p>` : ""}
+    </div>
     <div class="result" hidden aria-live="polite">
       <div class="result-stars" role="img"></div>
       <p class="result-title"></p>
       <div class="result-bottom">
         <div class="result-buttons">
-          <button type="button" class="again"${guided ? " hidden" : ""}>Retry</button>
-          <button type="button" class="next-level">Next level</button>
+          <button type="button" class="again${forcing ? " to-tap" : ""}"${tutorial && !forcing ? " hidden" : ""}>Retry</button>
+          <button type="button" class="next-level"${forcing ? " disabled" : ""}>Next level</button>
         </div>
       </div>
     </div>`);
@@ -171,8 +171,8 @@ export function levelScreen(level: Level) {
     newGame: false,
     start: level.board,
     maxMoves: 50, // every tile flipped and forced once: no real limit
-    allowForce: level.maxForces > 0,
-    maxForces: level.maxForces,
+    allowForce: level.maxForces > 0 && !flipping,
+    maxForces: flipping ? 0 : level.maxForces,
   }) as HTMLElement & FlipTilesControls;
   element.querySelector(".board-slot")!.append(widget);
 
@@ -194,36 +194,47 @@ export function levelScreen(level: Level) {
   // with what it does written under it. Only that move on that tile works, so the step is always
   // solved (see canPress below).
   let finger: HTMLElement | undefined;
+  let hintedTile: number | undefined; // (Alpha 2's hint: the tile it marks, the only one to press then)
+  let taskShown = !forcing; // (Gamma 1: the hand and the bubble wait for the popup, showTask)
   let spotlight: Element | undefined; // (the hold step's dark overlay)
   let tutorialMove: { tile: number; force: boolean } | undefined;
-  if (guided) {
-    const holding = level.number === 2;
+  if ((guided && !practising) || forcing) {
     const bits = level.board.replace(/\s/g, "");
-    const target = holding ? [...bits].findIndex((b) => bits.split(b).length === 2) : 12; // the odd one / the middle
+    const hold = holding || forcing;
+    const target = forcing ? level.solutionMoves.forces[0]
+      : holding ? [...bits].findIndex((b) => bits.split(b).length === 2) : 12; // the odd one / the middle
     finger = document.createElement("div");
-    finger.className = `touch-guide ${holding ? "hold" : "tap"}`;
+    finger.className = `touch-guide ${hold ? "hold" : "tap"}`;
     finger.setAttribute("aria-hidden", "true");
+    finger.hidden = !taskShown;
     finger.style.setProperty("--x", `${((target % 5) + 0.5) * 20}%`);
     finger.style.setProperty("--y", `${(Math.floor(target / 5) + 0.5) * 20}%`);
     // (a tap: a ripple; a hold: a hollow ring that a growing disc fills, like a loading circle)
-    const press = holding
+    const press = hold
       ? `<span class="hold-track"><span class="hold-fill"></span></span>`
       : `<span class="touch-ring"></span>`;
-    finger.innerHTML = `${press}${HAND}<span class="touch-text">${holding ? "Tap and hold to force" : "Tap to flip"}</span>`;
+    finger.innerHTML = `${press}${HAND}${
+      forcing ? "" : `<span class="touch-text">${holding ? "Tap and hold to force" : "Tap to flip"}</span>`}`;
     widget.querySelector(".board")!.append(finger);
     // 1.1: only a flip (a tap or a click) on the middle; 1.2: only a force (a hold, or a right
     // click) on the odd tile
-    tutorialMove = { tile: target, force: holding };
-    // 1.2: the screen dark but for the tile to hold (with the hand and its words under it) and the
-    // forces row, the talk box under that pointing at the force (spotlightHold)
+    tutorialMove = { tile: target, force: hold };
+    // 1.2: the screen dark but for the tile to hold (with the hand and its words under it)
+    // (spotlightHold)
     if (holding) window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
       if (element.isConnected) spotlight = spotlightHold(element, widget.querySelector<HTMLElement>(`.tile[data-tile="${target}"]`));
     }));
   }
   // The player's presses on the tiles: none once the board is solved (the result is on it; Retry,
   // or < to take the last move back, opens it again), and in the tutorial only its one move
+  // (Alpha), or none while a wrong flip is taken back (Beta)
+  const mayPractise = practising ? practise(element, widget, level)
+    : flipping ? practise(element, widget, level, "Look at the corner: flip the three tiles nearest to it.")
+    : undefined;
   widget.canPress = (tile, force) =>
     !element.classList.contains("level-complete") &&
+    (!hintLesson || (tile === hintedTile && !force)) &&
+    (!mayPractise || mayPractise()) &&
     (!tutorialMove || (tile === tutorialMove.tile && force === tutorialMove.force));
   let resultTimer: number | undefined;
   const hideResult = () => {
@@ -233,6 +244,7 @@ export function levelScreen(level: Level) {
   const goals = [...element.querySelectorAll<HTMLElement>(".goal")];
   const progressMoves = element.querySelector<HTMLElement>('[data-goal="moves"] .goal-progress')!;
   const progressFlips = element.querySelector<HTMLElement>('[data-goal="flips"] .goal-progress')!;
+  const practiceCount = element.querySelector<HTMLElement>(".practice-text .count"); // (Beta, guided)
   const goalButtons = [...element.querySelectorAll<HTMLButtonElement>("button.goal")];
   const buyButton = element.querySelector<HTMLButtonElement>(".buy-hint")!;
   const adButton = element.querySelector<HTMLButtonElement>(".ad-hint")!;
@@ -257,7 +269,7 @@ export function levelScreen(level: Level) {
     // once (no waiting for the next video), as long as today's limit isn't reached
     // (today's videos all watched: it stays, greyed out, "Come back tomorrow")
     const offer = adOffer(true);
-    adButton.hidden = guided || left === 0 || coins() >= HINT_COST || !adsAvailable();
+    adButton.hidden = tutorial || left === 0 || coins() >= HINT_COST || !adsAvailable();
     if (!adButton.classList.contains("busy")) adButton.disabled = !offer.canWatch;
     adLeft.textContent = offer.canWatch ? `${offer.todayLeft} left today` : "Come back tomorrow";
     // (the free hint takes the paid Hint button's place: not enough coins for that one anyway)
@@ -277,7 +289,7 @@ export function levelScreen(level: Level) {
   // Buy one more hint for a goal, and show that goal's hints
   const getHint = (goal: HintGoal) => {
     hintGoal = goal;
-    buyHint(level, goal);
+    buyHint(level, goal, hintLesson); // (the tutorial's is free)
     showHints();
   };
 
@@ -357,7 +369,8 @@ export function levelScreen(level: Level) {
     replayButton.hidden = !hasRecordedSolves(level);
   };
   replayButton.addEventListener("click", () => openReplays(level));
-  element.querySelector(".open-codex")!.addEventListener("click", openCodex);
+  const codexButton = element.querySelector<HTMLButtonElement>(".open-codex")!;
+  codexButton.addEventListener("click", openCodex);
 
   // --- the moves on the board ----------------------------------------------------------------
   let lastMoves = ""; // the widget also reports when nothing changed (e.g. new hint marks)
@@ -372,7 +385,15 @@ export function levelScreen(level: Level) {
     forceRow.setAttribute("aria-label", `Available forces: ${level.maxForces - forces} of ${level.maxForces}`);
     progressMoves.textContent = `(${moves.length}/${level.minMoves})`;
     progressFlips.textContent = `(${flips}/${level.minFlips})`;
-    if (finger) finger.hidden = moves.length > 0; // (the finger has done its job once a move is made)
+    if (practiceCount) practiceCount.textContent = `${flips}/${level.minFlips}`;
+    // (Gamma 1 with forces: on to the next tile to force)
+    const nextForce = forcing ? level.solutionMoves.forces.find((k) => !moves.some((m) => m.tile === k)) : undefined;
+    if (finger && nextForce !== undefined) {
+      tutorialMove = { tile: nextForce, force: true };
+      finger.style.setProperty("--x", `${((nextForce % 5) + 0.5) * 20}%`);
+      finger.style.setProperty("--y", `${(Math.floor(nextForce / 5) + 0.5) * 20}%`);
+      finger.hidden = !taskShown;
+    } else if (finger) finger.hidden = moves.length > 0; // (the finger has done its job once a move is made)
     if (moves.length > 0) spotlight?.remove(); // (and the hold step's dark overlay too)
 
     // Goals this attempt can't reach any more (a goal already earned stays lit)
@@ -392,13 +413,11 @@ export function levelScreen(level: Level) {
     const tier = findTier(level.tier)!;
     const wasComplete = isTierComplete(tier);
     const fresh = award(level, earned);
-    // (Alpha 2's flips-only star: Alpha's Codex entry, made by itself, announced once the stars land)
-    const newEntry = claimAutoEntry();
-    // This solve earned the stage's last star: once its stars have landed, the game goes to the
-    // menu by itself (no buttons), where the stage's reward flies into the coin pouch
+    // (Alpha 2's flips-only star opens the Codex: the way on leads home, whose popup leads there, codexLessonDue, main.ts)
+    // This solve earned the stage's last star: its only button goes to the main menu, where the
+    // stage's reward flies into the coin pouch
     const stageDone = !wasComplete && isTierComplete(tier);
     result.classList.toggle("stage-done", stageDone);
-    if (guided && level.number === 2) finishTutorial(); // the second step solved: the tutorial is done
     recordSolve(level, moves, earned);
     showReplayButton();
     const best = starsOf(level);
@@ -407,7 +426,7 @@ export function levelScreen(level: Level) {
     }
 
     // This solve gave the level its last star: the three-star finale
-    const perfect = fresh !== 0 && best === ALL_STARS;
+    const perfect = !guided && fresh !== 0 && best === ALL_STARS;
     result.classList.toggle("perfect", perfect);
     // (under the board's own Solved!)
     result.querySelector(".result-title")!.textContent = stageDone
@@ -416,7 +435,7 @@ export function levelScreen(level: Level) {
     // The level's stars (its best, also the ones from earlier solves), in an arc: solved on the
     // left, flips only (the hardest) as the big one in the middle, fewest moves on the right. Each
     // drops into its socket, from easy to hard: left, right, then the middle.
-    const landing = [STAR_SOLVED, STAR_MOVES, STAR_FLIPS].filter((s) => best & s);
+    const landing = guided ? [] : [STAR_SOLVED, STAR_MOVES, STAR_FLIPS].filter((s) => best & s);
     // The timing (RESULT_TIMING, counted from the moment the result appears): when each star
     // starts to drop, and when the last one has settled
     const T = RESULT_TIMING;
@@ -436,10 +455,9 @@ export function levelScreen(level: Level) {
     }).join("");
     result.querySelector(".result-stars")!.setAttribute("aria-label", `${countStars(best)} of 3 stars`);
     // (after this solve's stars: they may just have opened the next group)
-    // (the tutorial's last step leads on to Beta's levels)
     // (the stage's last level leads to the menu, where the stages are)
     result.querySelector(".next-level")!.textContent =
-      endsTutorial ? "Continue" : next === undefined ? "Menu" : nextIsOpen() ? "Next level" : "All levels";
+      stageDone ? "Main menu" : tutorial ? "Continue" : next === undefined ? "Menu" : nextIsOpen() ? "Next level" : "All levels";
     // (not called "solved": the widget's CSS already uses .solved for its Solved! banner)
     element.classList.add("level-complete");
     // The decorations come together with the board's Solved!
@@ -450,20 +468,17 @@ export function levelScreen(level: Level) {
       // A ding as each star touches its socket (as its ring goes out), and a fanfare for the finale
       landing.forEach((_, i) => sound.star(i, dropAt(i) + TOUCHDOWN * T.starDrop));
       if (perfect || stageDone) sound.fanfare(settled + T.finalePause);
-      // (a move taken back before then clears this timer too: see hideResult)
-      // (only while the level is still on screen: the player may have gone back already)
-      if (newEntry) {
-        // (the new Codex entry's popup; a stage just completed goes to the menu once it is closed)
-        resultTimer = window.setTimeout(() => element.isConnected &&
-          announceAutoEntry(stageDone ? () => element.isConnected && go("#/", true) : undefined), (settled + T.finalePause) * 1000);
-      } else if (stageDone) {
-        resultTimer = window.setTimeout(() => element.isConnected && go("#/", true), (settled + T.menuAfter) * 1000);
-      }
     }, celebrateIn);
   };
   widget.addEventListener("flip-tiles-change", (e) => update((e as CustomEvent<FlipTilesChange>).detail));
 
   result.querySelector(".again")!.addEventListener("click", () => {
+    // (Gamma 1 solved with forces: Retry is the only way on, to the same board, now with flips)
+    if (forcing) {
+      element.replaceWith(levelScreen(level));
+      window.scrollTo(0, 0);
+      return;
+    }
     const retry = () => {
       hideResult();
       widget.resetGame();
@@ -474,14 +489,158 @@ export function levelScreen(level: Level) {
     else retry();
   });
   element.querySelector(".next-level")!.addEventListener("click", () => {
-    // The tutorial's last step and a stage's last level: home, the menu. Otherwise, instead of
+    // A stage's last level: home, the menu. Otherwise, instead of
     // this level in the history (back from the next level goes to the tier): the next level;
     // when its group isn't open yet, the tier, where it says what opens it.
-    // (the tutorial's end: straight on to Beta's levels, which its stars have just opened; if
-    // they haven't, main.ts sends the player home instead)
-    if (endsTutorial) return go(`#/tier/${TIERS[1].id}`, true);
+    // (the tutorial goes on from Alpha to Beta on the home screen: home.ts, introduceStage)
+    // (a stage just completed: its button says Main menu)
+    // (Gamma 1 done: home, where a popup leads to the tutorial's last step)
+    if (holding || flipping || result.classList.contains("stage-done")) return go("#/", true);
     if (next === undefined) return go("#/", true);
     go(nextIsOpen() ? `#/level/${next!.tier}/${next!.number}` : tierHash, true);
+  });
+
+  // --- Gamma 1 in the tutorial: the three stars ------------------------------------------------
+  // (in the middle of the screen, the three goals spotlit above it)
+  const explainStars = () => {
+    const way = (name: string, text: string) => `<li>${star(true)}<span><strong>${name}</strong> ${text}</span></li>`;
+    const dialog = popup("entry-new-dialog lesson-news star-lesson", `<h2>Three ways to earn a star</h2>`, `
+      <ul class="star-ways">
+        ${way("Solve it", "Solve the puzzle any way you like.")}
+        ${way("Moves", "Solve it in the fewest moves possible, flips and forces.")}
+        ${way(goalNames.flips, "Solve it in the fewest flips possible, without forces.")}
+      </ul>
+      <p class="hint-dialog-text">You don't have to earn all three stars on the same attempt.</p>
+      <div class="dialog-buttons"><button type="button" class="primary got-it">Got it</button></div>`);
+    onlyButtonsClose(dialog);
+    dialog.querySelector(".got-it")!.addEventListener("click", () => dialog.close());
+    const row = element.querySelector(".goals")!;
+    row.classList.add("codex-spotlight");
+    dialog.classList.add("spotlit");
+    dialog.addEventListener("close", () => {
+      row.classList.remove("codex-spotlight");
+      showTask();
+    });
+  };
+  // (what to do, the bubble over the board and the hand: only once the popup before it is read)
+  const showTask = () => {
+    taskShown = true;
+    element.querySelector<HTMLElement>(".practice-text")!.hidden = false;
+    if (finger) finger.hidden = false;
+  };
+  // (once the screen is shown)
+  if (forcing) window.requestAnimationFrame(() => {
+    if (element.isConnected) explainStars();
+  });
+
+  // --- Alpha 2, the tutorial's last step: the hints ---------------------------------------------
+  // Its flips-only star is hard: the player gets a hint for it (free), hides
+  // and shows it, flips the tile it marks, and the tutorial is done. (Closed halfway: no second hint to buy.)
+  if (hintLesson) window.requestAnimationFrame(() => {
+    if (!element.isConnected) return;
+    // The hint is on the board: a tap on its star hides it, another one shows it again. (The
+    // tile it marks is lit too, so the player sees it go and come back; the tips are under the board.)
+    const toggleHint = () => {
+      const goal = element.querySelector<HTMLElement>('.goal[data-goal="flips"]')!;
+      pointAt(goal, "Hide hints", "You can hide your hints at any time. Tap the star they belong to.", () => {
+        pointAt(goal, "Hidden!", "Tap the star again to bring your hint back.", () => {
+          element.classList.remove("toggling-hint");
+          overlay.remove();
+          hand.remove();
+          followHint();
+        }, false);
+      }, false);
+      // (the tapping hand, as over the tiles, with its fingertip on the star)
+      const spot = goal.querySelector(".star")!.getBoundingClientRect();
+      const hand = document.createElement("div");
+      hand.className = "touch-guide tap on-star";
+      hand.setAttribute("aria-hidden", "true");
+      hand.style.setProperty("--x", `${spot.left + spot.width / 2}px`);
+      hand.style.setProperty("--y", `${spot.top + spot.height / 2}px`);
+      hand.innerHTML = `<span class="touch-ring"></span>${HAND}`;
+      element.append(hand);
+      const overlay = spotlightHint(element, markedTile(), goal) as SVGElement;
+      overlay.style.animation = "none"; // (dark already: no fading in again)
+    };
+    const markedTile = () =>
+      widget.querySelector<HTMLElement>(`.tile[data-tile="${solutionFor(level, "flips")[0].tile}"]`)!;
+    // First just the hint, for a moment: nothing to tap (the overlay takes the taps)
+    const showHint = () => {
+      element.classList.add("toggling-hint");
+      const overlay = spotlightHint(element, markedTile());
+      overlay.classList.add("blocking");
+      const tip = document.createElement("div");
+      tip.className = "lesson-tip no-arrow centered";
+      tip.innerHTML = "<strong>There is your hint!</strong>";
+      element.append(tip);
+      // (in the middle of the screen; when the hint is there itself, just under its circle)
+      const hint = markedTile().getBoundingClientRect();
+      const half = tip.offsetHeight / 2 + 0.1 * hint.height + 12; // (its own half, the circle's edge, some room)
+      const middle = window.innerHeight / 2;
+      const clear = middle + half < hint.top || middle - half > hint.bottom;
+      tip.style.top = `${clear ? middle : hint.bottom + half}px`;
+      window.setTimeout(() => {
+        if (!element.isConnected) return;
+        overlay.remove();
+        tip.remove();
+        toggleHint();
+      }, HINT_SHOWN_MS);
+    };
+    // Then the hand over the tile it marks, until the player flips it
+    const followHint = () => {
+      buyButton.disabled = true;
+      hintedTile = solutionFor(level, "flips")[0].tile;
+      const hand = document.createElement("div");
+      hand.className = "touch-guide tap";
+      hand.setAttribute("aria-hidden", "true");
+      hand.style.setProperty("--x", `${((hintedTile % 5) + 0.5) * 20}%`);
+      hand.style.setProperty("--y", `${(Math.floor(hintedTile / 5) + 0.5) * 20}%`);
+      hand.innerHTML = `<span class="touch-ring"></span>${HAND}`;
+      widget.querySelector(".board")!.append(hand);
+      const bubble = document.createElement("p");
+      bubble.className = "practice-text";
+      bubble.textContent = "The diamond marks a tile to flip. Tap it!";
+      element.querySelector(".board-slot")!.append(bubble);
+      widget.addEventListener("flip-tiles-press", () => {
+        hintedTile = undefined;
+        hand.remove();
+        bubble.remove();
+        // (the flip seen first, then the popups: the first low, under the board)
+        window.setTimeout(() => {
+          if (element.isConnected) wrapUp();
+        }, 1200);
+      }, { once: true });
+    };
+    const wrapUp = () => {
+      tell("That's how hints work!", `The other flips are for you to figure out! If you are still stuck, you can always
+        buy more hints!`, "Got it", () => {
+        tell("You're ready!", "Solve puzzles and earn stars to open new stages.", "Let's play!", () => {
+          // Home, just long enough to see where that is, then on to Gamma's puzzles, where the
+          // player was (unless they tapped something else meanwhile, or a lesson starts there)
+          finishTutorial();
+          go("#/", true);
+          window.setTimeout(() => {
+            if (currentRoute().screen === "home" && !nextLesson()) go(`#/tier/${TIERS[2].id}`);
+          }, HOME_SHOWN_MS);
+        });
+      }, "lesson-news low");
+    };
+    hintGoal = "flips";
+    const bought = hintsBought(level, "flips") > 0;
+    showHints();
+    if (bought) return showHint();
+    buyButton.disabled = false; // (also without coins)
+    buyButton.textContent = "Hint · Free";
+    const tough = tell("A tough one!", `To earn the last star, solve this puzzle in
+      <strong>${plural(level.minFlips, "flip")} without using forces</strong>. That's a real challenge! On hard puzzles like these,
+      you might want a small hint that does not give away the solution.`, "Continue", () => {
+      pointAt(buyButton, "Your first hint", "Let's buy a hint to see how this works. The first one is on the house!", showHint, false);
+    }, "lesson-news");
+    // (the Flips-only goal spotlit above it, while it is open)
+    const goal = element.querySelector('.goal[data-goal="flips"]')!;
+    goal.classList.add("codex-spotlight");
+    tough.classList.add("spotlit");
+    tough.addEventListener("close", () => goal.classList.remove("codex-spotlight"));
   });
 
   // --- stuck? ----------------------------------------------------------------------------------
@@ -489,7 +648,7 @@ export function levelScreen(level: Level) {
   // hints can help: a popup, at most once a day (progress.ts: hintNudgeDue). Not in the
   // tutorial, nor over another popup. "Buy a hint" does what the Hint button does (which hint;
   // or, short of coins, the free hint for a video).
-  if (!guided && hintNudgeDue() && !(starsOf(level) & STAR_SOLVED)) {
+  if (!tutorial && hintNudgeDue() && !(starsOf(level) & STAR_SOLVED)) {
     nudgeTimer = window.setTimeout(() => {
       if (!element.isConnected || !hintNudgeDue() || (starsOf(level) & STAR_SOLVED)) return;
       if (document.querySelector("dialog[open]")) return;
@@ -513,7 +672,14 @@ export function levelScreen(level: Level) {
     }, HINT_NUDGE_MS);
   }
 
+  // The hints bought before show from the start, for a star still to earn (with hints for both: the
+  // fewest moves'); a tap on the star hides them
+  hintGoal = (["moves", "flips"] as const).find((goal) => !starEarned(goal) && hintsBought(level, goal) > 0) ?? null;
   showHints();
+  // (the board takes marks only once it is on the screen)
+  if (hintGoal) window.requestAnimationFrame(() => {
+    if (element.isConnected) showHints();
+  });
   showReplayButton();
   return element;
 }

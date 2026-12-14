@@ -220,6 +220,10 @@ main:has(.level-screen) {
   gap: 0.3rem;
 }
 
+.open-codex[hidden] {
+  display: none; /* (the Codex has no entry yet) */
+}
+
 .open-codex .bulb {
   width: 1.05em;
   height: 1.05em;

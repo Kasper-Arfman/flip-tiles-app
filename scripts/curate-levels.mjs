@@ -303,15 +303,17 @@ for (const board of tiers.get(TUTORIAL)) {
 
 // The second tier (difficulty 2, Beta) is made by hand too: the random 2-flip boards were mostly
 // too trivial. Four boards, each given by its 2 flips as (row, column), counted from 1 at the top
-// left, and the color it ends on. Shown exactly as listed, in this order.
+// left, and the color it ends on. Shown exactly as listed, in this order. The first two are the
+// tutorial's last steps (src/screens/practice.ts): one ends green and one yellow, to show that either
+// color can be the one to aim for.
 const BETA = 2;
 // (the 2-flip boards found by the rules: not Beta's levels, but its bonus levels draw from them)
 const betaFound = tiers.get(BETA) ?? [];
 const beta = [
-  { flips: [[3, 3], [3, 4]], endsOn: 0 }, // two side by side in the middle
+  { flips: [[2, 2], [4, 4]], endsOn: 0 }, // two plus signs apart from each other
   { flips: [[1, 3], [5, 3]], endsOn: 1 }, // the top and bottom middle
+  { flips: [[3, 3], [3, 4]], endsOn: 0 }, // two side by side in the middle
   { flips: [[1, 5], [2, 4]], endsOn: 0 }, // diagonal neighbours at the top right corner
-  { flips: [[3, 1], [5, 2]], endsOn: 1 }, // a knight's move apart at the left
 ].map(({ flips, endsOn }) => flips.reduce((s, [r, c]) => s ^ MASKS[(r - 1) * C + (c - 1)], endsOn ? ALL : 0));
 tiers.set(BETA, beta.map((s) => {
   const board = { state: half(s), minMoves: best.moves[half(s)], minFlips: flipFirst.moves[half(s)], shown: s };
@@ -320,6 +322,23 @@ tiers.set(BETA, beta.map((s) => {
   }
   return board;
 }));
+
+// Gamma's first level is made by hand: the tutorial has it solved twice (src/screens/level.ts), with 3
+// forces and then with 3 flips. From the solved board the three tiles nearest to a corner are
+// flipped, which leaves three odd tiles. Its moves solution is the one with forces (so the level
+// gives 3), not the one with the fewest. (It breaks rule a, like Alpha 2.)
+const GAMMA = 3;
+const gammaState = MASKS[0] ^ MASKS[1] ^ MASKS[5];
+const gammaFirst = {
+  state: gammaState, minMoves: best.moves[gammaState], minFlips: flipFirst.moves[gammaState], shown: gammaState,
+  solutionMoves: { flips: [], forces: Array.from({ length: N }, (_, k) => k).filter((k) => (gammaState >>> k) & 1) },
+};
+if (gammaFirst.minMoves !== 3 || gammaFirst.minFlips !== 3 || gammaFirst.solutionMoves.forces.length !== 3) {
+  throw new Error("Gamma's first level isn't solved by 3 forces and by 3 flips");
+}
+// (the level it replaced: left out, also of the bonus levels; its stars are copied, src/progress.ts, REPLACED)
+const gammaOld = representative(fromBoardString("10000 01100 11000 11000 10000"));
+tiers.set(GAMMA, tiers.get(GAMMA).filter((b) => b.state !== gammaOld));
 
 // Pick the levels of a tier: within the tier, the boards are grouped by minMoves (the grades),
 // and the same number is picked from each grade at random (a grade with fewer boards gives all it
@@ -330,12 +349,12 @@ tiers.set(BETA, beta.map((s) => {
 // grade still has room for them; new boards fill up what is left.
 // Each tier has its own random generator (seeded with SEED and its difficulty), so adding or
 // removing a tier doesn't change the levels picked for the others.
-const MIN_PER_TIER = 8;
+const MIN_PER_TIER = 7; // (Gamma: 7, and the one made by hand)
 const MAX_PER_TIER = 32;
 const perGrade = (grades) => (grades === 1 ? 16 : grades <= 3 ? 8 : 4);
 // A one-grade stage with another number of levels than its share: Gamma (3 flips) and Delta
 // (4 flips) are easy, so they have fewer
-const STAGE_COUNT = { 3: 8, 4: 12 };
+const STAGE_COUNT = { 3: 7, 4: 12 }; // (Gamma: and its first, made by hand: 8)
 // A grade with another number of levels than its share (0: left out): the levels Gamma, Delta,
 // Zeta's easiest grade (3 moves) and Kappa's (2 moves) gave up go to harder grades, 4 each: Eta's
 // 6 moves, Theta's 7 moves and Mu's 6, 7 and 8 moves
@@ -414,12 +433,12 @@ function writeTier(difficulty, all, picked, { handMade = false, released, prefix
           throw new Error(`Released level ${kept.board} has other numbers now: ${minMoves} moves, ${minFlips} flips`);
         }
         const { board: shown, solutionFlips } = kept;
-        const solutionMoves = fewerForces(fromBoardString(shown), minMoves, kept.solutionMoves);
+        const solutionMoves = board.solutionMoves ?? fewerForces(fromBoardString(shown), minMoves, kept.solutionMoves);
         return { id, board: shown, minMoves, minFlips, solutionFlips, solutionMoves };
       }
       // The two solutions the hints show: flips only (second star), and fewest moves (third)
       const flipsOnly = solutionOf(fewestForcesTable, state);
-      const fewest = fewerForces(state, minMoves, solutionOf(fewestMovesTable, state));
+      const fewest = board.solutionMoves ?? fewerForces(state, minMoves, solutionOf(fewestMovesTable, state));
       if (flipsOnly.forces.length || flipsOnly.flips.length !== minFlips ||
           fewest.flips.length + fewest.forces.length !== minMoves) {
         throw new Error(`The solutions of board ${state} don't match its minFlips and minMoves`);
@@ -462,12 +481,14 @@ const output = {
   _comment: "Made by scripts/curate-levels.mjs (npm run curate). Don't edit by hand: run the script.",
   seed: SEED,
   tiers: [...tiers.keys()].sort((x, y) => x - y).map((difficulty) => {
-    const all = tiers.get(difficulty);
+    const found = tiers.get(difficulty);
+    const all = difficulty === GAMMA ? [gammaFirst, ...found] : found;
     // (the hand-made tiers, the tutorial and Beta: all of their boards, in their order; Alpha only
     // its first two, the guided steps: its third is its bonus level, see the bonus levels below)
     const handMade = difficulty === TUTORIAL || difficulty === BETA;
     const picked = difficulty === TUTORIAL ? all.slice(0, ALPHA_LEVELS)
-      : handMade ? all : pickGraded(all, random(SEED * 1000 + difficulty), difficulty);
+      : handMade ? all
+      : [...(difficulty === GAMMA ? [gammaFirst] : []), ...pickGraded(found, random(SEED * 1000 + difficulty), difficulty)];
     return writeTier(difficulty, all, picked, { handMade, released: RELEASED, seed: SEED * 7919 + difficulty });
   }),
 };

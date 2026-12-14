@@ -113,10 +113,10 @@ describe("the leaderboard server", () => {
     expect(pointsAt(1, 1)).toBe(1); // (alone)
     expect(pointsAt(1, 1000)).toBe(1);
     expect(pointsAt(1000, 1000)).toBeCloseTo(0);
-    // (at POINTS_CURVE 4: the top 10% 0.66, the top quarter 0.36, the middle 0.12)
-    expect(pointsAt(101, 1001)).toBeCloseTo(0.664, 3);
-    expect(pointsAt(251, 1001)).toBeCloseTo(0.356, 3);
-    expect(pointsAt(501, 1001)).toBeCloseTo(0.119, 3);
+    // (at POINTS_CURVE 4.394: the top 10% 0.64, the top quarter 0.33, the middle 0.10)
+    expect(pointsAt(101, 1001)).toBeCloseTo(0.640, 3);
+    expect(pointsAt(251, 1001)).toBeCloseTo(0.325, 3);
+    expect(pointsAt(501, 1001)).toBeCloseTo(0.100, 3);
     // (one place more or less changes little: from 49% to 51% of 1,000 players, 0.01)
     expect(pointsAt(490, 1000) - pointsAt(510, 1000)).toBeLessThan(0.02);
     // (the top counts most: the first tenth of the places is worth more than the other nine)
@@ -129,10 +129,10 @@ describe("the leaderboard server", () => {
     await post(store, { deviceId: "device-bob", name: "Bob", games: games(MANY, "moves", 4, 30_000) });
     await post(store, { deviceId: "device-cy", name: "Cy", games: [...games(MANY, "moves", 4, 40_000), ...games(MANY, "flips", 5, 60_000), ...games(MANY, "moves", 5, 90_000)] });
     const lb = await board(store, "overall", "device-cy");
-    // Over the three leaderboards (one not played: 0). Ann: 1st, 1st = 2/3; Cy: last, last, 1st
-    // (alone) = 1/3; Bob: the middle of 3 (0.119) = 0.04
+    // Over the three leaderboards (one not played: 0), Peter counted as a player on each. Ann: 1st,
+    // 1st = 2/3; Cy: 3rd of 4 (0.042), 2nd of 3 (0.100), 1st = 0.38; Bob: 2nd of 4 (0.222) = 0.07
     expect(lb.entries.map((e: { name: string; value: number; medals: number[] }) => [e.name, +e.value.toFixed(1), e.medals])).toEqual([
-      ["Ann", 66.7, [2, 0, 0]], ["Cy", 33.3, [1, 1, 1]], ["Bob", 4.0, [0, 1, 0]], [PETER_NAME, 0, [0, 0, 0]],
+      ["Ann", 66.7, [2, 0, 0]], ["Cy", 38.1, [1, 1, 1]], ["Bob", 7.4, [0, 1, 0]], [PETER_NAME, 0, [0, 0, 0]],
     ]);
     expect(lb.me).toMatchObject({ rank: 2, name: "Cy" });
   });
@@ -163,13 +163,13 @@ describe("the leaderboard server", () => {
     expect(names(await read("moves-4", Date.now() + 61_000))[0]).toBe("Lea");
   });
 
-  it("overall: 1st on every leaderboard is 100 points, last everywhere 0", async () => {
+  it("overall: 1st on every leaderboard is 100 points; the last real player is still above Peter", async () => {
     await post(store, { deviceId: "device-top", name: "Top", games: [...games(MANY, "moves", 4, 10_000), ...games(MANY, "flips", 5, 10_000)] });
     await post(store, { deviceId: "device-two", name: "Two", games: [...games(MANY, "moves", 4, 20_000), ...games(MANY, "flips", 5, 20_000)] });
     const lb = await board(store, "overall");
     expect(lb.entries[0]).toMatchObject({ name: "Top", medals: [2, 0, 0] });
     expect(lb.entries[0].value).toBeCloseTo(100);
-    expect(lb.entries[1].value).toBeCloseTo(0);
+    expect(lb.entries[1].value).toBeCloseTo(10.00); // (2nd of 3, with Peter)
   });
 
   it("overall: the best on one leaderboard ranks below someone who plays many", async () => {
@@ -215,8 +215,8 @@ describe("the leaderboard server", () => {
     expect(lb.entries.map((e: { name: string; value: number }) => [e.name, e.value])).toEqual([["Bo", 40], ["Ada", 12]]);
     expect(lb.me).toMatchObject({ rank: 2, name: "Ada", value: 12 });
     // Overall counts the bonus stars as one leaderboard more: Bo, 1st on moves-4 and on bonus stars,
-    // has 100 points and two golds; Cy (2nd of 2 on moves-4) and Ada (2nd of 2 on bonus stars, no
-    // games) have 0, Cy first by his average time
+    // has 100 points and two golds; Cy (2nd of 3 on moves-4, with Peter) and Ada (2nd of 2 on bonus stars, no
+    // games) come after: Cy has some points, Ada, last there, has 0
     const overall = (await board(store, "overall")).entries;
     expect(overall.map((e: { name: string }) => e.name)).toEqual(["Bo", "Cy", "Ada", PETER_NAME]);
     expect(overall[0]).toMatchObject({ name: "Bo", value: 100, medals: [2, 0, 0] });

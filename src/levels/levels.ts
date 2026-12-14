@@ -37,7 +37,7 @@ const SYMMETRIES = [
 }));
 const ALL = 2 ** 25 - 1;
 
-function standardForm(board: string): string {
+export function standardForm(board: string): string {
   const bits = board.replace(/\s/g, "");
   let best = ALL;
   for (const perm of SYMMETRIES) {

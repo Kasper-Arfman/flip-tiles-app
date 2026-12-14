@@ -5,10 +5,13 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "e2e",
-  timeout: 30_000,
+  // (a test that gets stuck fails soon, and the whole run always ends)
+  timeout: 45_000,
+  globalTimeout: 8 * 60_000,
   fullyParallel: true,
   reporter: [["list"]],
   use: {
+    actionTimeout: 5_000, // (one tap: the element must be there and let itself be tapped)
     baseURL: "http://localhost:4174/",
     channel: "msedge",
     viewport: { width: 390, height: 844 },

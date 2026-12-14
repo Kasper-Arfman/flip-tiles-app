@@ -2,7 +2,8 @@
 // stars ask for. The same checks run on a phone from the debug screen (src/selfCheck.ts).
 import { describe, expect, it } from "vitest";
 import { ALL_TIERS, BONUS_ID, BONUS_TIERS, TIERS, bonusOf, findTier, totalLevels } from "../src/levels/levels";
-import { checkFewestMoves, checkLevels } from "../src/selfCheck";
+import { MASKS } from "../src/game/flipTiles";
+import { boardOf, checkFewestMoves, checkLevels } from "../src/selfCheck";
 
 describe("levels", () => {
   it("there are 13 stages, Alpha to Nu, each with levels", () => {
@@ -17,6 +18,15 @@ describe("levels", () => {
     expect(tap.minMoves).toBe(1);
     expect(tap.solutionMoves.forces).toEqual([]);
     expect(hold.solutionMoves.forces.length).toBe(1);
+  });
+
+  it("Beta starts with a board that ends green and one that ends yellow (as the tutorial says)", () => {
+    const endOf = (level: (typeof TIERS)[0]["levels"][0]) => level.solutionFlips.reduce((s, k) => s ^ MASKS[k], boardOf(level));
+    expect(TIERS[1].levels.slice(0, 2).map(endOf)).toEqual([0, 2 ** 25 - 1]);
+  });
+
+  it("the stages have 666 stars", () => {
+    expect(TIERS.reduce((n, t) => n + 3 * t.levels.length, 0)).toBe(666); // (opens the final challenge)
   });
 
   it("every level passes the checks (solutions, star counts, forces, numbering)", () => {

@@ -10,36 +10,15 @@
 // or out of the game) keeps its stars where it went, as on a real phone.
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { standardForm } from "./standardForm";
 
 type LevelFile = { tiers: { difficulty: number; levels: { board: string }[] }[]; bonus?: { difficulty: number; levels: { board: string }[] }[] };
 const read = (path: string): LevelFile => JSON.parse(readFileSync(path, "utf8"));
 const LEVEL_SETS: [string, LevelFile][] = [
   ["1.0.5", read("e2e/saves/levels-1.0.5.json")],
+  ["1.0.9", read("e2e/saves/levels-1.0.9.json")],
   ["now", read("src/levels/levels.json")],
 ];
-
-// (the same as standardForm in levels.ts)
-const SYMMETRIES = [
-  (r: number, c: number) => [r, c], (r: number, c: number) => [c, 4 - r],
-  (r: number, c: number) => [4 - r, 4 - c], (r: number, c: number) => [4 - c, r],
-  (r: number, c: number) => [r, 4 - c], (r: number, c: number) => [4 - r, c],
-  (r: number, c: number) => [c, r], (r: number, c: number) => [4 - c, 4 - r],
-].map((f) => Array.from({ length: 25 }, (_, k) => {
-  const [r, c] = f(Math.floor(k / 5), k % 5);
-  return r * 5 + c;
-}));
-function standardForm(board: string) {
-  const bits = board.replace(/\s/g, "");
-  const all = 2 ** 25 - 1;
-  let best = all;
-  for (const perm of SYMMETRIES) {
-    let t = 0;
-    for (let k = 0; k < 25; k++) if (bits[k] === "1") t |= 1 << perm[k];
-    best = Math.min(best, t, all ^ t);
-  }
-  return Array.from({ length: 5 }, (_, r) =>
-    Array.from({ length: 5 }, (_, c) => (best >>> (r * 5 + c)) & 1).join("")).join(" ");
-}
 
 interface Save {
   name: string;

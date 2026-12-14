@@ -7,10 +7,10 @@
 import { bonusOf, type Level, type Tier } from "../levels/levels";
 import {
   ALL_STARS, GRADE_UNLOCK_COST, bonusCostOf, buyBonus, buyGrade, canBuyBonus, canBuyGrade, coins,
-  countStars, isTierOpen, maxStars, starsOf, starsToUnlockGrade, tierStars,
+  countStars, isTierOpen, hintLessonDue, maxStars, pickTutorialLevel, starsOf, starsToUnlockGrade, tierStars, tutorialScreen, tutorialStep,
 } from "../progress";
 import { go } from "../nav";
-import { popup } from "./codex";
+import { pointAt, popup } from "./codex";
 import { confirmFlips, warnsAboutFlips } from "./flipsWarning";
 import { canTopUp, openTopUp } from "./topUp";
 import { LOCK, coin, miniBoard, plural, screen, stageTitle, star, starRow, topbar } from "./ui";
@@ -66,7 +66,7 @@ export const showBonusTabOf = (level: Level) => bonusTab.set(level.tier, level.m
 
 // A tier's screen: a stage, or a stage's bonus levels (`tier.main`: the stage). Once the stage is
 // complete, a button in the top bar goes between its levels and its bonus levels (the card on
-// the home screen opens on the bonus levels). Both look alike, with a head over each group (its
+// the home screen opens on the bonus levels, until the stage is mastered). Both look alike, with a head over each group (its
 // number of moves, its stars, arrows and dots), and the levels in the same place: the bonus
 // levels have a page per group, all open, to swipe (or drag, with a mouse) left and right; a
 // stage has its groups one under the other, scrolled up and down.
@@ -92,7 +92,8 @@ export function tierScreen(tier: Tier, rerender: () => void) {
     }
     // All three stars: a gold border (no border before that: the stars show how far it is)
     const finish = bits === ALL_STARS ? " perfect" : "";
-    const warn = warnsAboutFlips(level) ? ` data-warn="${level.number}"` : "";
+    // (not when the tutorial leads there, for a hint)
+    const warn = warnsAboutFlips(level) && !hintLessonDue() ? ` data-warn="${level.number}"` : "";
     return `${item}<a class="level-tile${finish}"${warn} href="#/level/${tier.id}/${level.number}"
         aria-label="Level ${level.number}">
       ${miniBoard(level.board)}
@@ -152,13 +153,25 @@ export function tierScreen(tier: Tier, rerender: () => void) {
 
   // (the bonus levels' stars, all of them on this screen: blue)
   const element = screen(`tier-screen${inBonus ? " blue-stars" : ""}`, `
-    ${topbar(stageTitle(stage), "#/", `<span class="tier-total">${star(true)}<span class="tier-count">${tierStars(tier)}/${maxStars(tier)}</span></span>${swap}`)}
+    ${topbar(stageTitle(stage), tutorialScreen() ? undefined : "#/", `<span class="tier-total">${star(true)}<span class="tier-count">${tierStars(tier)}/${maxStars(tier)}</span></span>${swap}`)}
     ${head}
     ${body}`);
   // (the head stays just under the top bar: its height, once the screen is on the page)
   requestAnimationFrame(() => {
     const bar = element.querySelector<HTMLElement>(".topbar");
     if (bar?.offsetHeight) element.style.setProperty("--topbar-height", `${bar.offsetHeight}px`);
+  });
+
+  // The tutorial: the stage just opened, the level to play the only thing to tap (once the screen is shown)
+  if (tutorialScreen() === "tier") requestAnimationFrame(() => {
+    if (!element.isConnected) return;
+    const tile = element.querySelectorAll<HTMLElement>(".level-tile")[tutorialStep()!.number - 1];
+    if (hintLessonDue()) {
+      pointAt(tile, "A tough one", "You still miss a star on this puzzle. Tap it to play it again.", pickTutorialLevel);
+    } else {
+      pointAt(tile, `The puzzles of ${stage.name}`,
+        "Here you can view all puzzles of this stage. Select this one to play it.", pickTutorialLevel);
+    }
   });
 
   // The head shows group i: its name and stars, its dot lit, and no arrow past the ends

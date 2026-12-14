@@ -201,6 +201,7 @@
 }
 
 .entry-grid {
+  position: relative; /* (the lesson's tapping hand is placed in it) */
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 5px;
@@ -262,7 +263,7 @@
   margin: 0 auto;
 }
 
-/* The popup for Alpha's entry, made by itself (codex.ts, announceAutoEntry): the pattern bigger,
+/* The popup for the first entry, Alpha's (codex.ts, announceFirstEntry): the pattern bigger,
    in the middle, and Got it under it */
 .entry-new-dialog .entry-board {
   width: 10rem;
@@ -290,7 +291,9 @@
 .codex-spotlight {
   position: relative;
   z-index: 1;
-  box-shadow: 0 0 0 100vmax rgba(20, 24, 40, 0.75);
+  /* (important: many elements have a shadow of their own, such as a complete stage's card or a goal
+     whose hints show, which must not win from the gray-out) */
+  box-shadow: 0 0 0 100vmax rgba(20, 24, 40, 0.75) !important;
   outline: 3px solid rgba(255, 194, 50, 0.9);
   outline-offset: 1px;
   animation: codex-pulse 1.2s ease-in-out infinite;
@@ -314,27 +317,13 @@
   }
 }
 
-/* The Codex lesson (codex.ts, codexScreen: Beta's first entry, which must be made): the screen
-   grayed out by Beta's card's own shadow (big enough for the whole page, the top bar too), its
-   Discover pulsing; the rest takes no taps (codexScreen) */
-.codex-lesson .lesson-card {
-  position: relative;
-  z-index: 2; /* (over the top bar) */
-  box-shadow: 0 0 0 300vh rgba(20, 24, 40, 0.75);
+.lesson-card.codex-spotlight {
+  z-index: 2; /* (its gray-out also over the top bar) */
 }
 
-/* (stacked: the name, the text, Discover) */
-.entry-card.ready.lesson-card > div {
-  flex-direction: column;
-  text-align: center;
-}
-
-.lesson-card .lesson-text {
-  margin: 0;
-  font-size: 0.9rem;
-}
-
-.lesson-card .new-entry {
+/* The Codex lesson (codex.ts, codexScreen): the Discover to press pulses */
+.lesson-card .new-entry,
+.lesson-editor .discover:enabled {
   animation: lesson-pulse 1.2s ease-in-out infinite;
 }
 
@@ -344,7 +333,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lesson-card .new-entry {
+  .lesson-card .new-entry,
+  .lesson-editor .discover:enabled {
     animation: none;
     box-shadow: 0 0 0 4px rgba(255, 194, 50, 0.9);
   }
@@ -363,7 +353,12 @@
   margin-bottom: calc(env(safe-area-inset-bottom) + 4vh);
 }
 
-/* The tip under what a lesson points at, outside a popup (home.ts, showBonusStars): a small card
+/* (below the middle: its center a third up from the bottom, the middle of what is under `top`) */
+.app-dialog.lesson-news.lowered {
+  top: 34%;
+}
+
+/* The tip under what a lesson points at, outside a popup (codex.ts, pointAt): a small card
    over the grayed-out screen, with a little arrow up to it */
 .lesson-tip {
   position: fixed;
@@ -383,15 +378,46 @@
   content: "";
   position: absolute;
   top: -8px;
-  left: 50%;
+  left: var(--arrow-x, 50%); /* (codex.ts, pointAt: the middle of what it points at) */
   border: 8px solid transparent;
   border-top: none;
   border-bottom-color: var(--card);
   transform: translateX(-50%);
 }
 
+/* (above what it points at: the arrow at the bottom, down to it) */
+.lesson-tip.above::before {
+  top: auto;
+  bottom: -8px;
+  border: 8px solid transparent;
+  border-bottom: none;
+  border-top-color: var(--card);
+}
+
+.lesson-tip.no-arrow::before {
+  display: none;
+}
+
 .lesson-tip p {
   margin: 0.3rem 0 0;
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+/* (a tip that only explains: its button goes on) */
+.lesson-tip .tip-button {
+  min-width: 8rem;
+  margin-top: 0.7rem;
+}
+
+/* The shop lesson (shop.ts, openBox): the one button to tap pulses, once what was in the box shows */
+.box-dialog.lesson.revealed .box-actions button:not(:disabled) {
+  animation: lesson-pulse 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .box-dialog.lesson.revealed .box-actions button:not(:disabled) {
+    animation: none;
+    box-shadow: 0 0 0 4px rgba(255, 194, 50, 0.9);
+  }
 }

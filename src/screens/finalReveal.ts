@@ -15,7 +15,7 @@
 import { go } from "../nav";
 import { markFinalRevealed } from "../progress";
 import { sound } from "../sound";
-import { popup } from "./codex";
+import { onlyButtonsClose, popup } from "./codex";
 import { DIGAMMA } from "./final";
 
 const wait = (ms: number) => new Promise<void>((done) => window.setTimeout(done, ms));
@@ -114,12 +114,7 @@ export function revealFinal(home: HTMLElement) {
         <button type="button" class="not-yet">Not yet</button>
         <button type="button" class="face-it">Face it</button>
       </div>`);
-    // (only its buttons close it: no ×, no tap next to it, no Escape or back button)
-    dialog.querySelector<HTMLElement>(".dialog-head .close")!.remove();
-    dialog.addEventListener("click", (e) => {
-      if (e.target === dialog) e.stopImmediatePropagation();
-    }, { capture: true });
-    dialog.addEventListener("cancel", (e) => e.preventDefault());
+    onlyButtonsClose(dialog);
     dialog.querySelector(".face-it")!.addEventListener("click", () => {
       dialog.close();
       unlock();
@@ -149,11 +144,7 @@ export function revealFinal(home: HTMLElement) {
   const omen = () => new Promise<void>((done) => {
     const dialog = popup("reveal-omen", `<h2>Something is happening...</h2>`, `
       <div class="dialog-buttons"><button type="button" class="primary go-on">Continue</button></div>`);
-    dialog.querySelector<HTMLElement>(".dialog-head .close")!.remove();
-    dialog.addEventListener("click", (e) => {
-      if (e.target === dialog) e.stopImmediatePropagation();
-    }, { capture: true });
-    dialog.addEventListener("cancel", (e) => e.preventDefault());
+    onlyButtonsClose(dialog);
     dialog.querySelector(".go-on")!.addEventListener("click", () => {
       dialog.close();
       done();

@@ -334,6 +334,12 @@
   background: var(--one);
 }
 
+/* (solved: the tiles take no more presses, so they don't light up) */
+.flip-tiles.is-solved .tile:hover,
+.flip-tiles.is-solved .tile:active {
+  filter: none;
+}
+
 /* Diamonds on the tiles: gold for a flip, red for a force.
    - The solution's moves (the hints, or the solver's): a hollow diamond, a slot, gold = flip
      this tile, red = force it. A tile that needs both shows the two slots side by side,

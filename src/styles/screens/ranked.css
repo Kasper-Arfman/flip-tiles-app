@@ -14,15 +14,19 @@
   gap: 0.9rem;
 }
 
-/* The mode tabs: spaced by the screen's gap, like the rest (the shop's own margins would leave a
-   wide gap above the Difficulty card); a little more above, clear of the trophy, which reaches
-   down out of the top bar */
-.ranked-screen > .shop-tabs {
-  margin: 0.5rem 0 0;
+/* (each mode's name, above its difficulties) */
+.mode-card h3 {
+  margin: 0 0 0.4rem;
+  color: var(--muted);
+  font-size: 0.95rem;
 }
 
-/* A short phone (as 360x640): a little less room everywhere, so the whole lobby, How ranked works
-   included, fits without scrolling */
+.mode-card .difficulty-picker + h3 {
+  margin-top: 0.8rem;
+}
+
+/* A short phone (as 360x640): a little less room everywhere, so the whole lobby fits
+   without scrolling */
 @media (max-height: 700px) {
   main:has(.ranked-screen) {
     padding-bottom: calc(env(safe-area-inset-bottom) + 0.75rem);
@@ -39,6 +43,14 @@
 
   .ranked-screen .ranked-card h2 {
     margin-bottom: 0.45rem;
+  }
+
+  .ranked-screen .mode-card h3 {
+    margin-bottom: 0.25rem;
+  }
+
+  .ranked-screen .mode-card .difficulty-picker + h3 {
+    margin-top: 0.5rem;
   }
 }
 
@@ -67,7 +79,7 @@
   font-size: 0.9rem;
 }
 
-/* The difficulties: a row of round number buttons, the chosen one filled */
+/* A mode's difficulties: a row of round number buttons, the chosen one filled */
 .difficulty-picker {
   display: flex;
   flex-wrap: wrap;
@@ -118,6 +130,49 @@
   vertical-align: 0.1em;
 }
 
+/* How your time works: the formula (on a narrow phone on two lines, about equally long) */
+.ranked-rules .time-formula {
+  margin: 1rem 0;
+  padding: 0.5rem;
+  border-radius: 10px;
+  background: var(--pale-gold);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* How your points work: what each place gives */
+.points-table {
+  width: 100%;
+  margin: 0.8rem 0;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.points-table :is(th, td) {
+  padding: 0.3rem 0.5rem;
+  border-top: 1px solid var(--line);
+  font-weight: 400;
+  text-align: left;
+}
+
+.points-table :is(td, th:last-child:not(:first-child)) {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.points-table td {
+  font-weight: 600;
+}
+
+.points-table thead th {
+  border-top: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
 .ranked-stats dd {
   margin: 0;
   font-weight: 600;
@@ -129,7 +184,8 @@
   font-size: 1.1rem;
 }
 
-/* How ranked works: underlined text under Play (like Reset progress), opening a popup */
+/* Reset progress, under Play, and Leave the leaderboards, under them: underlined text (like the home screen's Reset
+   progress) */
 .ranked-rules-link {
   justify-self: center;
   padding: 0.25rem 0.5rem;
@@ -152,19 +208,120 @@
   margin-top: 0.4rem;
 }
 
+/* (a heading close to the list it is about; a note under it all, small and gray) */
+.ranked-rules h3 {
+  margin: 1.1rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+.ranked-rules .rules-note {
+  margin: 0.9rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
 /* Your record, with a gold button on its right, the size of the home screen's: this
-   leaderboard (a list of high scores). Top Ranked Players: the trophy, in the top bar, as on the home screen */
+   leaderboard (a list of high scores). Across the Board: the trophy, in the same corner of Select game mode */
 /* The leaderboard button in the card's top right corner, over the card: the record takes the
    card's whole width under it, so "Join the leaderboards" stays on one line (the rows beside
-   the button, the title and Games, are short) */
-.record-card {
+   the button, the title and Solved, are short) */
+:is(.record-card, .mode-card) {
   position: relative;
 }
 
-.record-card .leaderboard-button {
+/* (the whole Time row, for the lesson to mark: an empty box over its name and value, which share the
+   second row of the record with it) */
+.ranked-stats .time-name {
+  grid-area: 2 / 1;
+}
+
+.ranked-stats .time-value {
+  grid-area: 2 / 2;
+}
+
+.ranked-stats .time-row {
+  grid-area: 2 / 1 / 3 / 3;
+  margin: -0.15rem -0.4rem;
+  border-radius: 6px;
+  pointer-events: none; /* (the ? under it takes its taps) */
+}
+
+/* (over the game modes: the words, and an arrow to the right for the rest of the width) */
+.ranked-card .harder-arrow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 3.7rem 0.6rem 0; /* (clear of the trophy in the corner) */
+  color: #b07a00;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.harder-arrow::before {
+  content: "";
+  order: 1;
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.harder-arrow::after {
+  content: "";
+  order: 2;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-left: -1.15rem; /* (its point at the line's end) */
+  border: solid currentColor;
+  border-width: 3px 3px 0 0;
+  transform: rotate(45deg);
+}
+
+/* (the lesson on Across the Board: its tip a bit below the middle of the screen, whatever pointAt chose) */
+html:has(.tip-low) .lesson-tip {
+  top: 52% !important;
+  bottom: auto !important;
+}
+
+/* (its 1st place lit: the list clips its rows, and would cut off the gray-out) */
+.ranked-screen .leaderboard-list:has(> .codex-spotlight) {
+  overflow: visible;
+}
+
+/* (in that tip: a copy of the home screen's Ranked card, its looks from home.css) */
+.lesson-tip .ranked-copy {
+  margin-top: 0.7rem;
+  font-size: 1rem;
+  text-align: left;
+}
+
+/* (lit along with what the lesson points at: over its gray-out, with a white and a gold ring) */
+:is(.difficulty-picker, .ranked-stats) button.also-lit {
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 0 0 3px var(--card);
+  outline: 3px solid rgba(255, 194, 50, 0.9);
+  outline-offset: 3px;
+}
+
+/* (the question marks: the same ring and pulse on all three, as .codex-spotlight in codex.css) */
+:is(.ranked-stats .time-help, .rules-button).also-lit {
+  box-shadow: none;
+  outline-offset: 1px;
+  animation: codex-pulse 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.ranked-stats .time-help, .rules-button).also-lit {
+    animation: none;
+  }
+}
+
+:is(.record-card, .mode-card) .leaderboard-button {
   position: absolute;
-  top: 0.85rem;
-  right: 1rem;
+  top: 0.5rem;
+  right: 0.5rem;
   height: 3.4rem;
 }
 
@@ -172,14 +329,32 @@
   white-space: nowrap;
 }
 
-/* The trophy in the top bar: about the size of the high-scores button (a little smaller, for the bar) */
-.topbar .global-link {
-  width: calc(3.4rem - 4px);
-  height: calc(3.4rem - 4px);
-  /* (it may reach into the bar's padding, more at the bottom than the top: the bar stays as low
-     as elsewhere, and the button keeps some room above it) */
-  margin-top: -0.1rem;
-  margin-bottom: -0.7rem;
+/* How ranked works: the home screen's round ? (.round-button, home.css), in blue, in the top bar */
+:is(.topbar .rules-button, .rules-button.lit-copy) {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  /* (it reaches into the bar's padding: the bar stays as low as elsewhere) */
+  margin: -0.15rem 0;
+  padding: 0;
+  border: 3px solid var(--cream);
+  border-radius: 50%;
+  background: var(--navy); /* (as Play) */
+  box-shadow: var(--round-shadow);
+  color: var(--cream-light);
+  font-family: var(--title-font);
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+/* (the lesson's copy of it, over the gray-out: ranked.ts, lobbyLesson) */
+.rules-button.lit-copy {
+  position: fixed;
+  z-index: 2;
+  margin: 0;
+  outline: 3px solid rgba(255, 194, 50, 0.9);
 }
 
 /* The ranked screens space their parts with a gap: none extra under the top bar */
@@ -201,7 +376,6 @@
   color: var(--danger);
 }
 
-.ranked-phase,
 .ranked-progress {
   margin: 0.2rem 0 0;
   text-align: center;
@@ -214,18 +388,21 @@
   font-weight: 700;
 }
 
-.ranked-play.too-many .ranked-phase {
-  color: var(--danger);
-  font-weight: 600;
-}
-
 /* Solved with too many moves: no Solved! on the board, it doesn't count */
 .ranked-play.too-many .flip-tiles .solved {
   display: none;
 }
 
-.ranked-play .hint-bar {
-  margin-top: 0.75rem;
+/* (Codex at the top right, as on a level, next to the clock, which stays in the middle) */
+.clock-row {
+  position: relative;
+}
+
+.clock-row .hint-bar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  margin: 0;
 }
 
 /* The game's end over the board: the time big, a line under it, the buttons at the bottom */
@@ -302,6 +479,19 @@
   font: inherit;
 }
 
+/* (Across the Board: its title, above the columns' names) */
+.leaderboard-title {
+  margin: 0;
+  padding: 0.35rem 0.75rem 0.5rem;
+  font-size: 1.05rem;
+  text-align: center;
+}
+
+/* (the columns' names and the rows together: what the ranked lesson lights up) */
+.leaderboard-table {
+  border-radius: 14px;
+}
+
 .leaderboard-list {
   margin: 0;
   padding: 0;
@@ -328,9 +518,14 @@
   text-transform: uppercase;
 }
 
+/* (lit by the lesson: some room under its ring) */
+.codex-spotlight > .leaderboard-head {
+  padding-top: 0.35rem;
+}
+
 .leaderboard-list li {
   display: grid;
-  /* (the place, the name, and the score on the right; Top Ranked Players: no score) */
+  /* (the place, the name, and the score on the right; Across the Board: no score) */
   grid-template-columns: 1.9rem minmax(0, 1fr) auto;
   gap: 0.5rem;
   align-items: baseline;
@@ -399,6 +594,28 @@
   font-style: italic;
 }
 
+/* Reset progress: the field to type "reset" in */
+.reset-dialog .warning {
+  color: var(--danger);
+}
+
+.reset-dialog label {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 0.8rem;
+}
+
+.reset-dialog input {
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+}
+
+.reset-dialog button:disabled {
+  opacity: 0.45;
+}
+
 /* Join: "That name can't be used"; Leave: "Couldn't reach the server" */
 .join-card .name-error,
 .leave-dialog .name-error {
@@ -406,8 +623,8 @@
   font-weight: 600;
 }
 
-/* Medals: on a leaderboard, the first three places have theirs right after the name; on Top
-   Ranked Players, the medals held, each kind in a column of its own, and then the points */
+/* Medals: on a leaderboard, the first three places have theirs right after the name; on Across the
+   Board, the medals held, each kind in a column of its own, and then the points */
 .leaderboard-list .value {
   white-space: nowrap;
 }
@@ -435,11 +652,18 @@
    medal's color: wide enough for 3 digits, so they line up whatever the counts) */
 :is(.leaderboard-list, .leaderboard-head) .medals {
   display: inline-grid;
-  grid-template-columns: repeat(3, 1.55rem) 2.9rem;
+  grid-template-columns: repeat(3, 1.55rem) 3rem;
   justify-items: center;
   align-items: baseline;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+/* (the column names level with the last line of "Avg. points") */
+.leaderboard-head,
+.leaderboard-head .medals {
+  align-items: end; /* (older phones) */
+  align-items: last baseline;
 }
 
 .leaderboard-head .medal-head {
@@ -467,6 +691,14 @@
   color: var(--ink);
 }
 
+/* ("Avg. points": on two lines, in the width of the numbers) */
+.leaderboard-head .points {
+  font-size: 0.65rem;
+  letter-spacing: 0;
+  line-height: 1.15;
+  text-align: right;
+}
+
 /* Bonus stars: in the score's column, the stars, blue */
 .leaderboard-list .value.bonus-count {
   color: var(--ink);
@@ -479,10 +711,6 @@
 .leaderboard-list .bonus-count .star {
   width: 0.95em;
   height: 0.95em;
-}
-
-.ranked-play.ranked-over .give-up {
-  visibility: hidden;
 }
 
 /* The leaderboards' "Change name": plain underlined text */
@@ -672,10 +900,6 @@
   display: none;
 }
 
-.ranked-phase:empty {
-  display: none;
-}
-
 /* A ranked game's board: close under the forces row (as on a level), and without the board's
    own "Move 1 / 50" (the screen counts the moves above it) */
 .ranked-play .flip-tiles {
@@ -808,14 +1032,3 @@
   }
 }
 
-/* A ranked game: Codex in the board's row of buttons, spaced like Reset */
-.ranked-play .moves .open-codex {
-  margin-left: 0.6rem;
-}
-
-/* A ranked game's Give up: small, in the top bar's right corner */
-.topbar .give-up {
-  padding: 0.25rem 0.55rem;
-  font-size: 0.8rem;
-  white-space: nowrap;
-}

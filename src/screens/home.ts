@@ -2,8 +2,8 @@
 // progress. A tier that is still locked says what opens it: more stars in all, or coins.
 import { BONUS_TIERS, TIERS, bonusOf, findTier, type Tier } from "../levels/levels";
 import {
-  UNLOCK_COST, activeLook, bonusCostOf, hasFinalStar, isFinalGoalOpen, isFinalOpen, bonusStars, buyTier, canBuyBonus, coins, entriesToClaim, isTierOpen, maxStars, payStageRewards, resetProgress,
-  isRankedOpen, markRankedAnnounced, shopLessonStep, bonusIntroDue, markBonusIntroduced, bonusLessonTier, coverLessonCost, buyBonus, rankedNewsDue, rankedStage, finalRevealDue, markMasteredShown, newlyMastered,
+  UNLOCK_COST, activeLook, bonusCostOf, hasFinalStar, isFinalGoalOpen, isFinalOpen, bonusStars, buyTier, canBuyBonus, codexOpen, coins, entriesToClaim, isTierOpen, maxStars, payStageRewards, resetProgress,
+  isRankedOpen, shopLessonStep, tutorialScreen, tutorialStep, openTutorialStage, hintLessonDue, bonusIntroDue, markBonusIntroduced, bonusLessonTier, coverLessonCost, buyBonus, nextLesson, rankedStage, finalRevealDue, markMasteredShown, newlyMastered,
   rewardOf, stageStars, starsToUnlock, tierSolved, tierStars, totalStars,
 } from "../progress";
 import { TEST_BUILD } from "../dev";
@@ -18,7 +18,7 @@ import { fetchTopPlayer, knownTopPlayer } from "../ranked/online";
 import { STOPWATCH, TROPHY, showLeaderboard } from "./ranked";
 import { BULB, LOCK, coin, difficultyMarks, plural, screen, stageTitle, star } from "./ui";
 import { offerBonus } from "./tier";
-import { popup } from "./codex";
+import { onlyButtonsClose, pointAt, popup } from "./codex";
 import { revealFinal } from "./finalReveal";
 import { turnMastered } from "./masterAnim";
 
@@ -82,7 +82,7 @@ export function homeScreen(rerender: () => void) {
     const complete = stars === max;
     // Complete, with its bonus levels bought: a second bar right under the first, for the bonus
     // stars; their count (blue) in place of the stage's (all earned); and the card opens on the
-    // bonus levels. (Not bought yet: they are offered on the stage's screen, tier.ts.)
+    // bonus levels, until it is mastered. (Not bought yet: they are offered on the stage's screen, tier.ts.)
     const bonus = complete && bonusOf(tier) && isTierOpen(bonusOf(tier)!) ? bonusOf(tier) : undefined;
     // And every bonus star too (a big achievement): the card turns to ice and diamond, Mastered,
     // with no count (see .mastered in home.css)
@@ -111,7 +111,7 @@ export function homeScreen(rerender: () => void) {
         </button>`
       : "";
     return `<li><a class="tier-card${complete ? " complete" : ""}${mastered ? " mastered" : ""}${forSale ? " has-offer" : ""}"
-      href="#/tier/${(bonus ?? tier).id}" data-tier="${tier.id}">
+      href="#/tier/${(bonus && !mastered ? bonus : tier).id}" data-tier="${tier.id}">
       ${head}
       ${meta}
       ${count}
@@ -127,8 +127,8 @@ export function homeScreen(rerender: () => void) {
   const element = screen("home-screen", `
     <div class="home-art">${homeArt()}</div>
     <a class="round-button shop-button" href="#/shop" aria-label="Shop">${BAG}</a>
-    <a class="round-button codex-button" href="#/codex"
-      aria-label="Codex${toClaim ? `: ${toClaim} to claim` : ""}">${BULB}${toClaim ? `<span class="notification-bubble" aria-hidden="true">${toClaim}</span>` : ""}</a>
+    ${codexOpen() ? `<a class="round-button codex-button" href="#/codex"
+      aria-label="Codex${toClaim ? `: ${toClaim} to claim` : ""}">${BULB}${toClaim ? `<span class="notification-bubble" aria-hidden="true">${toClaim}</span>` : ""}</a>` : ""}
     ${adsAvailable() ? (() => {
       // (its badge: how many videos are ready, 1 to 3; none when none is)
       const ready = adOffer().left;
@@ -218,7 +218,10 @@ export function homeScreen(rerender: () => void) {
   }
   // A complete stage's bonus levels for sale (the strip under its card): the offer
   for (const strip of element.querySelectorAll<HTMLElement>(".bonus-strip")) {
-    strip.addEventListener("click", () => offerBonus(findTier(Number(strip.dataset.bonus))!, rerender));
+    strip.addEventListener("click", () => {
+      // (the lesson: a tap on the strip it points at buys at once, announceBonus)
+      if (!bonusIntroDue()) offerBonus(findTier(Number(strip.dataset.bonus))!, rerender);
+    });
   }
 
   // The reward of each stage just completed: once the screen is up (after the title's tiles
@@ -268,13 +271,14 @@ export function homeScreen(rerender: () => void) {
     rerender();
   });
 
-  // The gold button opens Top Ranked Players
+  // The gold button opens Across the Board
   element.querySelector(".leaderboard-button")!.addEventListener("click", () => showLeaderboard("overall"));
   // (the bonus stars: a tap opens their leaderboard)
   element.querySelector(".bonus-pill")?.addEventListener("click", () => showLeaderboard("bonus"));
 
   // Stages just mastered: each card turns from Complete to Mastered, one after the other, after the
   // stage rewards' coins
+  let mastering = turning.length > 0; // (it scrolls to the cards and replaces them: a lesson waits for it)
   if (turning.length) {
     window.setTimeout(async () => {
       for (const tier of turning) {
@@ -283,34 +287,30 @@ export function homeScreen(rerender: () => void) {
         markMasteredShown(tier);
         await turnMastered(li, card(tier, false));
       }
+      mastering = false;
     }, 1500 + rewarded.length * 900);
   }
 
-  // The final challenge's reveal, after the stage rewards' coins have landed
-  if (revealing) {
-    window.setTimeout(() => {
-      if (element.isConnected && !document.querySelector("dialog[open]")) revealFinal(element);
-    }, 1500 + rewarded.length * 900 + (rewarded.length ? 1200 : 0));
+  // The lesson due, if any (progress.ts, nextLesson): only that one, also when more are due; the next
+  // one starts when the player is back here. After the stage rewards' coins have flown in.
+  const lesson = nextLesson();
+  const start = (begin: () => void, delay: number) => window.setTimeout(function tryStart() {
+    if (!element.isConnected) return; // (the player already left)
+    // (a stage still turning Mastered, or the player opened a popup meanwhile: after that)
+    if (mastering || document.querySelector("dialog[open]")) window.setTimeout(tryStart, 500);
+    else begin();
+  }, delay);
+  const coinsFly = rewarded.length * 900;
+  // (the next stage, for the player to open)
+  if (lesson === "tutorial" && tutorialScreen() === "home") start(() => introduceStage(element), rewarded.length ? 3000 : 900);
+  if (lesson === "codex") start(announceCodex, 500 + coinsFly);
+  if (lesson === "shop") start(announceShop, 1400 + coinsFly);
+  if (lesson === "ranked") start(() => announceRanked(element), 1200 + coinsFly);
+  // (first Beta's bonus levels bought, then the bonus stars' leaderboard opened)
+  if (lesson === "bonus") {
+    start(() => isTierOpen(bonusLessonTier()) ? showBonusStars(element) : announceBonus(element, rerender), 1400 + coinsFly);
   }
-
-  // Ranked just opened (with stage Delta): a popup says so, once, after the stage rewards' coins
-  if (rankedNewsDue()) {
-    window.setTimeout(() => {
-      if (element.isConnected && !document.querySelector("dialog[open]")) announceRanked();
-    }, 1200 + rewarded.length * 900);
-  }
-  // The lessons of stages cleared: the shop (Delta), bonus levels (Epsilon); after the coins
-  if (shopLessonStep() || bonusIntroDue()) {
-    window.setTimeout(() => {
-      if (!element.isConnected || document.querySelector("dialog[open]")) return;
-      if (shopLessonStep()) announceShop();
-      // (bonus levels: first Epsilon's bought, then their stars' leaderboard opened)
-      else if (bonusIntroDue()) {
-        if (!isTierOpen(bonusLessonTier())) announceBonus(rerender);
-        else showBonusStars(element);
-      }
-    }, 1400 + rewarded.length * 900);
-  }
+  if (lesson === "final") start(() => revealFinal(element), 1500 + coinsFly + (rewarded.length ? 1200 : 0));
 
   // The world's #1, on the Ranked card (the last one known shows at once; offline it stays)
   const topPlayer = element.querySelector<HTMLElement>(".top-player")!;
@@ -322,23 +322,56 @@ export function homeScreen(rerender: () => void) {
   return element;
 }
 
-// The popup that ranked is open (progress.ts, rankedNewsDue): only Got it closes it (no ×, no tap
-// next to it, no Escape or back button); the screen grayed out around the Ranked card, which
-// pulses, as the Codex button does for Alpha's entry (codex.ts, announceAutoEntry)
-function announceRanked() {
-  markRankedAnnounced();
-  lessonPopup(".ranked-entry", "Ranked is open!", `
+// The start of the ranked lesson (progress.ts, rankedLessonDue): a popup that ranked is open, then
+// its card is the only thing to tap. The rest is in the lobby (ranked.ts, lobbyLesson).
+function announceRanked(home: HTMLElement) {
+  window.scrollTo(0, 0); // (the Ranked card is at the top: all of it in view)
+  openLessonPopup(".ranked-entry", "Ranked is open!", `
     <p class="hint-dialog-text">Race the clock on fresh puzzles and climb the leaderboards against
-      players from all over the world.</p>
-    <p class="hint-dialog-text">More difficult ranked modes will become available as you unlock new
-      stages (${TIERS[4].name} through ${TIERS[TIERS.length - 1].name}).</p>`, "Got it");
+      players from all over the world.</p>`, "Continue",
+  () => pointAt(home.querySelector<HTMLElement>(".ranked-entry")!, "Open Ranked", "Tap it to see how it works.", () => {}), false);
+  document.querySelector(".lesson-news")!.classList.add("lowered"); // (the card above it in view)
 }
 
-// A popup of the lessons (ranked open, the shop, bonus levels): only its button closes it (no ×,
+// The tutorial between two stages (progress.ts, tutorialScreen): popups about the stage just unlocked,
+// then its card is the only thing to tap. Beta: what a stage is. Gamma: first the coins that
+// completing Beta gave, and the shop, where they are spent; back from there, the stage.
+function introduceStage(home: HTMLElement) {
+  const stage = findTier(tutorialStep()!.tier)!;
+  const selector = `.tier-card[data-tier="${stage.id}"]`;
+  const open = () => pointAt(home.querySelector<HTMLElement>(selector)!, `Open ${stage.name}`,
+    "Tap it to see its puzzles.", openTutorialStage);
+  // (the card in the middle of the screen, the popup at the bottom, so both are seen)
+  const unlocked = (text: string, then: () => void) => {
+    home.querySelector(selector)!.scrollIntoView({ block: "center" });
+    openLessonPopup(selector, "You unlocked the next stage!",
+      `<p class="hint-dialog-text">${text}</p>`, "Continue", then, true);
+  };
+  // (Gamma 1 done: the last step, a hint on Alpha 2)
+  if (hintLessonDue()) {
+    home.querySelector(selector)!.scrollIntoView({ block: "center" });
+    openLessonPopup(selector, "That's the game!", `<p class="hint-dialog-text">Just one more thing: some puzzles may
+      give you a hard time!</p>`, "Show me", open, true);
+    return;
+  }
+  if (stage === TIERS[1]) {
+    unlocked(`A stage contains puzzles of a shared difficulty. Every next stage is
+      harder than the one before it.`, open);
+    return;
+  }
+  if (shopLessonStep()) {
+    lessonPopup(".coin-pill", "Stage complete!",
+      `<p class="hint-dialog-text">Completing a stage awards ${rewardOf(TIERS[1])} coins!</p>`, "Continue", announceShop);
+    return;
+  }
+  unlocked(`${stage.name} is open now, with more challenging puzzles than ${TIERS[1].name}.`, open);
+}
+
+// A popup of the lessons (the tutorial's stages, ranked open, the shop, bonus levels): only its button closes it (no ×,
 // no tap next to it, no Escape or back button), and the page under it can't scroll; the screen
 // grayed out around what it is about (`target`), which pulses. Its button may do more (`then`)
 // than close it. `top`: the page first scrolled (smoothly, so the player sees where it goes) so
-// that this is at the top of the screen, then the popup, low on the screen, so both are seen.
+// that this is at the top of the screen, then the popup, in the middle.
 function lessonPopup(target: string, heading: string, body: string, button: string, then?: () => void, top?: string) {
   const anchor = top ? document.querySelector<HTMLElement>(top) : null;
   if (anchor) {
@@ -347,7 +380,11 @@ function lessonPopup(target: string, heading: string, body: string, button: stri
     window.scrollTo({ top: y, behavior: smooth ? "smooth" : "auto" });
     // (the popup once there: time for the scroll, and no taps meanwhile)
     document.documentElement.classList.add("revealing");
-    window.setTimeout(() => openLessonPopup(target, heading, body, button, then, true), smooth ? 900 : 0);
+    window.setTimeout(() => {
+      // (the player left meanwhile: it comes back with the home screen)
+      if (anchor.isConnected) openLessonPopup(target, heading, body, button, then, false);
+      else document.documentElement.classList.remove("revealing");
+    }, smooth ? 900 : 0);
     return;
   }
   openLessonPopup(target, heading, body, button, then, false);
@@ -358,15 +395,12 @@ function openLessonPopup(target: string, heading: string, body: string, button: 
   const dialog = popup(`entry-new-dialog lesson-news${anchor ? " low" : ""}`, `<h2>${heading}</h2>`, `${body}
     <div class="dialog-buttons"><button type="button" class="primary got-it">${button}</button></div>`);
   document.documentElement.classList.add("revealing"); // (no scrolling: final-reveal.css)
+  let pressed = false;
   dialog.querySelector(".got-it")!.addEventListener("click", () => {
+    pressed = true;
     dialog.close();
-    then?.();
   });
-  dialog.querySelector<HTMLElement>(".dialog-head .close")!.remove();
-  dialog.addEventListener("click", (e) => {
-    if (e.target === dialog) e.stopImmediatePropagation();
-  }, { capture: true });
-  dialog.addEventListener("cancel", (e) => e.preventDefault());
+  onlyButtonsClose(dialog);
   const card = document.querySelector<HTMLElement>(target);
   if (!anchor) card?.scrollIntoView({ block: "nearest" });
   card?.classList.add("codex-spotlight");
@@ -374,71 +408,52 @@ function openLessonPopup(target: string, heading: string, body: string, button: 
   dialog.addEventListener("close", () => {
     card?.classList.remove("codex-spotlight");
     document.documentElement.classList.remove("revealing");
+    // (after the cleaning up: what comes next may spotlight the same card)
+    if (pressed) then?.();
   });
 }
 
-// The shop lesson's start (progress.ts, shopLessonStep): Delta's coins just came in; its only
+// The Codex lesson's start (progress.ts, codexLessonDue): its only button goes to the Codex
+function announceCodex() {
+  lessonPopup(".codex-button", "You unlocked the Codex!", `
+    <p class="hint-dialog-text">The Codex is a guide that records the solutions to common patterns.
+      It serves as a cheat sheet when solving puzzles.</p>`, "Take me there", () => go("#/codex"));
+}
+
+// The shop lesson's start (progress.ts, shopLessonStep): Beta's coins just came in; its only
 // button goes to the shop
 function announceShop() {
   lessonPopup(".shop-button", "Time to go shopping!", `
-    <p class="hint-dialog-text">You earned coins by clearing ${TIERS[3].name}. Spend them in the shop
-      on new colors and tile shapes, to give the game your own look.</p>`, "To the shop", () => go("#/shop"));
+    <p class="hint-dialog-text">Spend your coins in the shop on new colors and tile shapes, to give
+      the game your own look.</p>`, "To the shop", () => go("#/shop"));
 }
 
-// Bonus levels, once Epsilon is cleared (progress.ts, bonusIntroDue), in two steps:
-//   1. Epsilon's card at the top of the screen, its bonus strip spotlit; the popup's only button
-//      buys them (the coins made up if short), and the home screen is drawn again, now with the
+// Bonus levels, once Theta is cleared (progress.ts, bonusIntroDue), in two steps:
+//   1. Beta's card at the top of the screen, its bonus strip spotlit, with a popup that says
+//      what bonus levels are; then a tip points at the strip, the only thing to tap: that buys
+//      them (the coins made up if short), and the home screen is drawn again, now with the
 //      bonus stars' count at the top (0);
 //   2. that count spotlit (showBonusStars), and only it can be tapped: it opens their leaderboard,
 //      and the lesson is done.
-function announceBonus(rerender: () => void) {
+function announceBonus(home: HTMLElement, rerender: () => void) {
   const bonus = bonusLessonTier();
-  lessonPopup(`.bonus-strip[data-bonus="${bonus.id}"]`, "Bonus levels!", `
-    <p class="hint-dialog-text">Every stage you have cleared now has bonus levels: new puzzles of
-      the same difficulty, and blue bonus stars to earn. Earn every bonus star of a stage to master
-      it.</p>
-    <p class="hint-dialog-text">Start with ${bonus.main!.name}'s: unlock them now.</p>`,
-  `Unlock for ${coin()} ${bonusCostOf(bonus)}`, () => {
+  const strip = `.bonus-strip[data-bonus="${bonus.id}"]`;
+  lessonPopup(strip, "Bonus levels!", `
+    <p class="hint-dialog-text">Every completed stage now has bonus levels: additional puzzles that
+      award bonus stars.</p>`, "Got it",
+  () => pointAt(home.querySelector<HTMLElement>(strip)!, `Unlock ${bonus.main!.name}'s bonus levels now.`, "", () => {
     coverLessonCost(bonusCostOf(bonus));
     if (buyBonus(bonus)) rerender();
-  }, `.tier-card[data-tier="${bonus.main!.id}"]`);
+  }), `.tier-card[data-tier="${bonus.main!.id}"]`);
 }
 
-// Step 2: the bonus stars' count, spotlit, with a tip under it (not a popup: a popup would take
-// every tap, and this one must reach the count). No other tap, no scrolling, until it is tapped;
-// then their leaderboard opens (the count's own link) and the lesson is done.
+// Step 2: the bonus stars' count, the only thing to tap: their leaderboard opens (the count's own
+// link) and the lesson is done
 function showBonusStars(home: HTMLElement) {
   const pill = home.querySelector<HTMLElement>(".bonus-pill");
   if (!pill) return;
-  window.scrollTo(0, 0);
-  document.documentElement.classList.add("revealing");
-  pill.classList.add("codex-spotlight");
-  const box = pill.getBoundingClientRect();
-  const tip = document.createElement("div");
-  tip.className = "lesson-tip";
-  tip.style.top = `${box.bottom + 14}px`;
-  tip.innerHTML = `<strong>Your bonus stars</strong>
-    <p>Stars from bonus levels are counted apart, in blue, and have a leaderboard of their own.
-      Tap them to see it.</p>`;
-  document.body.append(tip);
-  const block = (e: Event) => {
-    if (pill.contains(e.target as Node)) return;
-    e.preventDefault();
-    e.stopPropagation();
-  };
-  document.addEventListener("click", block, true);
-  pill.addEventListener("click", () => {
-    markBonusIntroduced();
-    document.removeEventListener("click", block, true);
-    document.documentElement.classList.remove("revealing");
-    pill.classList.remove("codex-spotlight");
-    tip.remove();
-  }, { once: true });
-  window.addEventListener("hashchange", () => {
-    document.removeEventListener("click", block, true);
-    document.documentElement.classList.remove("revealing");
-    tip.remove();
-  }, { once: true });
+  pointAt(pill, "Your bonus stars", `Stars from bonus levels are counted apart, in blue, and have a
+    leaderboard of their own. Tap them to see it.`, markBonusIntroduced);
 }
 
 // A reward on its way: "+50" (or what it is) rises from the card, and its coins burst out of the card's

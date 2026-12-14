@@ -6,28 +6,30 @@
 import { createFlipTiles } from "../game/createFlipTiles";
 import type { FlipTilesChange, FlipTilesControls } from "../game/FlipTilesElement";
 import { MASKS } from "../game/flipTiles";
-import { go, previousHash } from "../nav";
+import { go, goUp, previousHash } from "../nav";
 import { sound } from "../sound";
 import { DIFFICULTIES, RANKED_MODES, boardText, hintSolution, type RankedMode } from "../ranked/puzzles";
 import {
   activeGame, elapsed, hasJoined, join, lastChoice, lastGame, loseGame, myStats, playerName, startGame,
   takeCutOff, trySolve,
 } from "../ranked/ranked";
-import { fetchLeaderboard, isReported, leaveLeaderboards, reportName, sendGames } from "../ranked/online";
+import { fetchLeaderboard, isReported, knownTopPlayer, leaveLeaderboards, resetRanked, reportName, sendGames } from "../ranked/online";
 import { isOffensive } from "../ranked/names";
 import type { Entry } from "../../netlify/leaderboard";
 import {
-  FORCE, HINT_AFTER, HINT_EVERY, NAME_MAX, RECOVER_GAMES, scoreRate, hintsAt, TIME_LIMIT, boardId, formatScore, formatTime, type BoardId,
+  FORCE, HINT_AFTER, HINT_EVERY, NAME_MAX, RECOVER_GAMES, pointsAt, SCORE_RATE_END, SCORE_RATE_GAMES, hintsAt, TIME_LIMIT, boardId, formatPoints, formatScore, formatTime, type BoardId,
 } from "../ranked/rules";
 import { isDifficultyOpen, unlockStage } from "../ranked/unlock";
-import { openCodex, popup } from "./codex";
-import { starsToUnlock } from "../progress";
+import { openCodex, pointAt, popup } from "./codex";
+import { codexOpen, finishRankedLesson, rankedLessonDue, starsToUnlock } from "../progress";
 import { BULB, LOCK, plural, screen, star, topbar } from "./ui";
 
 const MODE_NAMES: Record<RankedMode, string> = { moves: "Fewest moves", flips: "Flips only" };
 const unit = (mode: RankedMode) => (mode === "flips" ? "flip" : "move");
 // "5 moves", "4 flips" (a difficulty is just its number: no stage names)
 const label = (mode: RankedMode, d: number) => plural(d, unit(mode));
+
+export const LEAVE_GAME = "Leave? It counts as a loss.";
 
 const escape = (text: string) =>
   text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -36,7 +38,7 @@ const escape = (text: string) =>
 export const STOPWATCH = `<svg class="stopwatch" viewBox="0 0 24 24" aria-hidden="true">` +
   `<circle cx="12" cy="13.5" r="7.5" fill="none" stroke-width="2" /><path d="M12 13.5V9.5M10 3h4M18 7l1.4-1.4" fill="none" stroke-width="2" stroke-linecap="round" /></svg>`;
 
-// The button to Top Ranked Players (the home screen's Ranked row, the lobby's top bar): a trophy
+// The button to Across the Board (the home screen's Ranked row, the lobby's game modes): a trophy
 export const TROPHY = `<svg viewBox="0 0 24 24" aria-hidden="true">` +
   `<path d="M7 4h10v5a5 5 0 0 1-10 0z" /><path d="M7 6H4.5a2.5 3 0 0 0 3 4M17 6h2.5a2.5 3 0 0 1-3 4" fill="none" stroke-width="1.8" />` +
   `<path d="M10.5 14h3v3h-3zM8 19.5h8v1.5H8z" /></svg>`;
@@ -72,91 +74,115 @@ export function rankedLobby(rerender: () => void) {
   const cutOff = takeCutOff();
 
   const element = screen("ranked-screen", `
-    ${topbar("Ranked", "#/", `<a class="leaderboard-button global-link" href="#/ranked/leaderboard" aria-label="Top Ranked Players">${TROPHY}</a>`)}
+    ${topbar("Play Ranked", "#/", `<button type="button" class="rules-button" aria-label="How ranked works">?</button>`)}
     ${cutOff ? `<p class="ranked-notice">${plural(cutOff, "ranked game")} ended when the app closed: counted as ${cutOff === 1 ? "a loss" : "losses"}.</p>` : ""}
     ${hasJoined() ? `<p class="welcome">Welcome <strong>${escape(playerName())}</strong>
       <button type="button" class="rename" aria-label="Change name">${PENCIL}</button></p>` : ""}
-    <div class="shop-tabs" role="tablist">
-      ${RANKED_MODES.map((m) => `<button type="button" role="tab" class="shop-tab" data-mode="${m}"
-        aria-selected="${m === mode}">${MODE_NAMES[m]}</button>`).join("")}
-    </div>
-    <section class="ranked-card">
-      <h2>Difficulty</h2>
-      <div class="difficulty-picker" role="radiogroup" aria-label="Difficulty">
-        ${DIFFICULTIES[mode].map((d) => isDifficultyOpen(mode!, d)
-          ? `<button type="button" role="radio" data-difficulty="${d}" aria-checked="${d === difficulty}">${d}</button>`
+    <section class="ranked-card mode-card">
+      <h2>Select game mode</h2>
+      ${RANKED_MODES.map((m) => `<h3>${MODE_NAMES[m]}</h3>
+      <div class="difficulty-picker" role="radiogroup" aria-label="${MODE_NAMES[m]}" data-mode="${m}">
+        ${DIFFICULTIES[m].map((d) => isDifficultyOpen(m, d)
+          ? `<button type="button" role="radio" data-difficulty="${d}" aria-checked="${m === mode && d === difficulty}">${d}</button>`
           : `<button type="button" class="locked" data-locked="${d}"
-              aria-label="${d}, locked: opens with stage ${unlockStage(mode!, d)?.name}"><span
-              class="locked-symbol" aria-hidden="true"><span>${unlockStage(mode!, d)?.symbol ?? ""}</span></span><span
+              aria-label="${d}, locked: opens with stage ${unlockStage(m, d)?.name}"><span
+              class="locked-symbol" aria-hidden="true"><span>${unlockStage(m, d)?.symbol ?? ""}</span></span><span
               class="locked-badge">${LOCK}</span></button>`).join("")}
-      </div>
+      </div>`).join("")}
+      <a class="leaderboard-button global-link" href="#/ranked/leaderboard" aria-label="Across the Board">${TROPHY}</a>
     </section>
     <section class="ranked-card record-card">
       <div class="record-text">
       <h2>Your record</h2>
       <dl class="ranked-stats">
-        <dt>Games</dt><dd>${stats?.games ?? 0}</dd>
-        <dt>Solved</dt><dd>${stats?.wins ?? 0}</dd>
-        <dt>Time <button type="button" class="time-help" aria-label="How your time works">?</button></dt><dd>${formatScore(stats?.score ?? TIME_LIMIT)}</dd>
+        <dt>Solved</dt><dd>${stats ? `${stats.wins} of ${stats.games}` : "–"}</dd>
+        <dt class="time-name">Time <button type="button" class="time-help" aria-label="How your time works">?</button></dt><dd class="time-value">${formatScore(stats?.score ?? TIME_LIMIT)}</dd>
+        <div class="time-row" aria-hidden="true"></div>
         <dt>Position</dt><dd class="ranked-position">${!hasJoined()
           ? `<a href="#/ranked/leaderboard">Join the leaderboards</a>`
-          : stats ? "…" : "–"}</dd>
+          : stats ? "…" : "not ranked"}</dd>
+        <dt>Points <button type="button" class="time-help points-help" aria-label="How your points work">?</button></dt><dd class="ranked-points">${
+          !hasJoined() ? "–" : stats ? "…" : "0"}</dd>
       </dl>
       </div>
       <a class="leaderboard-button leaderboards-link" href="#/ranked/leaderboard" aria-label="Leaderboard of ${label(mode, difficulty)}">${HISCORES}</a>
     </section>
     <button type="button" class="primary play-ranked"${anyOpen ? "" : " disabled"}>${anyOpen ? `Play · ${label(mode, difficulty)}` : "Play"}</button>
-    <button type="button" class="ranked-rules-link">How ranked works</button>`);
+    <button type="button" class="ranked-rules-link reset-ranked">Reset progress</button>`);
 
   welcomeLine(rerender, element);
-  // How ranked works: a popup, from the underlined text under Play
-  element.querySelector(".ranked-rules-link")!.addEventListener("click", () => {
+  element.querySelector(".reset-ranked")!.addEventListener("click", () => confirmReset(rerender));
+  // How ranked works: a popup, from the ? in the top bar
+  element.querySelector(".rules-button")!.addEventListener("click", () => {
     popup("ranked-rules", `<h2>How ranked works</h2>`, `<ul>
       <li>Solve puzzles quickly on a timer. Only the requested solution counts.</li>
       <li>Your time starts at ${formatTime(TIME_LIMIT)} and estimates your average completion time. Get it as low as you can!</li>
-      <li>Giving up, leaving the game or closing the app results in a penalty.</li>
+      <li>Leaving the game or closing the app results in a penalty.</li>
       <li>Stuck? Hints begin to appear after ${formatTime(HINT_AFTER)}, separated by ${HINT_EVERY / 1000} s intervals.</li> 
       <li>Become the fastest player and climb to the top of the leaderboard.</li>
     </ul>`);
   });
   // Your time: why a 3-second solve doesn't make it 0:03 (beginners wonder). A popup from the ?
-  // next to it, with the climb from the start worked out for a fast player.
+  // next to it, with the formula (the rate it ends at; the first games count for more: scoreRate).
   element.querySelector(".time-help")!.addEventListener("click", () => {
-    const fast = 5_000; // ms: a fast solve, for the example
-    const climb: string[] = [];
-    for (let t = TIME_LIMIT, i = 0; i < 4; i++) {
-      t = (1 - scoreRate(i)) * t + scoreRate(i) * fast;
-      climb.push(formatScore(t));
-    }
-    popup("ranked-rules", `<h2>How your time works</h2>`, `<ul>
-      <li>Your time is an average over your games, not your last game. One lucky puzzle won't put you
-        on top; being fast consistently will.</li>
-      <li>It starts at ${formatTime(TIME_LIMIT)}. Each game nudges it a little bit in the direction of that
-        game's time.</li>
-      <li>Recent games matter more than old games, so a poor game in the past won't prevent you from
-        reaching the top!</li>
-      <li>Give it some time! Your time won't match your real speed in the beginning, but it will after about 20-30 games.</li>
-      <li>A puzzle you don't solve counts as a slow time, so your time goes up.</li>
-    </ul>`);
+    popup("ranked-rules", `<h2>How your time works</h2>`, `
+    <ul>
+      <li>Your time score measures how fast you solve puzzles.</li>
+      <li>It starts at ${formatTime(TIME_LIMIT)}. Each game nudges it a little bit in the right direction (your most recent time).</li>
+    </ul>
+
+    <p class="time-formula">time score = ${1 - SCORE_RATE_END} × old time + ${SCORE_RATE_END} × new time</p>
+    <ul>
+      <li>In your first ${SCORE_RATE_GAMES} games, your score updates faster.</li>
+    </ul>
+
+    <h3>Why like this?</h3>
+    <ul>
+      <li>One lucky puzzle won't put you on top, being fast consistently will.</li>
+      <li>Recent games matter more than old games. A poor game in the past won't stop you from reaching the top!</li>
+    </ul>
+
+    <p class="rules-note">Your time won't match your real speed in the beginning, but it will after about 20-30 games. So give your score some time to settle!</p>
+    `);
   });
-  for (const tab of element.querySelectorAll<HTMLButtonElement>("[data-mode]")) {
-    tab.addEventListener("click", () => {
-      mode = tab.dataset.mode as RankedMode;
-      rerender();
-    });
-  }
-  for (const button of element.querySelectorAll<HTMLButtonElement>("[data-difficulty]")) {
-    button.addEventListener("click", () => {
-      difficulty = Number(button.dataset.difficulty);
-      rerender();
-    });
-  }
-  for (const button of element.querySelectorAll<HTMLButtonElement>("[data-locked]")) {
-    button.addEventListener("click", () => showUnlock(mode!, Number(button.dataset.locked)));
+  // Your points: what some places give (share: of the players, how many are above that place)
+  element.querySelector(".points-help")!.addEventListener("click", () => {
+    const places: [string, number][] = [
+      ["1st place", 0], ["Top 1%", 0.01], ["Top 10%", 0.1], ["Top 25%", 0.25], ["Top 50%", 0.5],
+      ["Top 90%", 0.9], ["Last place", 1],
+    ];
+    const players = 1001; // (so each share is a whole place)
+    popup("ranked-rules", `<h2>How your points work</h2>`, `
+      <ul>
+        <li>Points determine your global ranking (Across the Board).</li>
+        <li>A higher rank = more points (see table).</li>
+      </ul>
+      <table class="points-table">
+        <thead><tr><th scope="col">Position</th><th scope="col">Points</th></tr></thead>
+        <tbody>${places.map(([name, share]) => `<tr><th scope="row">${name}</th><td>${
+          (100 * pointsAt(1 + Math.round(share * (players - 1)), players)).toFixed(1)}</td></tr>`).join("")}</tbody>
+      </table>
+      <ul>
+        <li>A leaderboard you are not on counts as 0 points.</li>
+      </ul>`);
+  });
+  // Each mode has its own row of difficulties: one tap chooses both
+  for (const picker of element.querySelectorAll<HTMLElement>(".difficulty-picker")) {
+    const m = picker.dataset.mode as RankedMode;
+    for (const button of picker.querySelectorAll<HTMLButtonElement>("[data-difficulty]")) {
+      button.addEventListener("click", () => {
+        mode = m;
+        difficulty = Number(button.dataset.difficulty);
+        rerender();
+      });
+    }
+    for (const button of picker.querySelectorAll<HTMLButtonElement>("[data-locked]")) {
+      button.addEventListener("click", () => showUnlock(m, Number(button.dataset.locked)));
+    }
   }
   // Leaderboards: the one of the mode and difficulty chosen here
   element.querySelector(".leaderboards-link")!.addEventListener("click", () => showLeaderboard(boardId(mode!, difficulty!)));
-  // The trophy: Top Ranked Players, the leaderboard of all leaderboards
+  // The trophy: Across the Board, the leaderboard of all leaderboards
   element.querySelector(".global-link")!.addEventListener("click", () => showLeaderboard("overall"));
   element.querySelector(".play-ranked")!.addEventListener("click", (e) => {
     (e.currentTarget as HTMLButtonElement).disabled = true;
@@ -165,20 +191,140 @@ export function rankedLobby(rerender: () => void) {
   });
 
   // The position on this leaderboard, from the server (a joined player with enough games here)
+  // and the points it earns
   const position = element.querySelector<HTMLElement>(".ranked-position")!;
+  const points = element.querySelector<HTMLElement>(".ranked-points")!;
   if (hasJoined() && stats && anyOpen) {
     const board = boardId(mode, difficulty);
     fetchLeaderboard(board).then(
       (data) => {
         if (!element.isConnected) return;
-        position.textContent = data.me ? `#${data.me.rank} of ${data.players}` : "not ranked yet";
+        position.textContent = data.me ? `#${data.me.rank} of ${data.players}` : "not ranked";
+        points.textContent = data.me ? formatPoints(100 * pointsAt(data.me.rank, data.players)) : "0";
       },
       () => {
-        if (element.isConnected) position.textContent = "offline";
+        if (!element.isConnected) return;
+        position.textContent = "offline";
+        points.textContent = "–";
       },
     );
   }
+  // (once the screen is shown)
+  if (rankedLessonDue()) window.setTimeout(() => element.isConnected && lobbyLesson(element), 400);
   return element;
+}
+
+// --- the ranked lesson ---------------------------------------------------------------------
+
+// The first time in the lobby (progress.ts, rankedLessonDue; it starts on the home screen), one
+// thing at a time, the rest grayed out:
+//   1. here: your time, the game modes, then the button to the leaderboard chosen must be tapped;
+//   2. that leaderboard (boardLesson), whose button leads back here;
+//   3. here: the trophy must be tapped;
+//   4. Across the Board (boardLesson): how its score works;
+//   5. back here: the question marks of the time and the points, and the lesson is done.
+// Where it is (not saved: after closing the app it starts again):
+let lessonStep: "lobby" | "board" | "global" | "help" = "lobby";
+
+function lobbyLesson(lobby: HTMLElement) {
+  const find = (selector: string) => lobby.querySelector<HTMLElement>(selector)!;
+  const explain = (selector: string, heading: string, text: string, then: () => void) =>
+    pointAt(find(selector), heading, text, then, true, "Continue");
+  const time = () => explain(".time-row", "Beat the clock!", `This is your time score. Solve puzzles quickly and
+    it gets smaller. Get it as low as you can.`, modes);
+  const modes = () => {
+    // (above the numbers, only during this step: an arrow from the easy ones to the hard ones)
+    const arrow = document.createElement("p");
+    arrow.className = "harder-arrow";
+    arrow.textContent = "Increasing difficulty";
+    find(".mode-card h2").after(arrow);
+    explain(".mode-card", "Select a game", `Choose the type of game you want to play.`, () => {
+      arrow.remove();
+      board();
+    });
+  };
+  const board = () => {
+    lessonStep = "board";
+    // (the game mode it is about lit too; the tap leaves this screen, and the light with it)
+    find('[data-difficulty][aria-checked="true"]').classList.add("also-lit");
+    pointAt(find(".leaderboards-link"), "Climb the leaderboards", `Each game mode has its own leaderboard.
+      Tap here to see the leaderboard for the selected game mode (${label(mode!, difficulty!)}).`, () => {}, false);
+  };
+  // (all three question marks lit: how ranked works, in the top bar, the time's and the points'; the tip under the points' one, or else above the time's, so that it
+  // covers neither)
+  const help = () => {
+    const ofTime = find(".time-help:not(.points-help)");
+    const ofPoints = find(".points-help");
+    // (the top bar is under the gray-out, with all that is in it: a copy of its button over it, in
+    // the same place)
+    const ofRanked = find(".rules-button");
+    const copy = ofRanked.cloneNode(true) as HTMLElement;
+    copy.classList.add("lit-copy", "also-lit");
+    copy.setAttribute("aria-hidden", "true");
+    ofTime.classList.add("also-lit");
+    pointAt(ofPoints, "Want to know more?", "These question marks explain how ranked, your time score and your points work.", () => {
+      copy.remove();
+      ofTime.classList.remove("also-lit");
+      finishRankedLesson();
+      lessonStep = "lobby";
+    }, true, "Let's play!");
+    const place = ofRanked.getBoundingClientRect();
+    copy.style.left = `${place.left}px`;
+    copy.style.top = `${place.top}px`;
+    lobby.append(copy);
+    const tip = document.querySelector<HTMLElement>(".lesson-tip")!;
+    const below = ofPoints.getBoundingClientRect().bottom + 14;
+    const fits = below + tip.offsetHeight + 8 <= window.innerHeight;
+    tip.classList.remove("no-arrow");
+    tip.classList.toggle("above", !fits);
+    tip.style.top = fits ? `${below}px` : "auto";
+    tip.style.bottom = fits ? "auto" : `${window.innerHeight - ofTime.getBoundingClientRect().top + 14}px`;
+  };
+  if (lessonStep === "lobby") time();
+  else if (lessonStep === "help") help();
+  else if (lessonStep === "board") board();
+  else {
+    pointAt(find(".global-link"), "One global leaderboard", `There is also one leaderboard for all game modes
+      together. Tap the trophy to see it.`, () => {}, false);
+  }
+}
+
+// The lesson's part on the leaderboards, once the leaderboard is loaded (or couldn't be: offline)
+function boardLesson(list: HTMLElement) {
+  // (the columns' names and the rows)
+  const target = list.querySelector<HTMLElement>(".leaderboard-table") ?? list;
+  if (lessonStep === "board") {
+    const back = () => {
+      lessonStep = "global";
+      goUp("#/ranked");
+    };
+    // (not joined yet: where to, for later; the lesson goes on without)
+    const joining = () => pointAt(list.closest(".leaderboard-screen")!.querySelector<HTMLElement>(".join-card")!,
+      "Join the leaderboards", "Enter a name for others to see. You don't have to join to be able to play, but your scores won't be visible until you do.",
+      back, true, "Continue");
+    pointAt(target, `${MODE_NAMES[mode!]}, ${label(mode!, difficulty!)}`,
+      "The lowest time score wins.", hasJoined() ? back : joining, true, "Continue");
+    return;
+  }
+  // (the tip a bit below the middle of the screen: ranked.css)
+  const leaderboards = list.closest<HTMLElement>(".leaderboard-screen")!;
+  leaderboards.classList.add("tip-low");
+  pointAt(target, "Across the Board", `Every leaderboard you climb earns <b>points</b>. The player with the
+    most points is the best in the world!`, () => {
+    leaderboards.classList.remove("tip-low");
+    // (the 1st place lit; offline: what there is. With a copy of the home screen's Ranked card, the
+    // name of the #1 on it, as there; without a name, no copy)
+    const first = target.querySelector<HTMLElement>("li.first");
+    const name = knownTopPlayer() ?? first?.querySelector(".name")?.textContent;
+    const copy = name ? `<span class="ranked-row ranked-copy"><span class="tier-card ranked-entry">
+      <span class="tier-title">${STOPWATCH} Ranked</span>
+      <span class="top-player">#1 <span class="top-name">${escape(name)}</span></span></span></span>` : "";
+    pointAt(first ?? target, "Become famous!", `The name of the highest ranked player is displayed on the
+      home screen, for every player to see.${copy}`, () => {
+      lessonStep = "help";
+      goUp("#/ranked");
+    }, true, "Continue");
+  }, false, "Continue");
 }
 
 // A locked difficulty's popup: the stage that opens it, and how many stars that stage still needs
@@ -201,14 +347,15 @@ export function rankedPlay(rerender: () => void) {
   }
   const forced = game.mode === "moves" && game.maxForces > 0;
   const element = screen("ranked-play", `
-    ${topbar(`Ranked · ${label(game.mode, game.difficulty)}`, "#/ranked", `<button type="button" class="give-up">Give up</button>`)}
-    <div class="ranked-clock" role="timer">0:00</div>
-    <p class="ranked-phase"></p>
+    ${topbar(`Ranked · ${label(game.mode, game.difficulty)}`, "#/ranked")}
+    <div class="clock-row">
+      <div class="ranked-clock" role="timer">0:00</div>
+      <div class="hint-bar"><button type="button" class="open-codex"${codexOpen() ? "" : " hidden"}>${BULB} Codex</button></div>
+    </div>
     <p class="ranked-progress">${game.mode === "flips" ? "Flips" : "Moves"} <span class="count">(0/${game.difficulty})</span></p>
     ${game.mode === "flips" ? "" : `<p class="available-forces" role="img">Available forces:
       ${forced ? `<span class="force-slots">${Array.from({ length: game.maxForces }, () => `<i class="force-slot filled"></i>`).join("")}</span>` : "none"}</p>`}
     <div class="board-slot"></div>
-    <button type="button" class="open-codex">${BULB} Codex</button>
     <div class="result ranked-result" hidden aria-live="polite">
       <p class="result-title" hidden>Time's up</p>
       <div class="score-change" aria-label="">
@@ -227,13 +374,10 @@ export function rankedPlay(rerender: () => void) {
     allowForce: forced, maxForces: game.maxForces,
   }) as HTMLElement & FlipTilesControls;
   element.querySelector(".board-slot")!.append(widget);
-  // Codex on the board's own row of buttons, after < > and Reset
-  widget.querySelector(".moves")!.append(element.querySelector(".open-codex")!);
   const result = element.querySelector<HTMLElement>(".result")!;
   widget.querySelector(".board")!.append(result);
 
   const clock = element.querySelector<HTMLElement>(".ranked-clock")!;
-  const phase = element.querySelector<HTMLElement>(".ranked-phase")!;
   const count = element.querySelector<HTMLElement>(".ranked-progress .count")!;
   // (no forces row in flips mode)
   const forceRow = element.querySelector<HTMLElement>(".available-forces");
@@ -329,13 +473,7 @@ export function rankedPlay(rerender: () => void) {
     const t = elapsed();
     clock.textContent = formatTime(t);
     const n = hintsAt(t, hints.length);
-    if (n > 0) {
-      element.classList.add("hinting");
-      const next = HINT_AFTER + n * HINT_EVERY;
-      phase.textContent = n < hints.length && next < TIME_LIMIT
-        ? `${plural(n, "hint")} · the next in ${Math.ceil((next - t) / 1000)}s`
-        : `${plural(n, "hint")} · ${formatTime(TIME_LIMIT - t)} left`;
-    }
+    if (n > 0) element.classList.add("hinting");
     if (n !== hintsShown) {
       if (n > hintsShown) sound.hint();
       hintsShown = n;
@@ -373,10 +511,17 @@ export function rankedPlay(rerender: () => void) {
   });
 
   element.querySelector(".open-codex")!.addEventListener("click", openCodex);
-  element.querySelector(".give-up")!.addEventListener("click", () => {
-    if (over || !confirm("Give up? It counts as a loss.")) return;
-    loseGame("gave up");
-    finish(false);
+  // The back arrow gives up: asked here, before leaving the screen, so a player who stays keeps the
+  // moves on the board (other ways out: main.ts asks, and then the game starts from its first board)
+  element.querySelector(".up")!.addEventListener("click", (e) => {
+    if (over) return;
+    e.stopPropagation(); // (main.ts: the back arrow in every top bar)
+    if (!confirm(LEAVE_GAME)) return;
+    // (the time may have run out while asking)
+    if (activeGame()) loseGame("left the game");
+    over = true;
+    clearInterval(timer);
+    goUp("#/ranked");
   });
   result.querySelector(".ranked-done")!.addEventListener("click", () => go("#/ranked", true));
   result.querySelector(".ranked-again")!.addEventListener("click", () => {
@@ -390,7 +535,7 @@ export function rankedPlay(rerender: () => void) {
 
 let shownBoard: BoardId = "overall";
 const PAGE = 10; // entries on a page of a leaderboard
-// The medals: the 1st, 2nd and 3rd places of a leaderboard (counted on Top Ranked Players)
+// The medals: the 1st, 2nd and 3rd places of a leaderboard (counted on Across the Board)
 const MEDALS = ["🥇", "🥈", "🥉"];
 const MEDAL_KINDS = ["gold", "silver", "bronze"]; // (the counts' colors)
 const PETER_ID = "0000000000000000"; // (the made-up player on every leaderboard: netlify/leaderboard.ts)
@@ -414,16 +559,16 @@ function confirmReport(id: string, name: string, done: () => void) {
 }
 
 // The leaderboard the leaderboards screen opens on (the lobby: its mode and difficulty; the home
-// screen's gold button: Top Ranked Players)
+// screen's gold button: Across the Board)
 export function showLeaderboard(board: BoardId) {
   shownBoard = board;
 }
 
 export function rankedLeaderboard(rerender: () => void) {
   const options = [
-    `<option value="overall">Top Ranked Players</option>`,
+    `<option value="overall">Best Across the Board</option>`,
     // (not ranked: the stars earned on the bonus levels; only players with at least one)
-    `<option value="bonus">Bonus stars</option>`,
+    `<option value="bonus">Bonus Stars</option>`,
     ...RANKED_MODES.map((m) => `<optgroup label="${MODE_NAMES[m]}">${DIFFICULTIES[m]
       .map((d) => `<option value="${boardId(m, d)}">${plural(d, unit(m))}</option>`).join("")}</optgroup>`),
   ].join("");
@@ -432,8 +577,7 @@ export function rankedLeaderboard(rerender: () => void) {
     ${topbar("Leaderboards", previousHash() === "#/" ? "#/" : "#/ranked")}
     ${hasJoined() ? "" : `<section class="ranked-card join-card">
       <h2>Join the leaderboards</h2>
-      <p class="join-info">Only your name, ranked games, bonus stars and a random number for this
-        device are sent. No offensive names: tap a name to report it.</p>
+      <p class="join-info">No offensive names: tap a name to report it.</p>
       <form class="join-form"><input name="name" maxlength="${NAME_MAX}" required placeholder="Your name" autocomplete="nickname" />
         <button type="submit" class="primary">Join</button></form>
       <p class="name-error" role="alert" hidden>${NAME_REFUSED}</p>
@@ -455,17 +599,17 @@ export function rankedLeaderboard(rerender: () => void) {
       const data = await fetchLeaderboard(board, { offset: from, limit: PAGE });
       if (shownBoard !== board || offset !== from || !element.isConnected) return;
       // (a clean list of names and scores: no number of games, which players aren't proud of;
-      // that stays on their own record. Top Ranked Players: the names only; Bonus stars: the
+      // that stays on their own record. Across the Board: the names only; Bonus stars: the
       // stars, blue)
       const bonus = board === "bonus";
-      // (Top Ranked Players: the medals held, golds, silvers, bronzes, each in a column of its own
+      // (Across the Board: the medals held, golds, silvers, bronzes, each in a column of its own
       // under its medal in the heading, the number in the medal's color (none: empty), and the
       // points, rounded; they decide the order)
       const overall = board === "overall";
       const medals = (m: Entry["medals"]) => (m ?? [0, 0, 0])
         .map((n, i) => `<span class="medal-count ${MEDAL_KINDS[i]}">${n || ""}</span>`).join("");
       const value = (e: Entry) => overall
-        ? `<span class="value medals">${medals(e.medals)}<span class="points">${e.value.toFixed(1)}</span></span>`
+        ? `<span class="value medals">${medals(e.medals)}<span class="points">${formatPoints(e.value)}</span></span>`
         : bonus ? `<span class="value bonus-count blue-stars">${star(true)} ${e.value}</span>`
           : `<span class="value">${formatScore(e.value)}</span>`;
       // (the place, with the crown for the 1st; on a leaderboard the first three have their medal
@@ -500,9 +644,9 @@ export function rankedLeaderboard(rerender: () => void) {
           ? "Earn a bonus star to be on this leaderboard." : "You're not on this leaderboard yet."}</p>` : "";
       // (the columns' names above the list, in the rows' own columns)
       const head = `<div class="leaderboard-head" aria-hidden="true"><span>#</span><span>Name</span>${overall
-        ? `<span class="medals">${MEDALS.map((m) => `<span class="medal-head">${m}</span>`).join("")}<span class="points">Score</span></span>`
+        ? `<span class="medals">${MEDALS.map((m) => `<span class="medal-head">${m}</span>`).join("")}<span class="points">Avg. points</span></span>`
         : `<span>${bonus ? "Stars" : "Time"}</span>`}</div>`;
-      list.innerHTML = `${head}<ol class="leaderboard-list">${data.entries.map(row).join("")}</ol>
+      list.innerHTML = `<div class="leaderboard-table">${overall ? `<h2 class="leaderboard-title">Top Ranked Players</h2>` : ""}${head}<ol class="leaderboard-list">${data.entries.map(row).join("")}</ol></div>
         ${mine}
         <nav class="pager" aria-label="Pages">
           <button type="button" class="page-prev" aria-label="Higher places"${first > 1 ? "" : " disabled"}>‹</button>
@@ -553,7 +697,13 @@ export function rankedLeaderboard(rerender: () => void) {
     rerender();
   });
   element.querySelector(".leave-leaderboards")?.addEventListener("click", () => confirmLeave(rerender));
-  void show();
+  // The ranked lesson, when it led here (not when the player came by the home screen's trophy)
+  const lesson = rankedLessonDue() &&
+    (lessonStep === "global" ? shownBoard === "overall" : lessonStep === "board" && shownBoard !== "overall" && shownBoard !== "bonus");
+  select.disabled = lesson; // (it is about this leaderboard)
+  void show().then(() => {
+    if (lesson && element.isConnected) boardLesson(list);
+  });
   return element;
 }
 
@@ -575,6 +725,41 @@ function confirmLeave(rerender: () => void) {
     button.disabled = true;
     try {
       await leaveLeaderboards();
+      dialog.close();
+      rerender();
+    } catch {
+      dialog.querySelector<HTMLElement>(".name-error")!.hidden = false;
+      button.disabled = false;
+    }
+  });
+}
+
+// Reset progress: every ranked game deleted, here and on the server (online.ts, resetRanked). Only
+// after typing "reset", as there is no way back.
+function confirmReset(rerender: () => void) {
+  const dialog = popup("leave-dialog reset-dialog", `<h2>Reset your ranked progress?</h2>`, `
+    <p class="hint-dialog-text"><strong class="warning">Warning:</strong> this deletes all your ranked games, for every game mode, also from the
+      leaderboards. Every time score goes back to ${formatTime(TIME_LIMIT)}. This cannot be undone.</p>
+    <form>
+      <label><span>Type <strong>reset</strong> to confirm</span>
+        <input type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" /></label>
+      <p class="name-error" role="alert" hidden>Couldn't reach the server. Check your connection and try again.</p>
+      <div class="dialog-buttons">
+        <button type="button" class="cancel">Cancel</button>
+        <button type="submit" class="primary" disabled>Reset</button>
+      </div>
+    </form>`);
+  const input = dialog.querySelector("input")!;
+  const button = dialog.querySelector<HTMLButtonElement>("[type=submit]")!;
+  const confirmed = () => input.value.trim().toLowerCase() === "reset";
+  input.addEventListener("input", () => (button.disabled = !confirmed()));
+  dialog.querySelector(".cancel")!.addEventListener("click", () => dialog.close());
+  dialog.querySelector("form")!.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!confirmed()) return;
+    button.disabled = true;
+    try {
+      await resetRanked();
       dialog.close();
       rerender();
     } catch {

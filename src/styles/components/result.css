@@ -301,9 +301,9 @@
   margin-top: 0.5rem;
 }
 
-/* The solve that completed the stage: no buttons, the game goes to the menu by itself */
-.result.stage-done .result-buttons {
-  visibility: hidden;
+/* The solve that completed the stage: only Main menu, no Retry */
+.result.stage-done .again {
+  display: none;
 }
 
 /* The buttons over the board: like two tiles of the skin, Retry in its first color and Next

@@ -1,10 +1,12 @@
 // The puzzles of ranked mode: made on the spot, at random, so they need no list and no server
 // (ranked mode plays offline). A puzzle of difficulty d in a mode:
 //   flips  its fewest flips (with flips only) is exactly d
-//   moves  its fewest moves (flips and forces) is exactly d
+//   moves  its fewest moves (flips and forces) is exactly d, and every solution in d moves needs at
+//          least one force (else it would be a flips puzzle too)
 // Made by playing d random moves on a solved board, then checking with the solvers that it
 // can't be done in fewer (a few tries are thrown away; see tests/ranked.test.ts for the speed).
 import { ALL_WHITE, MASKS, N, isSolved, solveFlips, solveMoves, type Move } from "../game/flipTiles";
+import { seeded, shuffle } from "../random";
 
 export type RankedMode = "flips" | "moves";
 export const RANKED_MODES: RankedMode[] = ["flips", "moves"]; // (in this order on the screens)
@@ -72,18 +74,23 @@ export function fewestForcesSolution(board: number, minMoves: number): { flips: 
 export const fewestForces = (board: number, minMoves: number) =>
   fewestForcesSolution(board, minMoves)?.forces.length ?? Infinity;
 
-// A random puzzle of this mode and difficulty
 // The solution ranked's hints show, one move at a time: the fewest flips (flips mode), or the
-// fewest moves with the fewest forces the puzzle allows, forces first (moves mode)
+// fewest moves with the fewest forces the puzzle allows (moves mode). In a random order, flips and
+// forces alike, but always the same for the same puzzle: the game's screen may be drawn again.
 export function hintSolution(puzzle: RankedPuzzle): Move[] {
-  if (puzzle.mode === "flips") return (solveFlips(puzzle.board) ?? []).map((tile) => ({ kind: "flip", tile }));
+  const random = seeded(puzzle.board);
+  if (puzzle.mode === "flips") {
+    return shuffle((solveFlips(puzzle.board) ?? []).map((tile): Move => ({ kind: "flip", tile })), random);
+  }
   const s = fewestForcesSolution(puzzle.board, puzzle.difficulty);
   if (!s) return [];
-  return [
+  return shuffle([
     ...s.forces.map((tile): Move => ({ kind: "force", tile })),
     ...s.flips.map((tile): Move => ({ kind: "flip", tile })),
-  ];
+  ], random);
 }
+
+// A random puzzle of this mode and difficulty
 
 export function makePuzzle(mode: RankedMode, difficulty: number, random: () => number = Math.random): RankedPuzzle {
   for (let tries = 0; tries < 10_000; tries++) {
@@ -94,15 +101,17 @@ export function makePuzzle(mode: RankedMode, difficulty: number, random: () => n
       if (isSolved(board) || solveFlips(board)?.length !== difficulty) continue;
       return { mode, difficulty, board, maxForces: 0 };
     }
-    // Moves: mostly flips, with a few forces (a solution of many forces is little fun)
-    const forces = Math.floor(random() * Math.min(3, difficulty));
+    // Moves: mostly flips, with one or two forces (a solution of many forces is little fun)
+    const forces = 1 + Math.floor(random() * 2);
     const tiles = randomTiles(difficulty, random);
     tiles.forEach((k, i) => (board ^= i < forces ? 1 << k : MASKS[k]));
     board >>>= 0;
     if (isSolved(board)) continue;
     const best = solveMoves(board);
     if (best.flips.length + best.forces.length !== difficulty) continue;
-    return { mode, difficulty, board, maxForces: fewestForces(board, difficulty) };
+    const maxForces = fewestForces(board, difficulty);
+    if (maxForces === 0) continue; // (flips alone do it as fast)
+    return { mode, difficulty, board, maxForces };
   }
   throw new Error(`No ${mode} puzzle of difficulty ${difficulty} found`);
 }
