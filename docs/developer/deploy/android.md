@@ -57,7 +57,9 @@ From now on it is automatic. For every next version:
    runs).
 3. The run uploads to internal testing by itself (`scripts/play-upload.mjs`). If its summary says
    *"uploaded as a draft"* (an app that was never published only takes drafts): Play Console →
-   *Internal testing* → the release → *Save and publish*. If it says *"Not uploaded"*, it quotes
+   *Internal testing* → the release → *Save and publish*. If it says *"not sent for review yet"*
+   (after Google rejected a version): Play Console → *Publishing overview* → send the changes for
+   review. If it says *"Not uploaded"*, it quotes
    Google's reason. Usually one of: the *Google Play Android Developer API* isn't enabled in the
    service account's Cloud project; the service account has no access to this app in the Play
    Console (*Users and permissions*, *Release to testing tracks*; a new invitation can take up to a

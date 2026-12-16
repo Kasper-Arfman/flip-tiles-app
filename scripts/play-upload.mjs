@@ -4,7 +4,9 @@
 // error occurred").
 //   GOOGLE_PLAY_SERVICE_ACCOUNT_JSON=... node scripts/play-upload.mjs <file.aab>
 // An app that was never published only takes *draft* releases: then it tries again as a draft.
-// Writes result=completed|draft|failed (and the reason) to $GITHUB_OUTPUT for the run's summary.
+// After a rejection Google doesn't send changes for review by itself: then they are saved without
+// sending, to send by hand in the Play Console (unsent).
+// Writes result=completed|draft|failed, unsent=true (and the reason) to $GITHUB_OUTPUT for the run's summary.
 import { createSign } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
 
@@ -87,12 +89,19 @@ async function upload(status) {
     track: TRACK,
     releases: [{ versionCodes: [String(bundle.versionCode)], status, ...(process.env.RELEASE_NAME ? { name: process.env.RELEASE_NAME } : {}) }],
   });
-  await call("POST", `${API}/edits/${edit.id}:commit`);
+  try {
+    await call("POST", `${API}/edits/${edit.id}:commit`);
+  } catch (error) {
+    if (!/changesNotSentForReview/.test(error.message)) throw error;
+    console.log("Google doesn't send this for review by itself: saved without sending.");
+    await call("POST", `${API}/edits/${edit.id}:commit?changesNotSentForReview=true`);
+    output("unsent", "true");
+  }
 }
 
 try {
   await upload("completed");
-  console.log(`Released to ${TRACK} testing.`);
+  console.log(`Saved on ${TRACK} testing.`);
   output("result", "completed");
 } catch (error) {
   if (!/draft/i.test(error.message)) {
