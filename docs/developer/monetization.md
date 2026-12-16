@@ -14,7 +14,7 @@ hardest one to make.
 
 **Ads: rewarded videos only.** The player taps to watch a short video and gets coins: exactly one
 hint (`AD_REWARD = HINT_COST`). No ad ever interrupts the game, which players hate and which
-gets bad reviews. To make watching attractive, and coming back too:
+gets bad reviews. The buttons say *ad*, not *video*: Google Play wants ads clearly labeled. To make watching attractive, and coming back too:
 - *Free hint* right where it is needed: on a level, when there aren't enough coins for a hint, a
   **▶ Free hint** button: the video pays the hint and the hint opens.
 - **Welcome bonus**: the very first video pays 3× (`AD_WELCOME_MULTIPLIER`).
@@ -27,7 +27,7 @@ gets bad reviews. To make watching attractive, and coming back too:
 - Quietly placed: the shop's **Top up** button (beside *Your look*) opens a popup with the free
   video (its bonus, how many are ready, when the next one comes) and the four coin packs
   (`src/screens/topUp.ts`); the home screen has a small round **video button** (a clapperboard,
-  with a badge: how many videos are ready, 1 to 3) that opens *Watch a video?*: what it pays
+  with a badge: how many videos are ready, 1 to 3) that opens *Watch an ad?*: what it pays
   (and the bonus, if any), how many are ready, when the next one comes, how many are left today,
   and *Not now* / *Watch*.
 
@@ -54,6 +54,11 @@ doesn't hand out the welcome bonus again.
    **test ads** (they say "Test Ad" and pay nothing). **Never tap your own real ads**: Google
    closes accounts for it. To see real ads safely on your own phone, add it as a *test device*
    in AdMob.
+
+**Only ads for everyone.** The app asks for ads rated *G* at most (`maxAdContentRating` in `src/ads.ts`);
+set the same in AdMob, under *Blocking controls*. And in the Play Console, the *Target audience* is
+13 and older: with 9-12 ticked, Google rejected 1.0.9 under its *Families* policy, where every ad,
+also a rewarded one, must be closable after 5 seconds.
 
 The release check refuses a release until the real ids are in (each release workflow checks only
 its own platform's, so Android can go out before the iOS ids exist).

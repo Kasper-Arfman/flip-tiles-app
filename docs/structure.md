@@ -67,7 +67,7 @@ an HTML element. Capacitor wraps the built web app (`dist/`) in the Android and 
 | `flipsWarning.ts` | the warning before a very hard flips-only level |
 | `codex.ts` | the Codex (draw a pattern, see its solution), and the shared `popup()` |
 | `shop.ts` | the shop: your look, colors and shapes, mystery boxes |
-| `topUp.ts` | getting coins: the Top up popup (video, packs) and *Watch a video?* |
+| `topUp.ts` | getting coins: the Top up popup (video, packs) and *Watch an ad?* |
 | `howToPlay.ts` | the rules |
 | `ranked.ts` | ranked mode's screens: the lobby, a game, the leaderboards |
 | `debug.ts` | the debug screen (tap the version 5 times): build info, store, ads, log, test tools |

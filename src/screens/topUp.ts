@@ -12,7 +12,7 @@ import { buyCoinPack, coinsFor, firstPurchaseBonus, packPrice } from "../purchas
 import { popup } from "./codex";
 import { coin, notice } from "./ui";
 
-// A clapperboard: the sign for "watch a video"
+// A clapperboard: the sign for "watch an ad"
 export const CLAPPER = `<svg class="clapper" viewBox="0 0 24 24" aria-hidden="true">
   <rect x="3" y="9.5" width="18" height="11.5" rx="2" />
   <path d="M2.4 5.9 19.3 2l1 4.2L3.4 10.1z" />
@@ -27,13 +27,13 @@ const inTime = (at: number) => {
 
 // How many videos are left, or when the next one comes
 export const adStatus = (offer: AdOffer) =>
-  offer.reason === "daily-limit" ? "No more videos today: come back tomorrow"
-    : offer.reason === "wait" ? `Next video ${inTime(offer.nextAt!)}`
-    : `${offer.left} of ${AD_STACK} videos ready`;
+  offer.reason === "daily-limit" ? "No more ads today: come back tomorrow"
+    : offer.reason === "wait" ? `Next ad ${inTime(offer.nextAt!)}`
+    : `${offer.left} of ${AD_STACK} ads ready`;
 
 // "3x" for the very first video, "2x today" for the day's first
 const bonusText = (offer: AdOffer) =>
-  offer.bonus === "welcome" ? `${AD_WELCOME_MULTIPLIER}× first video` : offer.bonus === "daily" ? `${AD_DAILY_MULTIPLIER}× today` : "";
+  offer.bonus === "welcome" ? `${AD_WELCOME_MULTIPLIER}× first ad` : offer.bonus === "daily" ? `${AD_DAILY_MULTIPLIER}× today` : "";
 
 // Play a video for coins: a notice with the coins, or why there is no video now. True when coins
 // came in (so the screen can show them).
@@ -49,16 +49,16 @@ export async function playAdFor(): Promise<boolean> {
   return result.outcome === "rewarded";
 }
 
-// The home screen's video button opens this first: "Watch a video?", with everything about it:
+// The home screen's video button opens this first: "Watch an ad?", with everything about it:
 // what it pays (and why more, with a bonus), how many are ready, when the next one comes, how many
 // are left today; Watch (off when none is ready) or Not now. `changed`: coins came in.
 export function openAdOffer(changed: () => void) {
-  const dialog = popup("ad-offer-dialog", `<h2>Watch a video?</h2>`, `<div class="ad-offer-body"></div>`);
+  const dialog = popup("ad-offer-dialog", `<h2>Watch an ad?</h2>`, `<div class="ad-offer-body"></div>`);
   const body = dialog.querySelector<HTMLElement>(".ad-offer-body")!;
   const draw = () => {
     const offer = adOffer();
-    const why = offer.bonus === "welcome" ? `${AD_WELCOME_MULTIPLIER}× your very first video!`
-      : offer.bonus === "daily" ? `${AD_DAILY_MULTIPLIER}× for today's first video!` : "";
+    const why = offer.bonus === "welcome" ? `${AD_WELCOME_MULTIPLIER}× your very first ad!`
+      : offer.bonus === "daily" ? `${AD_DAILY_MULTIPLIER}× for today's first ad!` : "";
     const limited = offer.reason === "daily-limit";
     // The videos as a bar of AD_STACK segments: a ready one full; the next one filling up as its
     // time passes, with the minutes left in it; the rest empty
@@ -77,9 +77,9 @@ export function openAdOffer(changed: () => void) {
         <span>Earn <strong>${coin()} ${offer.reward}</strong> coins</span>
       </div>
       ${why ? `<p class="ad-offer-bonus"><span class="bonus-tag">${why}</span></p>` : ""}
-      <p class="ad-bar-label">${limited ? "No more videos today" : `${offer.left} of ${AD_STACK} videos ready`}</p>
-      <div class="ad-bar" role="img" aria-label="${limited ? "No more videos today"
-        : `${offer.left} of ${AD_STACK} videos ready${offer.nextAt ? `, one more ${inTime(offer.nextAt)}` : ""}`}">${segments}</div>
+      <p class="ad-bar-label">${limited ? "No more ads today" : `${offer.left} of ${AD_STACK} ads ready`}</p>
+      <div class="ad-bar" role="img" aria-label="${limited ? "No more ads today"
+        : `${offer.left} of ${AD_STACK} ads ready${offer.nextAt ? `, one more ${inTime(offer.nextAt)}` : ""}`}">${segments}</div>
       <div class="ad-offer-buttons">
         <button type="button" class="not-now">Not now</button>
         <button type="button" class="primary watch-ad" ${offer.canWatch ? "" : "disabled"}>
@@ -117,7 +117,7 @@ const freeRow = () => {
   return `<section class="top-up-free">
       ${CLAPPER}
       <div class="top-up-free-text">
-        <strong>Watch a video ${bonus ? `<span class="bonus-tag">${bonus}</span>` : ""}</strong>
+        <strong>Watch an ad ${bonus ? `<span class="bonus-tag">${bonus}</span>` : ""}</strong>
         <small class="ad-status">${adStatus(offer)}</small>
       </div>
       <button type="button" class="primary watch-ad" ${offer.canWatch ? "" : "disabled"}>+${coin()} ${offer.reward}</button>

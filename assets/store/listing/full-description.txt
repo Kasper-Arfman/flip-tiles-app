@@ -1,4 +1,4 @@
-Tap a tile and it flips, together with its four neighbours. Your goal: make every tile on the 5x5 board the same color, all green or all gold. Easy to learn, surprisingly deep to master.
+Tap a tile and it flips, together with its four neighbours. Your goal: make every tile on the 5x5 board the same color, all green or all yellow. Easy to learn, surprisingly deep to master.
 
 223 HAND-PICKED PUZZLES
 Twelve stages, from Alpha to Mu, each one a step harder. We checked all 33 million possible boards and selected 223 of the most interesting puzzles, all unique, and all waiting to be solved!
@@ -17,7 +17,7 @@ Collect 24 color themes and 13 tile shapes with the coins you earn.
 PLAY YOUR WAY
 • Plays fully offline, no account needed
 • Stuck? Use a hint, or open the Codex to learn the patterns
-• No forced ads: watch a short video only when you want extra coins
+• No forced ads: watch a short ad only when you want extra coins
 • Relaxing sounds, and quick levels that fit in any spare minute
 • Made for iPhone and iPad
 

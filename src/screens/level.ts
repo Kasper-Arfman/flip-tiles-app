@@ -267,11 +267,11 @@ export function levelScreen(level: Level) {
     const left = hintGoal ? hintsLeft(hintGoal) : hintsLeft("flips") + hintsLeft("moves");
     // Not enough coins for a hint (and hints left to give): a short video pays for one (ads.ts), at
     // once (no waiting for the next video), as long as today's limit isn't reached
-    // (today's videos all watched: it stays, greyed out, "Come back tomorrow")
+    // (today's videos all watched: it stays, greyed out, "No more ads today")
     const offer = adOffer(true);
     adButton.hidden = tutorial || left === 0 || coins() >= HINT_COST || !adsAvailable();
     if (!adButton.classList.contains("busy")) adButton.disabled = !offer.canWatch;
-    adLeft.textContent = offer.canWatch ? `${offer.todayLeft} left today` : "Come back tomorrow";
+    adLeft.textContent = offer.canWatch ? `Watch an ad · ${offer.todayLeft} left today` : "No more ads today";
     // (the free hint takes the paid Hint button's place: not enough coins for that one anyway)
     buyButton.hidden = !adButton.hidden;
     if (!hintGoal) {

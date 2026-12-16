@@ -132,10 +132,10 @@ export function homeScreen(rerender: () => void) {
     ${codexOpen() ? `<a class="round-button codex-button" href="#/codex"
       aria-label="Codex${toClaim ? `: ${toClaim} to claim` : ""}">${BULB}${toClaim ? `<span class="notification-bubble" aria-hidden="true">${toClaim}</span>` : ""}</a>` : ""}
     ${adsAvailable() ? (() => {
-      // (its badge: how many videos are ready, 1 to 3; none when none is)
+      // (its badge: how many ads are ready, 1 to 3; none when none is)
       const ready = adOffer().left;
       return `<button type="button" class="round-button ad-button"
-        aria-label="Free coins: ${ready} video${ready === 1 ? "" : "s"} ready">${CLAPPER}${ready
+        aria-label="Free coins: ${ready} ad${ready === 1 ? "" : "s"} ready">${CLAPPER}${ready
         ? `<span class="notification-bubble" aria-hidden="true">${ready}</span>` : ""}</button>`;
     })() : ""}
     <button type="button" class="round-button sound-button" aria-pressed="${soundOn()}"

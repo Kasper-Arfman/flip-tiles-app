@@ -16,7 +16,7 @@
   white-space: nowrap;
 }
 
-/* ("9 left today", small under it) */
+/* ("Watch an ad · 9 left today", small under it) */
 .hint-bar .ad-hint small {
   font-size: 0.65rem;
   font-weight: 600;

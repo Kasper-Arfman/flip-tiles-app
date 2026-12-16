@@ -48,7 +48,12 @@ export async function initAds() {
   if (!Capacitor.isNativePlatform()) return;
   try {
     plugin = await import("@capacitor-community/admob");
-    await plugin.AdMob.initialize({ initializeForTesting: usesTestAds() });
+    await plugin.AdMob.initialize({
+      initializeForTesting: usesTestAds(),
+      // Only ads suitable for everyone, as the game's own content rating (Google Play rejected 1.0.9
+      // for ads above it)
+      maxAdContentRating: plugin.MaxAdContentRating.General,
+    });
     const info = await plugin.AdMob.requestConsentInfo();
     canRequestAds = info.canRequestAds;
     privacyRequired = info.privacyOptionsRequirementStatus === "REQUIRED";
@@ -154,7 +159,7 @@ function pretendAd(): Promise<boolean> {
     }, 1000);
     // Closing before the end forfeits the reward: asked first (as real rewarded ads do)
     const tryClose = () => {
-      if (done || confirm("Forfeit your reward? The video isn't finished yet.")) dialog.close();
+      if (done || confirm("Forfeit your reward? The ad isn't finished yet.")) dialog.close();
     };
     close.addEventListener("click", tryClose);
     dialog.addEventListener("cancel", (e) => { // (Escape, or a phone's back gesture)
