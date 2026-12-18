@@ -18,6 +18,7 @@ function memoryStore(): KeyValueStore & { data: Map<string, string> } {
     set: async (k, v) => void data.set(k, v),
     delete: async (k) => void data.delete(k),
     list: async (prefix) => [...data.keys()].filter((k) => k.startsWith(prefix)),
+    claim: async (k, v) => !data.has(k) && !!data.set(k, v),
   };
 }
 
@@ -139,8 +140,8 @@ describe("promo codes", () => {
     await looks();
     expect((await admin("/admin/looks", { player: "Solo", remove: true })).ok).toBe(false); // (a name, even the only one: never)
     const several = await admin("/admin/looks", { player: "tess", remove: true });
-    expect(several.ok).toBe(false); // (three of that name: none changed)
-    expect(several.found.length).toBe(3);
+    expect(several.ok).toBe(false); // (a name: none changed; the others are Tess 2 and Tess 3)
+    expect(several.found.length).toBe(1);
     const { id } = several.found.find((p: { tester: boolean }) => p.tester);
     expect((await send("/admin/looks", { player: id, remove: true })).status).toBe(404); // (no password)
     expect((await admin("/admin/looks", { player: id, remove: true })).ok).toBe(true);
@@ -263,6 +264,74 @@ describe("a player who mastered the game", () => {
   });
 });
 
+describe("names", () => {
+  let store: ReturnType<typeof memoryStore>;
+  beforeEach(() => {
+    store = memoryStore();
+    forgetCache();
+  });
+  const name = (deviceId: string, name: string) =>
+    handle(new Request(`${URL_BASE}/name`, { method: "POST", body: JSON.stringify({ deviceId, name }) }), store).then((r) => r.json());
+
+  it("each only once (capitals don't count); given back on a new name or leaving", async () => {
+    expect(await name("device-anna", "Anna")).toEqual({ ok: true, name: "Anna" });
+    expect(await name("device-anne", "ANNA")).toEqual({ ok: false, reason: "taken" });
+    expect(await name("device-anna", "anna")).toEqual({ ok: true, name: "anna" }); // (her own, other capitals)
+    expect(await name("device-anne", "Player")).toEqual({ ok: false, reason: "taken" }); // (the hidden name)
+    expect(await name("device-anne", PETER_NAME)).toEqual({ ok: false, reason: "taken" });
+    expect((await name("device-anne", "shithead")).reason).toBe("offensive");
+    expect(await name("device-anna", "Hanna")).toMatchObject({ ok: true });
+    expect(await name("device-anne", "Anna")).toMatchObject({ ok: true }); // (given back)
+    await handle(new Request(`${URL_BASE}/leave`, { method: "POST", body: JSON.stringify({ deviceId: "device-anna" }) }), store);
+    expect(await name("device-hann", "Hanna")).toMatchObject({ ok: true });
+  });
+
+  it("games sent with a name someone has: the player keeps theirs (a new one gets a number), and the answer says which", async () => {
+    await name("device-anna", "Anna");
+    expect((await post(store, { deviceId: "device-anna", name: "Anna", games: games(1, "moves", 4, 20_000) })).name).toBe("Anna");
+    expect((await post(store, { deviceId: "device-bert", name: "Bert", games: [] })).name).toBe("Bert");
+    expect((await post(store, { deviceId: "device-bert", name: "Anna", games: [] })).name).toBe("Bert");
+    expect((await post(store, { deviceId: "device-newb", name: "Anna", games: [] })).name).toBe("Anna 2");
+  });
+
+  it("the names from before they were unique: the earliest player keeps theirs, the others get a number", async () => {
+    // (stored as an older server did: two players called Sam, no names taken)
+    const old = (deviceId: string, playedAt: number) => {
+      const list = games(1, "moves", 4, 20_000);
+      list[0].playedAt = playedAt;
+      return post(store, { deviceId, name: "Sam", games: list });
+    };
+    await old("device-late", Date.now() - 1000);
+    await old("device-earl", Date.now() - 5000);
+    for (const key of [...store.data.keys()]) if (key.startsWith("names/")) store.data.delete(key);
+    for (const key of [...store.data.keys()]) if (key.startsWith("players/")) {
+      const p = JSON.parse(store.data.get(key)!);
+      store.data.set(key, JSON.stringify({ ...p, name: "Sam" }));
+    }
+    const lb = await board(store, "moves-4", "device-earl");
+    const me = lb.entries.find((e: { me: boolean }) => e.me);
+    expect(me.name).toBe("Sam");
+    expect(lb.entries.map((e: { name: string }) => e.name).sort()).toEqual([PETER_NAME, "Sam", "Sam 2"]);
+    expect(await name("device-thrd", "Sam")).toEqual({ ok: false, reason: "taken" });
+  });
+});
+
+describe("a player's medals", () => {
+  it("their 1st, 2nd and 3rd places on every leaderboard", async () => {
+    const store = memoryStore();
+    forgetCache();
+    await post(store, { deviceId: "device-gold", name: "Goldie", games: [...games(3, "moves", 4, 10_000), ...games(3, "flips", 4, 50_000)] });
+    await post(store, { deviceId: "device-slvr", name: "Silver", games: games(3, "flips", 4, 20_000), bonusStars: 3 });
+    const overall = await board(store, "overall");
+    const goldie = overall.entries.find((e: { name: string }) => e.name === "Goldie");
+    expect(goldie.medals).toEqual([1, 1, 0]);
+    const { medals } = await handle(new Request(`${URL_BASE}/player?id=${goldie.id}`), store).then((r) => r.json());
+    expect(medals.map((m: { board: string; place: number }) => [m.board, m.place])).toEqual([["moves-4", 1], ["flips-4", 2]]);
+    expect(medals[0].value).toBeGreaterThan(0);
+    expect((await handle(new Request(`${URL_BASE}/player?id=nonsense`), store)).status).toBe(400);
+  });
+});
+
 describe("the leaderboard server", () => {
   let store: ReturnType<typeof memoryStore>;
   beforeEach(() => {
@@ -278,13 +347,13 @@ describe("the leaderboard server", () => {
     expect(result.rejected).toEqual([{ id: fake.id, reason: "not a solve by the rules" }]);
     const again = await post(store, { deviceId: "device-aaaa", name: "Ann", games: [real] });
     expect(again.accepted).toEqual([real.id]);
-    const stored = JSON.parse([...store.data.values()][0]);
+    const stored = JSON.parse([...store.data].find(([k]) => k.startsWith("players/"))![1]);
     expect(stored.games.length).toBe(1);
   });
 
   it("shows a player once, even with stray copies in the storage (the local test server's)", async () => {
     await post(store, { deviceId: "device-once", name: "Una", games: games(2, "flips", 4, 20_000) });
-    const [key, value] = [...store.data.entries()][0];
+    const [key, value] = [...store.data].find(([k]) => k.startsWith("players/"))!;
     store.data.set("players/.fs22mc69v2n", value); // (a half-written copy, as on Windows)
     forgetCache();
     const lb = await board(store, "flips-4");
@@ -292,12 +361,12 @@ describe("the leaderboard server", () => {
     expect(lb.entries.map((e: { name: string }) => e.name)).toEqual(["Una", PETER_NAME]);
   });
 
-  it("ranks by score from the first game; one great game doesn't beat many good ones; same names are fine", async () => {
+  it("ranks by score from the first game; one great game doesn't beat many good ones; a name taken gets a number", async () => {
     await post(store, { deviceId: "device-slow", name: "Sam", games: games(20, "moves", 4, 90_000) });
-    await post(store, { deviceId: "device-fast", name: "Sam", games: games(20, "moves", 4, 30_000) });
+    await post(store, { deviceId: "device-fast", name: "sam", games: games(20, "moves", 4, 30_000) });
     await post(store, { deviceId: "device-new1", name: "Newbie", games: games(1, "moves", 4, 10_000) });
     const lb = await board(store, "moves-4", "device-slow");
-    expect(lb.entries.map((e: { name: string }) => e.name)).toEqual(["Sam", "Sam", "Newbie", PETER_NAME]);
+    expect(lb.entries.map((e: { name: string }) => e.name)).toEqual(["sam 2", "Sam", "Newbie", PETER_NAME]);
     expect(lb.entries[1].me).toBe(true);
     expect(lb.me.rank).toBe(2);
     expect(lb.players).toBe(4);

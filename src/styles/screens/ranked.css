@@ -579,7 +579,9 @@ html:has(.tip-low) .lesson-tip {
   white-space: nowrap;
 }
 
-/* Someone else's name is a button (tap: report it), but looks like the plain text around it */
+/* Someone else's name is a button (tap: report it; Across the Board: their medals), and so are
+   the medals on Across the Board (tap: which they are), but they look like the plain text around them */
+.leaderboard-list button.medal-button,
 .leaderboard-list button.name {
   padding: 0;
   border: none;
@@ -662,6 +664,31 @@ html:has(.tip-low) .lesson-tip {
 .leave-dialog .name-error {
   color: var(--danger);
   font-weight: 600;
+}
+
+/* A new name: the field across the popup */
+.rename-dialog .rename-form {
+  margin: 0.8rem 0 0.4rem;
+}
+
+/* A player's medals: by kind, each place on a line */
+.medals-dialog .medal-list {
+  text-align: left;
+}
+
+.medals-dialog .medal-list h3 {
+  margin: 0.8rem 0 0.2rem;
+  font-size: 1rem;
+}
+
+.medals-dialog .medal-list ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  text-align: left;
+}
+
+.medals-dialog .medal-list li {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Medals: on a leaderboard, the first three places have theirs right after the name; on Across the

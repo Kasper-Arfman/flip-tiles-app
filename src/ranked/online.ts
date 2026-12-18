@@ -11,6 +11,7 @@ import { bonusStars } from "../progress";
 import type { Entry, Reward } from "../../netlify/leaderboard";
 import { clearGames, clearRewards, codesToSend, deviceId, forgetCode, hasJoined, join, keepReward, leave, markUploaded, myStats, pendingGames, playerName, syncRewards } from "./ranked";
 import type { BoardId } from "./rules";
+import { HIDDEN_NAME } from "./names";
 
 // Where the site is. On the web: the site the game came from. In the apps: this address, the
 // Netlify site (set it before a release: npm run release-check reminds you).
@@ -58,6 +59,8 @@ export function sendGames(always = false): Promise<void> {
       // (a refused game is never accepted later: it isn't sent again)
       markUploaded(result.accepted, result.rejected.map((r: { id: string }) => r.id));
       for (const r of result.rejected) log("warn", `Ranked: the server refused game ${r.id}: ${r.reason}`);
+      // (the name the server has: another one when someone else has the one sent, see /name)
+      if (typeof result.name === "string" && result.name !== playerName() && result.name !== HIDDEN_NAME) join(result.name);
       // (who left or started over is a new player: their promo codes again)
       if (result.rewards) syncRewards(result.rewards);
       for (const code of codesToSend()) {
@@ -122,6 +125,22 @@ export async function fetchLeaderboard(board: BoardId, page?: { offset: number; 
   const range = page ? `&offset=${page.offset}&limit=${page.limit}` : "";
   return call(`/leaderboard?board=${board}${id}${range}`);
 }
+
+// --- names -----------------------------------------------------------------------------------
+// A name belongs to one player (the server: netlify/leaderboard.ts, takeName). Joining, or a new
+// name, asks the server first: "ok" (the name is the player's now, here too), "taken", or
+// "offensive". Throws when the server can't be reached: a name needs a connection.
+export async function claimName(name: string): Promise<"ok" | "taken" | "offensive"> {
+  await sending; // (not while games are on their way with the old name)
+  const answer = await call("/name", { method: "POST", body: JSON.stringify({ deviceId: deviceId(), name }) });
+  if (!answer.ok) return answer.reason === "offensive" ? "offensive" : "taken";
+  join(answer.name);
+  return "ok";
+}
+
+// A player's medals (their 1st, 2nd and 3rd places), for the popup on Across the Board
+export const fetchMedals = (id: string): Promise<{ medals: { board: BoardId | "bonus"; place: number; value: number }[] }> =>
+  call(`/player?id=${encodeURIComponent(id)}`);
 
 // --- reporting a name ------------------------------------------------------------------------
 // A player can report a name on the leaderboards as offensive. It is hidden on this device at

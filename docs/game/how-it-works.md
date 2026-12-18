@@ -72,7 +72,9 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
     *Points*, with a *?* that shows what some places give), and overall is the
     average over all leaderboards that have players, one not played counting 0. The *Bonus stars*
     leaderboard counts as one of them too. Medals: the 1st, 2nd and 3rd places of every
-    leaderboard, shown but not deciding the order. Times are shown in minutes and seconds;
+    leaderboard, shown but not deciding the order. On Across the Board a tap on a player's medals
+    (or name) shows which they are, by kind ("4 moves, fewest moves · 2.34s"), with *Report name*
+    for someone else's (the server's `/player`). Times are shown in seconds, or minutes and seconds;
   - *Peter Pathetic*, a made-up player, is on every leaderboard with the worst score (5:00, no
     games), so none is empty; he counts as a player for the points, so every real player earns some; he always comes last overall (`netlify/leaderboard.ts`);
   - a player who mastered the game, with all 5000 bonus stars, has their name in shining sapphire
@@ -93,7 +95,8 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   taking time off.
 
   **Offline and online**: games are saved on the device, and the lobby's record works offline.
-  A player who joins the leaderboards (a name; duplicates allowed) has their games sent with a
+  A player who joins the leaderboards (a name no one else has, capitals not counting: the server
+  is asked first, `/name`; joining needs a connection) has their games sent with a
   random device id (`online.ts`), at once or when the connection is back. The server
   (`netlify/leaderboard.ts`) checks every game again: the puzzle has the stated difficulty, a win
   is a real solve by the rules, not faster than a human can tap. It can't check the time itself:
@@ -101,7 +104,11 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   leaderboard is the one the player's app reports with its games (and at every start), so it is
   always the same as in the game, also for players whose games were scored with an older
   version; it counts only where the server has a real game of theirs. Device ids are
-  stored only as a hash and never shown. Once joined, a player can change their name, not leave.
+  stored only as a hash and never shown. Once joined, a player can change their name (the pencil
+  next to it) for 100 coins (`RENAME_COST` in `monetization.ts`), again only to a name no one else
+  has, and leave. Names became unique in this version: the first time the server works out the
+  leaderboards, the player with the earliest game keeps a name, the others with it get a number
+  ("Sam 2"), which their app takes over when it next sends games.
 
   **A player is an install.** The id lives in the app's saved data, so it survives updates of
   the app, but not uninstalling it, and every browser and address is a separate player too (the

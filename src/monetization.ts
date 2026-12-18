@@ -8,6 +8,10 @@
 
 export const HINT_COST = 10; // coins for one hint (one move of a solution)
 
+// --- a new name on the leaderboards ------------------------------------------------------------
+
+export const RENAME_COST = 100; // coins for a new name (joining, with the first name, is free)
+
 // --- promo codes --------------------------------------------------------------------------------
 
 export const REWARD_COINS = 500; // coins that come with a promo code's reward (once per phone)

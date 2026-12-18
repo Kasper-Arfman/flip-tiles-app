@@ -489,7 +489,8 @@ export function payStageRewards(): Tier[] {
 
 export const coins = () => wallet.coins;
 
-function spend(amount: number): boolean {
+// (also for things outside this file: a new name on the leaderboards, screens/ranked.ts)
+export function spend(amount: number): boolean {
   if (wallet.coins < amount) return false;
   wallet.coins -= amount;
   write(KEYS.wallet, wallet);

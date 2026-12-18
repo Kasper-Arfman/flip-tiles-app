@@ -214,8 +214,13 @@ test("reloading (closing the app) during a game counts as a loss, and says so", 
   expect((await saved(page)).games[0]).toMatchObject({ won: false });
 });
 
-test("the leaderboards: join, and see yourself", async ({ page }) => {
+test("the leaderboards: join (a name someone has is refused), and see yourself", async ({ page }) => {
   const sent: unknown[] = [];
+  // (the server: Ann is taken, any other name is free)
+  await page.route("**/api/ranked/name", async (route) => {
+    const { name } = route.request().postDataJSON();
+    await route.fulfill({ json: name === "Ann" ? { ok: false, reason: "taken" } : { ok: true, name } });
+  });
   await page.route("**/api/ranked/games", async (route) => {
     const body = route.request().postDataJSON();
     sent.push(body);
@@ -233,6 +238,9 @@ test("the leaderboards: join, and see yourself", async ({ page }) => {
   await page.locator(".ranked-play .up").click();
   await page.locator(".leaderboards-link").click();
   expect(sent).toEqual([]); // (nothing sent before joining)
+  await page.locator(".join-form input").fill("Ann");
+  await page.locator(".join-form button").click();
+  await expect(page.locator(".join-card .name-error")).toContainText("Someone else has that name");
   await page.locator(".join-form input").fill("Kasper");
   await page.locator(".join-form button").click();
   // (joining sends the games, then fetches the leaderboard: slower when all tests run at once)

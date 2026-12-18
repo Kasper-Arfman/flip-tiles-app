@@ -19,5 +19,6 @@ export function blobStore(name: string): KeyValueStore {
     set: async (key, value) => void (await blobs.set(key, value)),
     delete: (key) => blobs.delete(key),
     list: async (prefix) => (await blobs.list({ prefix })).blobs.map((b) => b.key),
+    claim: async (key, value) => (await blobs.set(key, value, { onlyIfNew: true })).modified,
   };
 }

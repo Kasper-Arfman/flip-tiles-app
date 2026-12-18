@@ -13,7 +13,9 @@ import {
   activeGame, elapsed, hasJoined, join, lastChoice, lastGame, loseGame, myStats, hasReward, playerName, startGame,
   takeCutOff, trySolve,
 } from "../ranked/ranked";
-import { cancelReport, fetchLeaderboard, isReported, knownTopPlayer, leaveLeaderboards, resetRanked, reportName, sendGames } from "../ranked/online";
+import { cancelReport, claimName, fetchLeaderboard, fetchMedals, isReported, knownTopPlayer, leaveLeaderboards, resetRanked, reportName, sendGames } from "../ranked/online";
+import { RENAME_COST } from "../monetization";
+import { openTopUp } from "./topUp";
 import { isOffensive } from "../ranked/names";
 import type { Entry } from "../../netlify/leaderboard";
 import {
@@ -21,8 +23,8 @@ import {
 } from "../ranked/rules";
 import { isDifficultyOpen, unlockStage } from "../ranked/unlock";
 import { openCodex, pointAt, popup } from "./codex";
-import { codexOpen, finishRankedLesson, hasMastered, rankedLessonDue, starsToUnlock } from "../progress";
-import { BULB, LOCK, plural, screen, star, topbar } from "./ui";
+import { codexOpen, coins, finishRankedLesson, hasMastered, rankedLessonDue, spend, starsToUnlock } from "../progress";
+import { BULB, LOCK, coin, plural, screen, star, topbar } from "./ui";
 
 const MODE_NAMES: Record<RankedMode, string> = { moves: "Fewest moves", flips: "Flips only" };
 const unit = (mode: RankedMode) => (mode === "flips" ? "flip" : "move");
@@ -562,6 +564,38 @@ const MEDALS = ["🥇", "🥈", "🥉"];
 const MEDAL_KINDS = ["gold", "silver", "bronze"]; // (the counts' colors)
 const PETER_ID = "0000000000000000"; // (the made-up player on every leaderboard: netlify/leaderboard.ts)
 const NAME_REFUSED = "That name can't be used on the leaderboards. Please pick another one.";
+const NAME_TAKEN = "Someone else has that name. Please pick another one.";
+const NAME_OFFLINE = "Couldn't reach the server. Check your connection and try again.";
+
+// A player's medals on Across the Board (a tap on their medals or name): each 1st, 2nd and 3rd
+// place, by kind ("4 moves · 2.34s"), and Report for someone else's name
+function showMedals(e: Entry, refresh: () => void) {
+  const others = !e.me && e.id !== PETER_ID;
+  const dialog = popup("report-dialog medals-dialog", `<h2 class="${look(e)}">${escape(e.name)}</h2>`, `
+    <div class="medal-list"><p class="ranked-label">Loading…</p></div>
+    ${others ? `<div class="dialog-buttons"><button type="button" class="report-name">Report name</button></div>` : ""}`);
+  const list = dialog.querySelector<HTMLElement>(".medal-list")!;
+  const where = (board: BoardId | "bonus", value: number) => {
+    if (board === "bonus") return `Bonus stars · ${value}`;
+    const [mode, d] = board.split("-");
+    return `${label(mode as RankedMode, Number(d))}, ${MODE_NAMES[mode as RankedMode].toLowerCase()} · ${formatScore(value)}`;
+  };
+  fetchMedals(e.id).then(({ medals }) => {
+    const kinds = MEDAL_KINDS.map((kind, i) => {
+      const won = medals.filter((m) => m.place === i + 1);
+      return won.length ? `<h3>${MEDALS[i]} ${kind[0].toUpperCase()}${kind.slice(1)}</h3>
+        <ul>${won.map((m) => `<li>${where(m.board, m.value)}</li>`).join("")}</ul>` : "";
+    }).join("");
+    list.innerHTML = kinds || `<p class="ranked-label">No medals right now.</p>`;
+  }, () => {
+    list.innerHTML = `<p class="ranked-label">The medals need a connection.</p>`;
+  });
+  dialog.querySelector(".report-name")?.addEventListener("click", () => {
+    dialog.close();
+    if (isReported(e.id)) confirmReveal(e.id, refresh);
+    else confirmReport(e.id, e.name, refresh);
+  });
+}
 
 // A tap on someone's name: report it as offensive? (It is hidden for you at once: see reportName.)
 function confirmReport(id: string, name: string, done: () => void) {
@@ -646,8 +680,11 @@ export function rankedLeaderboard(rerender: () => void) {
       const overall = board === "overall";
       const medals = (m: Entry["medals"]) => (m ?? [0, 0, 0])
         .map((n, i) => `<span class="medal-count ${MEDAL_KINDS[i]}">${n || ""}</span>`).join("");
+      const hasMedals = (e: Entry) => e.id !== PETER_ID && (e.medals ?? []).some((n) => n > 0);
       const value = (e: Entry) => overall
-        ? `<span class="value medals">${medals(e.medals)}<span class="points">${formatPoints(e.value)}</span></span>`
+        ? hasMedals(e)
+          ? `<button type="button" class="value medals medal-button" data-rank="${e.rank}" aria-label="Medals of ${escape(e.name)}">${medals(e.medals)}<span class="points">${formatPoints(e.value)}</span></button>`
+          : `<span class="value medals">${medals(e.medals)}<span class="points">${formatPoints(e.value)}</span></span>`
         : bonus ? `<span class="value bonus-count blue-stars">${star(true)} ${e.value}</span>`
           : `<span class="value">${formatScore(e.value)}</span>`;
       // (the place, with the crown for the 1st; on a leaderboard the first three have their medal
@@ -700,10 +737,17 @@ export function rankedLeaderboard(rerender: () => void) {
       list.querySelector(".page-top")?.addEventListener("click", () => turnTo(0));
       // Around me: your place in the middle of the page
       list.querySelector(".page-me")?.addEventListener("click", () => turnTo(Math.max(0, data.me!.rank - 1 - Math.floor(PAGE / 2))));
+      // (Across the Board: a name or the medals open the player's medals, with Report there)
+      const shown = [...data.entries, ...(data.me ? [data.me] : [])];
+      for (const button of list.querySelectorAll<HTMLButtonElement>("button.medal-button")) {
+        button.addEventListener("click", () => showMedals(shown.find((e) => e.rank === Number(button.dataset.rank))!, () => void show()));
+      }
       for (const button of list.querySelectorAll<HTMLButtonElement>("button.name")) {
         button.addEventListener("click", () => {
           const id = button.dataset.id!;
-          if (isReported(id)) confirmReveal(id, () => void show());
+          const entry = shown.find((e) => e.id === id);
+          if (overall && entry && !isReported(id)) showMedals(entry, () => void show());
+          else if (isReported(id)) confirmReveal(id, () => void show());
           else confirmReport(id, button.dataset.name!, () => void show());
         });
       }
@@ -727,16 +771,29 @@ export function rankedLeaderboard(rerender: () => void) {
     turnTo(0);
   });
 
-  element.querySelector(".join-form")?.addEventListener("submit", (e) => {
+  // Joining: the name is asked of the server first (each name only once: claimName)
+  element.querySelector(".join-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const name = new FormData(e.target as HTMLFormElement).get("name") as string;
-    if (!name.trim()) return;
-    if (isOffensive(name)) {
-      element.querySelector<HTMLElement>(".name-error")!.hidden = false;
-      return;
+    const form = e.target as HTMLFormElement;
+    const name = (new FormData(form).get("name") as string).trim();
+    if (!name) return;
+    const error = element.querySelector<HTMLElement>(".name-error")!;
+    const fail = (text: string) => {
+      error.textContent = text;
+      error.hidden = false;
+    };
+    if (isOffensive(name)) return fail(NAME_REFUSED);
+    const button = form.querySelector<HTMLButtonElement>("button")!;
+    button.disabled = true;
+    try {
+      const answer = await claimName(name);
+      if (answer !== "ok") return fail(answer === "taken" ? NAME_TAKEN : NAME_REFUSED);
+      rerender();
+    } catch {
+      fail(NAME_OFFLINE);
+    } finally {
+      button.disabled = false;
     }
-    join(name);
-    rerender();
   });
   element.querySelector(".leave-leaderboards")?.addEventListener("click", () => confirmLeave(rerender));
   // The ranked lesson, when it led here (not when the player came by the home screen's trophy)
@@ -813,15 +870,55 @@ function confirmReset(rerender: () => void) {
 
 // "Welcome <name> ✎" (the pencil: change the name), on the Ranked screen for a player who joined the leaderboards
 function welcomeLine(rerender: () => void, element: HTMLElement) {
-  element.querySelector(".rename")?.addEventListener("click", () => {
-    const name = prompt("Your name on the leaderboards", playerName());
-    if (!name?.trim()) return;
-    if (isOffensive(name)) {
-      alert(NAME_REFUSED);
-      return;
+  element.querySelector(".rename")?.addEventListener("click", () => openRename(rerender));
+}
+
+// A new name: costs RENAME_COST coins (joining is free), only one no one else has. The server is
+// asked first (claimName); the coins are taken once it said yes.
+function openRename(rerender: () => void) {
+  const enough = coins() >= RENAME_COST;
+  const dialog = popup("leave-dialog rename-dialog", `<h2>Change your name</h2>`, `
+    <p class="hint-dialog-text">A new name costs ${coin()} ${RENAME_COST}.${enough ? "" : ` You have ${coin()} ${coins()}.`}</p>
+    <form class="join-form rename-form"><input name="name" maxlength="${NAME_MAX}" required value="${escape(playerName())}" autocomplete="nickname" /></form>
+    <p class="name-error" role="alert" hidden></p>
+    <div class="dialog-buttons">
+      <button type="button" class="cancel">Cancel</button>
+      ${enough ? `<button type="button" class="primary change">Change · ${coin()} ${RENAME_COST}</button>`
+        : `<button type="button" class="primary get-coins">Get coins</button>`}
+    </div>`);
+  const input = dialog.querySelector<HTMLInputElement>("input")!;
+  const error = dialog.querySelector<HTMLElement>(".name-error")!;
+  const fail = (text: string) => {
+    error.textContent = text;
+    error.hidden = false;
+  };
+  dialog.querySelector(".cancel")!.addEventListener("click", () => dialog.close());
+  dialog.querySelector(".get-coins")?.addEventListener("click", () => {
+    dialog.close();
+    openTopUp(rerender);
+  });
+  const button = dialog.querySelector<HTMLButtonElement>(".change");
+  const change = async () => {
+    const name = input.value.trim();
+    if (!name || !button || button.disabled) return;
+    if (name === playerName()) return dialog.close(); // (nothing changed: free)
+    if (isOffensive(name)) return fail(NAME_REFUSED);
+    button.disabled = true;
+    try {
+      const answer = await claimName(name);
+      if (answer !== "ok") return fail(answer === "taken" ? NAME_TAKEN : NAME_REFUSED);
+      spend(RENAME_COST);
+      dialog.close();
+      rerender();
+    } catch {
+      fail(NAME_OFFLINE);
+    } finally {
+      button.disabled = false;
     }
-    join(name);
-    // (the name goes along with the next games sent; send now so it shows at once)
-    void sendGames(true).then(rerender);
+  };
+  button?.addEventListener("click", () => void change());
+  dialog.querySelector("form")!.addEventListener("submit", (e) => {
+    e.preventDefault();
+    void change();
   });
 }

@@ -3,7 +3,7 @@
 // see tests/leaderboard.test.ts). The design is in docs/developer/leaderboards.md.
 //
 // A player is a device: the game makes a random id once (deviceId) and sends it with the
-// player's name and games. Names may be the same for different players. The deviceId is never
+// player's name and games. Names are unique (capitals don't count): see takeName. The deviceId is never
 // shown to anyone: players are stored under a hash of it, and a leaderboard only says which
 // entry is "you" to the device that asks. Each entry has a public id instead (another hash), to
 // report a name with.
@@ -12,6 +12,9 @@
 //   GET    /api/ranked/leaderboard?board=overall|moves-5|bonus&deviceId=...&offset=0&limit=25
 //                                    -> { board, entries, me, players, updated }
 //          (a page: `limit` entries, at most 100, from place offset + 1; without them the top 100)
+//   POST   /api/ranked/name         { deviceId, name } -> { ok, name } or { ok: false, reason: "taken" | "offensive" }
+//          (joining, or a new name: only a name no one else has)
+//   GET    /api/ranked/player?id=... -> { id, medals: [{ board, place, value }] }  (a player's medals)
 //   POST   /api/ranked/report       { deviceId, id }  -> { ok }   (a name reported as offensive)
 //   POST   /api/ranked/leave        { deviceId }      -> { ok }   (the player and their games deleted)
 //   POST   /api/ranked/code         { deviceId, code } -> { ok, reward } or { ok: false, reason }  (a promo code)
@@ -44,7 +47,7 @@
 // can't be checked (the levels are played offline, nothing of them is sent). It counts towards
 // the overall leaderboard as one leaderboard more (see rank).
 import {
-  ALL_BOARDS, ALL_BONUS_STARS, TIME_LIMIT, checkGame, pointsAt, statsOf,
+  ALL_BOARDS, ALL_BONUS_STARS, NAME_MAX, TIME_LIMIT, checkGame, pointsAt, statsOf,
   type BoardId, type GameRecord, type Stats,
 } from "../src/ranked/rules";
 import { HIDDEN_NAME, cleanName, isOffensive } from "../src/ranked/names";
@@ -56,6 +59,9 @@ export interface KeyValueStore {
   set(key: string, value: string): Promise<void>;
   delete(key: string): Promise<void>;
   list(prefix: string): Promise<string[]>;
+  // Write only if there is nothing under the key yet: whether it was written (two players taking
+  // the same name at the same moment: only one gets it)
+  claim(key: string, value: string): Promise<boolean>;
 }
 
 // What is stored where:
@@ -70,6 +76,9 @@ export interface KeyValueStore {
 //   rewards/<reward>/<hash>  a player who has that reward, and the code it came from
 //   plain/<hash>          a player whose looks you took away (admin/looks), a master's too
 //   hidden/<id>           a hidden name: shown as "Player" for as long as the player keeps it
+//   names/<name>          a name taken (in small letters, see nameKey): the hash of the player who has it
+//   names-ready           a mark: every player's name was taken once (see rebuild: the names from
+//                         before they were unique)
 // (The players were stored like this before the leaderboards had a schedule: the first rebuild
 // finds them all.)
 const MARK = "changed/";
@@ -154,6 +163,51 @@ const PLAIN = "plain/";
 const plainOf = async (store: KeyValueStore) => (await store.list(PLAIN)).map((k) => k.slice(PLAIN.length));
 const testersOf = async (store: KeyValueStore) =>
   (await store.list(rewardKey("tester"))).map((k) => k.slice(rewardKey("tester").length));
+
+// --- names: each one only once -------------------------------------------------------------
+// A name belongs to one player (capitals don't count: "sam" is Sam's). Not the hidden name
+// ("Player", which many have) or Peter's. A player gives theirs back when they take another one,
+// or leave.
+const NAMES = "names/";
+const NAMES_READY = "names-ready";
+const nameKey = (name: string) => `${NAMES}${encodeURIComponent(name.toLowerCase())}`;
+const RESERVED = () => new Set([HIDDEN_NAME.toLowerCase(), PETER_NAME.toLowerCase()]);
+
+// Give the player (hash) this name: false when it is someone else's
+async function takeName(store: KeyValueStore, hash: string, name: string): Promise<boolean> {
+  if (RESERVED().has(name.toLowerCase())) return false;
+  const key = nameKey(name);
+  return (await store.claim(key, hash)) || (await store.get(key)) === hash;
+}
+
+async function releaseName(store: KeyValueStore, hash: string, name: string) {
+  if (!name || RESERVED().has(name.toLowerCase())) return;
+  const key = nameKey(name);
+  if ((await store.get(key)) === hash) await store.delete(key);
+}
+
+// A free name like this one, taken for the player: "Sam 2", "Sam 3", ... (cut to fit)
+async function freeName(store: KeyValueStore, hash: string, name: string): Promise<string> {
+  for (let n = 2; ; n++) {
+    const suffix = ` ${n}`;
+    const candidate = `${name.slice(0, NAME_MAX - suffix.length).trimEnd()}${suffix}`;
+    if (await takeName(store, hash, candidate)) return candidate;
+  }
+}
+
+// The player's name changed to `name` (clean, not offensive): false, and nothing changed, when
+// someone else has it. With `orFree` (games sent: an older app's player can't be asked for another
+// name, only the app's /name asks first) a new player then gets a free one like it (freeName).
+async function setName(store: KeyValueStore, hash: string, player: Player, name: string, orFree = false): Promise<boolean> {
+  if (name === player.name) return true;
+  if (await takeName(store, hash, name)) {
+    if (player.name.toLowerCase() !== name.toLowerCase()) await releaseName(store, hash, player.name);
+    player.name = name;
+    return true;
+  }
+  if (orFree && !player.name) player.name = name === HIDDEN_NAME ? HIDDEN_NAME : await freeName(store, hash, name);
+  return false;
+}
 
 const TOP = 100; // entries in a leaderboard
 const MAX_GAMES_PER_REQUEST = 200;
@@ -402,9 +456,28 @@ export async function rebuild(store: KeyValueStore, now = Date.now(), { full = f
   } else {
     keys = marks.filter((m) => PLAYER_MARK.test(m)).map((m) => `players/${m.slice(MARK.length)}`);
   }
+  const players = new Map<string, Player>();
   await each(keys, async (key) => {
-    const player = await store.get(key);
-    if (player) index!.players[key] = await summarize(key, JSON.parse(player));
+    const text = await store.get(key);
+    if (text) players.set(key, JSON.parse(text));
+  });
+  // Once: the names from before they were unique are taken, the player with the earliest game
+  // first; who has the same name as someone before them gets a free one like it ("Sam 2")
+  if (fully && !(await store.get(NAMES_READY))) {
+    const first = (p: Player) => (p.games.length ? Math.min(...p.games.map((g) => g.playedAt)) : Infinity);
+    for (const [key, player] of [...players].sort(([, a], [, b]) => first(a) - first(b) || 0)) {
+      const name = cleanName(player.name);
+      if (name === HIDDEN_NAME || isOffensive(name)) continue;
+      const hash = key.slice("players/".length);
+      if (await takeName(store, hash, name)) continue;
+      player.name = await freeName(store, hash, name);
+      await store.set(key, JSON.stringify(player));
+    }
+    await store.set(NAMES_READY, String(now));
+  }
+  await each(keys, async (key) => {
+    const player = players.get(key);
+    if (player) index!.players[key] = await summarize(key, player);
     else delete index!.players[key];
   });
 
@@ -480,9 +553,14 @@ export async function handle(request: Request, store: KeyValueStore, now = Date.
       const key = await playerKey(body.deviceId);
       const text = await store.get(key);
       const player: Player = text ? JSON.parse(text) : { name: "", games: [] };
-      // (an offensive name isn't kept: the app says so before sending, an older app doesn't)
+      const hash = key.slice("players/".length);
+      // (an offensive name isn't kept: the app says so before sending, an older app doesn't. A name
+      // someone else has isn't taken: the player keeps theirs, see setName; the answer says which)
       const name = cleanName(body.name);
-      player.name = isOffensive(name) ? HIDDEN_NAME : name;
+      if (isOffensive(name)) {
+        await releaseName(store, hash, player.name);
+        player.name = HIDDEN_NAME;
+      } else await setName(store, hash, player, name, true);
       // The app's own scores (see Player.scores)
       if (body.scores && typeof body.scores === "object") {
         player.scores ??= {};
@@ -530,11 +608,42 @@ export async function handle(request: Request, store: KeyValueStore, now = Date.
       // (for the next rebuild: this player changed)
       await store.set(`${MARK}${key.slice("players/".length)}`, String(now));
       // (rewards: what they have now, so the app notices one you took away)
-      const hash = key.slice("players/".length);
       const plain = await store.get(PLAIN + hash);
       const rewards: Reward[] = [];
       for (const reward of REWARDS) if (!plain && (await store.get(rewardKey(reward, hash)))) rewards.push(reward);
-      return json({ accepted, rejected, rewards });
+      return json({ accepted, rejected, rewards, name: player.name });
+    }
+
+    // Joining, or a new name: only one no one else has (see setName). Asked by the app before it
+    // takes the name (or charges for a new one).
+    if (request.method === "POST" && path === "/name") {
+      const body = await request.json();
+      if (!validId(body?.deviceId) || typeof body.name !== "string" || !body.name.trim()) return json({ error: "bad request" }, 400);
+      const name = cleanName(body.name);
+      if (isOffensive(name)) return json({ ok: false, reason: "offensive" });
+      const key = await playerKey(body.deviceId);
+      const hash = key.slice("players/".length);
+      const text = await store.get(key);
+      const player: Player = text ? JSON.parse(text) : { name: "", games: [] };
+      if (!(await setName(store, hash, player, name))) return json({ ok: false, reason: "taken" });
+      await store.set(key, JSON.stringify(player));
+      await store.set(`${MARK}${hash}`, String(now));
+      return json({ ok: true, name: player.name });
+    }
+
+    // A player's medals: their 1st, 2nd and 3rd places, on every leaderboard (bonus stars too), as
+    // the last rebuild worked them out
+    if (request.method === "GET" && path === "/player") {
+      const id = new URL(request.url).searchParams.get("id");
+      if (!validPublicId(id) || id === PETER_ID) return json({ error: "bad request" }, 400);
+      if (options.rebuildOnRead) await rebuild(store, now, { live: options.live });
+      const medals: { board: BoardId; place: number; value: number }[] = [];
+      for (const board of [...ALL_BOARDS, "bonus" as const]) {
+        (await readBoard(store, board, now)).rows.slice(0, 3).forEach((r, i) => {
+          if (r.id === id) medals.push({ board, place: i + 1, value: r.value });
+        });
+      }
+      return json({ id, medals });
     }
 
     if (request.method === "GET" && path === "/leaderboard") {
@@ -645,6 +754,8 @@ export async function handle(request: Request, store: KeyValueStore, now = Date.
       if (!validId(body?.deviceId)) return json({ error: "bad request" }, 400);
       const key = await playerKey(body.deviceId);
       const id = await publicId(key);
+      const text = await store.get(key);
+      if (text) await releaseName(store, key.slice("players/".length), JSON.parse(text).name);
       await store.delete(key);
       for (const reward of REWARDS) await dropReward(store, reward, key.slice("players/".length));
       await store.delete(PLAIN + key.slice("players/".length));
