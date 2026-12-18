@@ -53,10 +53,12 @@ Then:
 | `remove <player id>` | that player's looks gone, also the one for mastering the game |
 | `restore <player id>` | and back again |
 | `remove FLIP-XXXX-XXXX` | the code gone, and its reward from everyone who used it |
+| `backups` | the days there is a backup of (see *Backups* below) |
+| `restore-backup 2026-12-18` | everything back as it was that day |
 
 The names after `tester` are only a note for you; `remove` and
-`restore` need the player id (made from their device's own id; `list` and `find` show it), since several
-players can have the same name. A removal shows on the leaderboards within a minute or two.
+`restore` need the player id (made from their device's own id; `list` and `find` show it), so a
+typo in a name can never change the wrong player. A removal shows on the leaderboards within a minute or two.
 
 A code can be entered for half a year (`--days 30` for another time) and works on 3 devices
 (`--uses`). The reward itself doesn't end. A player who resets their ranked progress keeps it: the
@@ -98,10 +100,45 @@ Once, two GitHub secrets (*Settings → Secrets and variables → Actions → Se
 `npx netlify deploy --prod` on your own computer still works, e.g. for a fix to a page between
 releases.
 
+### How the server keeps its data
+
 Netlify's free plan includes functions and Blobs; a small game stays far inside its limits. The
-leaderboards are worked out from all players' data at most every 30 seconds; with many thousands
-of players that would need a smarter store (the function is written so the storage can be
-swapped: `KeyValueStore`).
+work is split in two (all in `netlify/leaderboard.ts`, which lists every file it keeps):
+
+- **The requests only collect and serve.** Sending games writes the player's small file (name,
+  scores), their games as a new file of their own (written once, never changed), and their new
+  summary in a *queue*. Reading a leaderboard reads one file that is ready to send: a small *view*
+  of the top 100, or, to find "you", the full leaderboard. The big files are gzipped JSON.
+- **The workhorse** (`ranked-rebuild`, every minute) works through the queue: each player's
+  latest summary goes into the summary of all players, every leaderboard is worked out and stored,
+  and only then is the handled part of the queue deleted. It stops after 20 seconds and leaves the
+  rest for the next minute: with a sudden crowd there is a backlog, never a loss. With an empty
+  queue it reads one tiny file and stops.
+
+The first time this version runs, it converts the data of the version before (players with all
+their games in one file), a part each minute, and then gives every name to the player who had it
+first (the others become "Sam 2"). With few players that takes one run.
+
+### Backups
+
+Every day at 03:00 UTC, `ranked-backup` starts `ranked-backup-background` (a background function:
+it may run 15 minutes), which saves a backup in a store of its own, `ranked-backups`
+(`netlify/backup.ts`): everything but the games in one small file per day, and each game file
+copied once (they never change). It also deletes old backups:
+
+- the last 7 days: all kept;
+- older: only Mondays;
+- older than a month: only the first Monday of its month;
+- older than a year: only the first Monday of January.
+
+`npm run promo-codes -- backups` lists them, `restore-backup <day>` puts everything back as it was
+that day (players who came later are gone; the leaderboards follow within a few minutes). Both
+need `RANKED_ADMIN_TOKEN` on Netlify, which the backups use too: without it none are made.
+
+Note: a player who leaves is deleted from the leaderboards at once, but stays in the backups made
+before, and the yearly ones are never deleted. The privacy policy should say so (for example: "removed
+from backups within a year, except yearly archives"), or the yearly backups should leave out players
+who left.
 
 ## Updating the game without players losing progress
 

@@ -83,6 +83,8 @@ an HTML element. Capacitor wraps the built web app (`dist/`) in the Android and 
 | `ranked/online.ts` | sending games to the server and fetching the leaderboards |
 | `netlify/leaderboard.ts` | the server's logic: storing games, working out the leaderboards |
 | `netlify/functions/ranked.mts`, `netlify.toml` | the Netlify Function that serves it at `/api/ranked/*` |
+| `netlify/functions/ranked-rebuild.mts` | the workhorse, every minute: the queue into the leaderboards |
+| `netlify/backup.ts`, `netlify/backupJob.ts` | the daily backups and restoring one; `functions/ranked-backup.mts` (the schedule) starts `functions/ranked-backup-background.mts` (the work) |
 
 ## Scripts: `scripts/` (run with `npm run ...`)
 

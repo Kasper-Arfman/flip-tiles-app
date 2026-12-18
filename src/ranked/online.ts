@@ -42,27 +42,33 @@ let sending: Promise<void> | null = null;
 let sentBonus = -1;
 
 // Send the games the server doesn't have yet (one send at a time); quietly does nothing offline.
-// `always`: also with no games waiting (to send a new name).
+// At most 200 games a request (the server's limit): more are sent in more requests, one after the
+// other, until none are left. `always`: also with no games waiting (to send a new name).
 export function sendGames(always = false): Promise<void> {
   if (!hasJoined() || (!always && !pendingGames().length && bonusStars() === sentBonus)) return sending ?? Promise.resolve();
   sending ??= (async () => {
     try {
-      const games = pendingGames().slice(0, 200);
-      const bonus = bonusStars();
-      const result = await call("/games", {
-        method: "POST",
-        // (with the scores and numbers of games shown in the game, which the leaderboards show too,
-        // and the bonus stars)
-        body: JSON.stringify({ deviceId: deviceId(), name: playerName(), games, scores: myScores(), bests: myBests(), counts: myCounts(), bonusStars: bonus }),
-      });
-      sentBonus = bonus;
-      // (a refused game is never accepted later: it isn't sent again)
-      markUploaded(result.accepted, result.rejected.map((r: { id: string }) => r.id));
-      for (const r of result.rejected) log("warn", `Ranked: the server refused game ${r.id}: ${r.reason}`);
-      // (the name the server has: another one when someone else has the one sent, see /name)
-      if (typeof result.name === "string" && result.name !== playerName() && result.name !== HIDDEN_NAME) join(result.name);
-      // (who left or started over is a new player: their promo codes again)
-      if (result.rewards) syncRewards(result.rewards);
+      for (;;) {
+        const waiting = pendingGames().length;
+        const games = pendingGames().slice(0, 200);
+        const bonus = bonusStars();
+        const result = await call("/games", {
+          method: "POST",
+          // (with the scores and numbers of games shown in the game, which the leaderboards show too,
+          // and the bonus stars)
+          body: JSON.stringify({ deviceId: deviceId(), name: playerName(), games, scores: myScores(), bests: myBests(), counts: myCounts(), bonusStars: bonus }),
+        });
+        sentBonus = bonus;
+        // (a refused game is never accepted later: it isn't sent again)
+        markUploaded(result.accepted, result.rejected.map((r: { id: string }) => r.id));
+        for (const r of result.rejected) log("warn", `Ranked: the server refused game ${r.id}: ${r.reason}`);
+        // (the name the server has: another one when someone else has the one sent, see /name)
+        if (typeof result.name === "string" && result.name !== playerName() && result.name !== HIDDEN_NAME) join(result.name);
+        // (who left or started over is a new player: their promo codes again)
+        if (result.rewards) syncRewards(result.rewards);
+        // (the next 200, if any; stopped when a send got none of them through, so it can't loop)
+        if (!pendingGames().length || pendingGames().length >= waiting) break;
+      }
       for (const code of codesToSend()) {
         const answer = await sendCode(code);
         if ("reason" in answer && answer.reason === "unknown") forgetCode(code); // (you removed it)
@@ -118,12 +124,32 @@ export interface Leaderboard {
 }
 
 // A leaderboard, or a page of it (`limit` entries from place offset + 1). Anyone can look; only a
-// player who joined sends their id along (to be found in it).
-export async function fetchLeaderboard(board: BoardId, page?: { offset: number; limit: number }): Promise<Leaderboard> {
+// player who joined sends their id along (to be found in it), unless `findMe` is false (the server
+// then answers from a small file: see netlify/leaderboard.ts, the views).
+// Each page is kept on the device (savedLeaderboard): shown at once next time, and offline.
+export async function fetchLeaderboard(board: BoardId, page?: { offset: number; limit: number }, findMe = true): Promise<Leaderboard> {
   await sendGames(); // (so the player's own latest games count)
-  const id = hasJoined() ? `&deviceId=${encodeURIComponent(deviceId())}` : "";
+  const id = hasJoined() && findMe ? `&deviceId=${encodeURIComponent(deviceId())}` : "";
   const range = page ? `&offset=${page.offset}&limit=${page.limit}` : "";
-  return call(`/leaderboard?board=${board}${id}${range}`);
+  const data: Leaderboard = await call(`/leaderboard?board=${board}${id}${range}`);
+  try {
+    localStorage.setItem(savedKey(board, page?.offset ?? 0, !!id), JSON.stringify(data));
+  } catch {
+    // (no storage: not kept)
+  }
+  return data;
+}
+
+const savedKey = (board: BoardId, offset: number, mine: boolean) => `flip-tiles-board:${board}:${offset}:${mine ? "me" : "all"}`;
+
+// The page last fetched (fetchLeaderboard), as it was then (its `updated` says when), or null
+export function savedLeaderboard(board: BoardId, offset: number): Leaderboard | null {
+  try {
+    const text = localStorage.getItem(savedKey(board, offset, hasJoined()));
+    return text ? JSON.parse(text) : null;
+  } catch {
+    return null;
+  }
 }
 
 // --- names -----------------------------------------------------------------------------------
@@ -238,7 +264,7 @@ export function knownTopPlayer(): string | null {
 export async function fetchTopPlayer(): Promise<string | null> {
   if (Date.now() - topAsked < 60_000) return knownTopPlayer();
   topAsked = Date.now();
-  const { entries } = await fetchLeaderboard("overall", { offset: 0, limit: 1 });
+  const { entries } = await fetchLeaderboard("overall", { offset: 0, limit: 1 }, false);
   const top = entries[0]?.games > 0 && !isReported(entries[0].id) ? entries[0].name : null;
   try {
     if (top) localStorage.setItem(TOP_KEY, top);

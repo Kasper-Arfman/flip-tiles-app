@@ -10,6 +10,8 @@
 //   npm run promo-codes -- find "Player Name"        everyone called that, with their ids
 //   npm run promo-codes -- remove <player id>        that player's looks gone (restore: back again)
 //   npm run promo-codes -- remove FLIP-XXXX-XXXX     the code gone, and its reward from all who used it
+//   npm run promo-codes -- backups                   the days there is a backup of (netlify/backup.ts)
+//   npm run promo-codes -- restore-backup 2026-12-18 everything back as it was that day
 //
 // --days 30: to enter within 30 days (else half a year). --uses: on how many devices a code works (else
 // 3: a phone and a tablet, or the app installed again). --local: on the local test server (npm run serve).
@@ -93,15 +95,24 @@ if (command === "list") {
     const { players } = await call("codes/remove", { code: who });
     console.log(`${who} is gone, and its reward from ${players} player(s).`);
   } else {
-    // (a name never changes anything: names aren't unique, ids are)
+    // (a name never changes anything: only an id does)
     const { ok, found } = await call("looks", { player: who, remove: command === "find" ? undefined : command === "remove" });
     if (ok) console.log(`${found[0].name} (${found[0].id}): looks ${command === "remove" ? "removed" : "given back"}. The leaderboards show it within a minute or two.`);
     else if (!found.length) stop(`No player "${who}" on the leaderboards.`);
     else {
-      if (command !== "find") console.log("Nothing changed: names aren't unique. Run this again with the id of the right player.");
+      if (command !== "find") console.log("Nothing changed: run this again with the player's id.");
       table(found);
     }
   }
+} else if (command === "backups") {
+  const dates = await call("backups");
+  console.log(dates.length ? `Backups (newest first):\n${dates.join("\n")}` : "No backups yet (the first is made at 03:00 UTC).");
+} else if (command === "restore-backup") {
+  const [date] = rest;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? "")) stop("Which day? For example: npm run promo-codes -- restore-backup 2026-12-18 (see: backups)");
+  await call("restore", { date });
+  console.log(`Restoring ${date}: players, names and codes back as they were then (players who came later are gone).
+The leaderboards show it within a few minutes.`);
 } else {
   if (!command || !rest.length) stop("Which reward, and for whom? For example: npm run promo-codes -- tester Anna");
   const count = rest.length === 1 && /^\d+$/.test(rest[0]) ? Number(rest[0]) : null;

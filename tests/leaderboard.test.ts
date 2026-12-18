@@ -1,8 +1,9 @@
 // The online leaderboards' server (netlify/leaderboard.ts), with a Map as its storage: what
 // it accepts, how it ranks, and that a device id never leaks.
 import { beforeEach, describe, expect, it } from "vitest";
-import { PETER_NAME, cleanName, forgetCache, handle, pointsAt, rebuild, type KeyValueStore } from "../netlify/leaderboard";
+import { PETER_NAME, cleanName, forgetCache, gamesOf, handle, pointsAt, rebuild, type KeyValueStore } from "../netlify/leaderboard";
 import { storeName } from "../netlify/blobStore";
+import { keepBackup, makeBackup, restoreBackup } from "../netlify/backup";
 import { BONUS_TIERS } from "../src/levels/levels";
 import { solveFlips } from "../src/game/flipTiles";
 import { fewestForcesSolution, makePuzzle, type RankedMode } from "../src/ranked/puzzles";
@@ -10,12 +11,20 @@ import { ALL_BONUS_STARS, FORCE, scoreRate, statsOf, TIME_LIMIT, type GameRecord
 
 const MANY = 5; // games per player in most tests
 
-function memoryStore(): KeyValueStore & { data: Map<string, string> } {
-  const data = new Map<string, string>();
+export function memoryStore(): KeyValueStore & { data: Map<string, string | Uint8Array> } {
+  const data = new Map<string, string | Uint8Array>();
   return {
     data,
-    get: async (k) => data.get(k) ?? null,
+    get: async (k) => {
+      const v = data.get(k);
+      return typeof v === "string" ? v : null;
+    },
     set: async (k, v) => void data.set(k, v),
+    getBytes: async (k) => {
+      const v = data.get(k);
+      return v instanceof Uint8Array ? v : null;
+    },
+    setBytes: async (k, v) => void data.set(k, v),
     delete: async (k) => void data.delete(k),
     list: async (prefix) => [...data.keys()].filter((k) => k.startsWith(prefix)),
     claim: async (k, v) => !data.has(k) && !!data.set(k, v),
@@ -46,6 +55,13 @@ function game(mode: RankedMode, difficulty: number, time: number, won = true): G
 }
 
 const games = (n: number, mode: RankedMode, d: number, time: number) => Array.from({ length: n }, () => game(mode, d, time));
+
+// A player's hash, as the server stores them (players/<hash>)
+const sha = async (deviceId: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`flip-tiles:${deviceId}`)))]
+  .map((b) => b.toString(16).padStart(2, "0")).join("");
+// A name asked for (/name)
+const name = (store: KeyValueStore, deviceId: string, name: string) =>
+  handle(new Request(`${URL_BASE}/name`, { method: "POST", body: JSON.stringify({ deviceId, name }) }), store).then((r) => r.json());
 
 describe("promo codes", () => {
   const DAY = 24 * 3_600_000;
@@ -294,25 +310,94 @@ describe("names", () => {
     expect((await post(store, { deviceId: "device-newb", name: "Anna", games: [] })).name).toBe("Anna 2");
   });
 
-  it("the names from before they were unique: the earliest player keeps theirs, the others get a number", async () => {
-    // (stored as an older server did: two players called Sam, no names taken)
-    const old = (deviceId: string, playedAt: number) => {
-      const list = games(1, "moves", 4, 20_000);
-      list[0].playedAt = playedAt;
-      return post(store, { deviceId, name: "Sam", games: list });
+  it("from the old layout: games into files of their own; of the same name, the earliest player keeps it", async () => {
+    // (two players stored as the server before this one did: all games in the player, no names taken)
+    const old = async (deviceId: string, playedAt: number) => {
+      const list = games(2, "moves", 4, 20_000);
+      list.forEach((g, i) => (g.playedAt = playedAt + i));
+      store.data.set(`players/${await sha(deviceId)}`, JSON.stringify({ name: "Sam", games: list, scores: { "moves-4": 150_000 }, counts: { "moves-4": 2 } }));
     };
     await old("device-late", Date.now() - 1000);
     await old("device-earl", Date.now() - 5000);
-    for (const key of [...store.data.keys()]) if (key.startsWith("names/")) store.data.delete(key);
-    for (const key of [...store.data.keys()]) if (key.startsWith("players/")) {
-      const p = JSON.parse(store.data.get(key)!);
-      store.data.set(key, JSON.stringify({ ...p, name: "Sam" }));
-    }
     const lb = await board(store, "moves-4", "device-earl");
-    const me = lb.entries.find((e: { me: boolean }) => e.me);
-    expect(me.name).toBe("Sam");
+    expect(lb.me.name).toBe("Sam");
     expect(lb.entries.map((e: { name: string }) => e.name).sort()).toEqual([PETER_NAME, "Sam", "Sam 2"]);
+    expect(lb.me.games).toBe(2);
     expect(await name("device-thrd", "Sam")).toEqual({ ok: false, reason: "taken" });
+    // (the players are small now; their games in a file of their own)
+    const earl = JSON.parse(store.data.get(`players/${await sha("device-earl")}`) as string);
+    expect(earl.games).toBe(2);
+    expect(await gamesOf(store, await sha("device-earl"))).toHaveLength(2);
+  });
+});
+
+describe("the workhorse", () => {
+  let store: ReturnType<typeof memoryStore>;
+  beforeEach(() => {
+    store = memoryStore();
+    forgetCache();
+  });
+
+  it("works through the queue; out of time, the rest waits for the next run (nothing is lost)", async () => {
+    await rebuild(store);
+    await post(store, { deviceId: "device-q001", name: "Que", games: games(2, "moves", 4, 20_000) });
+    await post(store, { deviceId: "device-q002", name: "Ue", games: games(2, "moves", 4, 30_000) });
+    expect(await rebuild(store, Date.now(), { budget: 0 })).toMatchObject({ changed: 0, waiting: 2 });
+    expect(await rebuild(store)).toMatchObject({ changed: 2, waiting: 0 });
+    expect([...store.data.keys()].filter((k) => k.startsWith("queue/"))).toEqual([]);
+    const lb = await handle(new Request(`${URL_BASE}/leaderboard?board=moves-4`), store).then((r) => r.json());
+    expect(lb.entries.map((e: { name: string }) => e.name)).toEqual(["Que", "Ue", PETER_NAME]);
+  });
+
+  it("with nothing to do: reads, writes nothing", async () => {
+    await post(store, { deviceId: "device-idle", name: "Idle", games: games(2, "moves", 4, 20_000) });
+    await rebuild(store);
+    const before = new Map(store.data);
+    expect(await rebuild(store)).toEqual({ changed: 0, waiting: 0 });
+    expect(store.data).toEqual(before);
+  });
+
+  it("a page of the top for someone who isn't asking for their own place comes from the small view", async () => {
+    await post(store, { deviceId: "device-view", name: "Vi", games: games(2, "moves", 4, 20_000) });
+    await rebuild(store);
+    for (const key of [...store.data.keys()]) if (key.startsWith("lb/")) store.data.delete(key);
+    forgetCache();
+    const lb = await handle(new Request(`${URL_BASE}/leaderboard?board=moves-4&offset=0&limit=10`), store).then((r) => r.json());
+    expect(lb.entries.map((e: { name: string }) => e.name)).toEqual(["Vi", PETER_NAME]);
+  });
+});
+
+describe("backups", () => {
+  it("keeps the last 7 days, then Mondays, then the first Monday of a month, then of January", () => {
+    const today = "2026-12-18"; // (a Friday)
+    expect(keepBackup("2026-12-12", today)).toBe(true); // (6 days ago, a Saturday)
+    expect(keepBackup("2026-12-11", today)).toBe(false); // (7 days ago, a Friday)
+    expect(keepBackup("2026-12-07", today)).toBe(true); // (a Monday)
+    expect(keepBackup("2026-11-23", today)).toBe(true); // (a Monday, under a month ago)
+    expect(keepBackup("2026-11-16", today)).toBe(false); // (a Monday, over a month ago, not the first)
+    expect(keepBackup("2026-11-02", today)).toBe(true); // (the first Monday of November)
+    expect(keepBackup("2026-01-05", today)).toBe(true); // (the first Monday of January)
+    expect(keepBackup("2025-12-01", today)).toBe(false); // (over a year ago, not January)
+    expect(keepBackup("2025-01-06", today)).toBe(true); // (the first Monday of January 2025)
+  });
+
+  it("a backup restored: the players, their names and games as they were; later ones gone", async () => {
+    const store = memoryStore();
+    const backups = memoryStore();
+    forgetCache();
+    await post(store, { deviceId: "device-kept", name: "Kept", games: games(2, "moves", 4, 20_000) });
+    const made = await makeBackup(store, backups, Date.UTC(2026, 11, 18));
+    expect(made).toMatchObject({ day: "2026-12-18", games: 1 });
+    await post(store, { deviceId: "device-late", name: "Late", games: games(2, "moves", 4, 10_000) });
+    await post(store, { deviceId: "device-kept", name: "Renamed", games: [] });
+    await restoreBackup(store, backups, "2026-12-18");
+    const lb = await board(store, "moves-4");
+    expect(lb.entries.map((e: { name: string }) => e.name)).toEqual(["Kept", PETER_NAME]);
+    expect(await name(store, "device-othr", "Late")).toMatchObject({ ok: true }); // (free again)
+    expect(await name(store, "device-othr", "Kept")).toEqual({ ok: false, reason: "taken" });
+    // An old snapshot is deleted by a later backup, by the rule above
+    await makeBackup(store, backups, Date.UTC(2026, 11, 28));
+    expect([...backups.data.keys()].filter((k) => k.startsWith("snapshots/"))).toEqual(["snapshots/2026-12-28"]);
   });
 });
 
@@ -347,8 +432,9 @@ describe("the leaderboard server", () => {
     expect(result.rejected).toEqual([{ id: fake.id, reason: "not a solve by the rules" }]);
     const again = await post(store, { deviceId: "device-aaaa", name: "Ann", games: [real] });
     expect(again.accepted).toEqual([real.id]);
-    const stored = JSON.parse([...store.data].find(([k]) => k.startsWith("players/"))![1]);
-    expect(stored.games.length).toBe(1);
+    // (a batch sent again is stored again, and counted once)
+    const hash = [...store.data.keys()].find((k) => k.startsWith("players/"))!.slice("players/".length);
+    expect((await gamesOf(store, hash)).map((g) => g.id)).toEqual([real.id]);
   });
 
   it("shows a player once, even with stray copies in the storage (the local test server's)", async () => {
@@ -430,6 +516,7 @@ describe("the leaderboard server", () => {
     await post(live, { deviceId: "device-live1", name: "Liv", games: games(MANY, "moves", 4, 10_000), bonusStars: 30 });
     await post(live, { deviceId: "device-live2", name: "Lou", games: games(MANY, "flips", 5, 40_000) });
     await post(store, { deviceId: "device-test", name: "Tester", games: games(MANY, "moves", 4, 20_000) });
+    await rebuild(live); // (the live site's own schedule)
     const liveBefore = new Map(live.data);
     const read = (id: string, at = Date.now()) =>
       handle(new Request(`${URL_BASE}/leaderboard?board=${id}&deviceId=device-test`), store, at, { rebuildOnRead: true, live })
@@ -444,6 +531,7 @@ describe("the leaderboard server", () => {
     expect([...store.data.keys()].filter((k) => k.startsWith("players/"))).toHaveLength(1);
     // A new live player shows once the live players are read again (at most once a minute)
     await post(live, { deviceId: "device-live3", name: "Lea", games: games(MANY, "moves", 4, 5_000) });
+    await rebuild(live);
     forgetCache();
     expect(names(await read("moves-4"))).not.toContain("Lea");
     forgetCache();

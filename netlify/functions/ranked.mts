@@ -4,6 +4,7 @@
 import type { Config } from "@netlify/functions";
 import { blobStore, storeName } from "../blobStore";
 import { handle } from "../leaderboard";
+import { backupOptions } from "../backupJob";
 
 // (Netlify runs functions on Node; this project has no Node types for the app's own code)
 declare const process: { env: Record<string, string | undefined> };
@@ -21,6 +22,8 @@ export default async (request: Request) => {
     // code (read from the live store, never written there), with the games played on the test
     // deploy itself
     live: name === "ranked-test" ? blobStore("ranked") : undefined,
+    // The backups (netlify/backup.ts): of the live site only
+    backups: testing ? undefined : backupOptions(new URL(request.url).origin),
   });
 };
 

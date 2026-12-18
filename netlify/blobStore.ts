@@ -17,6 +17,11 @@ export function blobStore(name: string): KeyValueStore {
   return {
     get: (key) => blobs.get(key, { type: "text" }),
     set: async (key, value) => void (await blobs.set(key, value)),
+    getBytes: async (key) => {
+      const data = await blobs.get(key, { type: "arrayBuffer" });
+      return data ? new Uint8Array(data) : null;
+    },
+    setBytes: async (key, value) => void (await blobs.set(key, new Blob([value as BlobPart]))),
     delete: (key) => blobs.delete(key),
     list: async (prefix) => (await blobs.list({ prefix })).blobs.map((b) => b.key),
     claim: async (key, value) => (await blobs.set(key, value, { onlyIfNew: true })).modified,

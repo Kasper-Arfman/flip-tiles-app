@@ -13,7 +13,10 @@ import {
   activeGame, elapsed, hasJoined, join, lastChoice, lastGame, loseGame, myStats, hasReward, playerName, startGame,
   takeCutOff, trySolve,
 } from "../ranked/ranked";
-import { cancelReport, claimName, fetchLeaderboard, fetchMedals, isReported, knownTopPlayer, leaveLeaderboards, resetRanked, reportName, sendGames } from "../ranked/online";
+import {
+  cancelReport, claimName, fetchLeaderboard, fetchMedals, isReported, knownTopPlayer, leaveLeaderboards, resetRanked, reportName,
+  savedLeaderboard, sendGames, type Leaderboard,
+} from "../ranked/online";
 import { RENAME_COST } from "../monetization";
 import { openTopUp } from "./topUp";
 import { isOffensive } from "../ranked/names";
@@ -666,10 +669,9 @@ export function rankedLeaderboard(rerender: () => void) {
   const show = async () => {
     const board = shownBoard;
     const from = offset;
-    list.innerHTML = `<p class="ranked-label">Loading…</p>`;
-    try {
-      const data = await fetchLeaderboard(board, { offset: from, limit: PAGE });
-      if (shownBoard !== board || offset !== from || !element.isConnected) return;
+    // The page as last seen on this device, shown at once (and offline); then the server's
+    const saved = savedLeaderboard(board, from);
+    const render = (data: Leaderboard, offline = false) => {
       // (a clean list of names and scores: no number of games, which players aren't proud of;
       // that stays on their own record. Across the Board: the names only; Bonus stars: the
       // stars, blue)
@@ -751,15 +753,26 @@ export function rankedLeaderboard(rerender: () => void) {
           else confirmReport(id, button.dataset.name!, () => void show());
         });
       }
-      // When the server last worked the leaderboards out (in the phone's own time)
+      // When the server last worked the leaderboards out (in the phone's own time; another day: with
+      // the date), and offline, that this is the page as last seen
       if (data.updated) {
-        const time = new Date(data.updated).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        list.insertAdjacentHTML("beforeend", `<p class="ranked-label leaderboard-updated">Last updated ${time}</p>`);
+        const at = new Date(data.updated);
+        const time = at.toDateString() === new Date().toDateString()
+          ? at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+          : at.toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+        list.insertAdjacentHTML("beforeend", `<p class="ranked-label leaderboard-updated">${offline ? "Offline · " : ""}Last updated ${time}</p>`);
       }
+    };
+    if (saved) render(saved);
+    else list.innerHTML = `<p class="ranked-label">Loading…</p>`;
+    try {
+      const data = await fetchLeaderboard(board, { offset: from, limit: PAGE });
+      if (shownBoard !== board || offset !== from || !element.isConnected) return;
+      render(data);
     } catch {
-      if (element.isConnected) {
-        list.innerHTML = `<p class="ranked-label">The leaderboards need a connection. Your games are kept and sent later.</p>`;
-      }
+      if (shownBoard !== board || offset !== from || !element.isConnected) return;
+      if (saved) render(saved, true);
+      else list.innerHTML = `<p class="ranked-label">The leaderboards need a connection. Your games are kept and sent later.</p>`;
     }
   };
   const turnTo = (to: number) => {
