@@ -8,8 +8,9 @@
 //   - From HINT_AFTER (3 minutes) on, the board shows one move of a solution as a hint, and one
 //     more every HINT_EVERY (30 seconds): see hintsAt.
 //   - Flips mode: flips only.
-//   - The rank on a leaderboard is the score: a weighted average time that starts at TIME_LIMIT
-//     (see statsOf), from the first game on. Lower is better.
+//   - The score is a weighted average time that starts at TIME_LIMIT (see statsOf), from the
+//     first game on. The rank on a leaderboard is the player's best: the lowest score they ever
+//     had there. Lower is better.
 //   - The overall leaderboard ranks by the number of leaderboards a player is on (more is
 //     better), then the average of their places on them (lower is better), then the average of
 //     their scores on them (lower is better).
@@ -102,6 +103,7 @@ export interface Stats {
   games: number;
   wins: number;
   score: number; // ms: the weighted average time (see scoreRate)
+  best: number; // ms: the lowest score ever (after any game): the leaderboards rank by it
 }
 
 
@@ -125,16 +127,17 @@ export function lossPenalty(score: number, w = SCORE_RATE_END): number {
   return Math.min(f, TIME_LIMIT);
 }
 
-// The games added up per leaderboard
+// The games added up per leaderboard (best: the lowest score after any of them)
 export function statsOf(games: GameRecord[]): Partial<Record<BoardId, Stats>> {
   const stats: Partial<Record<BoardId, Stats>> = {};
   for (const g of [...games].sort((a, b) => a.playedAt - b.playedAt)) {
-    const s = (stats[boardId(g.mode, g.difficulty)] ??= { games: 0, wins: 0, score: TIME_LIMIT });
+    const s = (stats[boardId(g.mode, g.difficulty)] ??= { games: 0, wins: 0, score: TIME_LIMIT, best: TIME_LIMIT });
     const w = scoreRate(s.games);
     s.games++;
     s.wins += g.won ? 1 : 0;
     const penalty = lossPenalty(s.score, w);
     s.score = (1 - w) * s.score + w * (g.won ? Math.min(g.time, penalty) : penalty);
+    s.best = Math.min(s.best, s.score);
   }
   return stats;
 }

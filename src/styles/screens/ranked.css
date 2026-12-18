@@ -1004,6 +1004,19 @@ html:has(.tip-low) .lesson-tip {
   transform: translateY(0.4rem) scale(0.6);
 }
 
+/* A new best: in gold under the pill, popping in with the difference */
+.score-change .new-best {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 50%;
+  color: #ffd24a;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  transform: translateX(-50%);
+  animation: delta-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.5) both;
+}
+
 .score-change.settled .score-delta {
   animation: delta-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.5) forwards;
 }

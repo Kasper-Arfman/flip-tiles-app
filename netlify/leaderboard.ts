@@ -8,7 +8,7 @@
 // entry is "you" to the device that asks. Each entry has a public id instead (another hash), to
 // report a name with.
 //
-//   POST   /api/ranked/games        { deviceId, name, games, scores, counts, bonusStars }  -> { accepted, rejected }
+//   POST   /api/ranked/games        { deviceId, name, games, scores, bests, counts, bonusStars }  -> { accepted, rejected }
 //   GET    /api/ranked/leaderboard?board=overall|moves-5|bonus&deviceId=...&offset=0&limit=25
 //                                    -> { board, entries, me, players, updated }
 //          (a page: `limit` entries, at most 100, from place offset + 1; without them the top 100)
@@ -33,10 +33,11 @@
 // checked is the time itself: a changed app could send made-up times. That is the limit of a
 // game that plays offline.
 //
-// The score shown is the one the player's app reports (Player.scores), so it is the same as in
-// the game; it counts only on a leaderboard where this server has a real game of theirs, and
-// only as a time from 0:00 to 5:00. A changed app could report a better score than its games
-// earned: the price of showing exactly the game's own score.
+// A leaderboard ranks the players' best scores (the lowest they ever had there), as their apps
+// report them (Player.bests), so it is the same as in the game; it counts only on a leaderboard
+// where this server has a real game of theirs, and only as a time from 0:00 to 5:00. A changed
+// app could report a better score than its games earned: the price of showing exactly the game's
+// own score.
 //
 // One leaderboard isn't ranked games: "bonus", the stars a player earned on the bonus levels, as
 // their app reports them (Player.bonusStars; most first, only players with at least one). It
@@ -84,6 +85,10 @@ interface Player {
   // older version of the scoring). Used only on a leaderboard where this server has a game of
   // theirs; without one, the score is worked out here from their games.
   scores?: Partial<Record<BoardId, number>>;
+  // The best scores the player's app worked out, per leaderboard (the lowest score they ever had
+  // there): the leaderboards rank by these. Not sent by older apps: then the best of their games
+  // as worked out here, or their current score when that is lower.
+  bests?: Partial<Record<BoardId, number>>;
   // The number of games the player's app counts, per leaderboard: shown in the same way as the
   // scores, so the games on the leaderboard are the ones in the game (also when games were lost
   // on the way here). Not checked: nothing is won by a higher count.
@@ -191,7 +196,7 @@ const json = (body: unknown, status = 200) =>
 
 // --- the rebuild: the leaderboards worked out ----------------------------------------------
 
-// A player in short, as the index keeps them: per leaderboard [score, games], and their bonus stars
+// A player in short, as the index keeps them: per leaderboard [best score, games], and their bonus stars
 interface Summary {
   id: string;
   name: string;
@@ -210,8 +215,9 @@ interface Index {
 // old way, would stay until someone plays or the daily rebuild). 2: points and medals; 3: the bonus
 // stars counting overall too; 4: the score's rate from 25% down to 10% over the first 50 games (scoreRate);
 // 5: Peter counts as a player for the points, POINTS_CURVE from 4 to 4.394, and
-// the score's rate from 40% down to 10% over the first 15 games; 6: the looks of a name (tester, master).
-const RANKING = 6;
+// the score's rate from 40% down to 10% over the first 15 games; 6: the looks of a name (tester, master);
+// 7: the best scores, not the current ones.
+const RANKING = 7;
 
 // A test deploy shows the live site's players too (functions/ranked.mts: live), so a new version
 // of the ranking can be judged on the real leaderboards before it goes live. Their summaries are
@@ -246,7 +252,9 @@ async function summarize(key: string, player: Player): Promise<Summary> {
   for (const [id, s] of Object.entries(statsOf(player.games)) as [BoardId, Stats][]) {
     // (a leaderboard no longer in the game, e.g. a difficulty taken out, isn't shown)
     if (!ALL_BOARDS.includes(id)) continue;
-    const score = validScore(player.scores?.[id]) ? player.scores![id]! : s.score;
+    const reported = player.bests?.[id];
+    const current = player.scores?.[id];
+    const score = validScore(reported) ? reported : Math.min(s.best, validScore(current) ? current : Infinity);
     const games = validCount(player.counts?.[id]) ? player.counts![id]! : s.games;
     boards[id] = [score, games];
   }
@@ -480,6 +488,13 @@ export async function handle(request: Request, store: KeyValueStore, now = Date.
         player.scores ??= {};
         for (const [id, v] of Object.entries(body.scores)) {
           if ((ALL_BOARDS as string[]).includes(id) && validScore(v)) player.scores[id as BoardId] = v;
+        }
+      }
+      // ... its best scores (see Player.bests; not sent by older apps)
+      if (body.bests && typeof body.bests === "object") {
+        player.bests ??= {};
+        for (const [id, v] of Object.entries(body.bests)) {
+          if ((ALL_BOARDS as string[]).includes(id) && validScore(v)) player.bests[id as BoardId] = v;
         }
       }
       // ... and its own numbers of games (see Player.counts)

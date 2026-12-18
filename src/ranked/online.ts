@@ -52,7 +52,7 @@ export function sendGames(always = false): Promise<void> {
         method: "POST",
         // (with the scores and numbers of games shown in the game, which the leaderboards show too,
         // and the bonus stars)
-        body: JSON.stringify({ deviceId: deviceId(), name: playerName(), games, scores: myScores(), counts: myCounts(), bonusStars: bonus }),
+        body: JSON.stringify({ deviceId: deviceId(), name: playerName(), games, scores: myScores(), bests: myBests(), counts: myCounts(), bonusStars: bonus }),
       });
       sentBonus = bonus;
       // (a refused game is never accepted later: it isn't sent again)
@@ -239,5 +239,8 @@ export function startSending() {
 // The scores shown in the game, per leaderboard (sent with the games)
 const myScores = () =>
   Object.fromEntries(Object.entries(myStats()).map(([id, s]) => [id, Math.round(s!.score)]));
+// ... the best scores, which the leaderboards rank by
+const myBests = () =>
+  Object.fromEntries(Object.entries(myStats()).map(([id, s]) => [id, Math.round(s!.best)]));
 // ... and the numbers of games
 const myCounts = () => Object.fromEntries(Object.entries(myStats()).map(([id, s]) => [id, s!.games]));

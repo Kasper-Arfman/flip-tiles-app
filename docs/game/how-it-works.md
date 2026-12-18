@@ -48,9 +48,12 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
     `hintSolution` in `puzzles.ts`, its moves in a random order), marked like the hints on the levels;
   - the Codex stays open (the clock keeps running), at the top right, as on a level; the back
     arrow gives up, after asking ("Leave? It counts as a loss.");
-  - the rank on a leaderboard is the *score*: a weighted average time that starts at 5:00 and
+  - the *score* is a weighted average time that starts at 5:00 and
     moves part of the way to each game's time: 40% for the first game, sliding down to 10% at game 15 and from then on (`scoreRate`), so a new player starts at the bottom, climbing
     takes many good games, and newer games count a little more (`scoreRate` in `rules.ts`).
+    The rank on a leaderboard is the player's *best*: the lowest their score has ever been there
+    (`best` in `statsOf`; the lobby shows both, and a game that sets a new best says so). Bad games
+    after it lower the score, never the place.
     Everyone is on a leaderboard from their first game there;
   - a loss (time's up, giving up, leaving) counts as a *penalty* F, chosen so that 5 *good
     games* (`RECOVER_GAMES`) (each in half your score s) bring you back to where you were. With w the rate (10% after 15 games) and

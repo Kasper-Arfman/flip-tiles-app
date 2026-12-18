@@ -165,6 +165,8 @@ describe("the rules", () => {
     const afterFirst = (1 - scoreRate(0)) * TIME_LIMIT + scoreRate(0) * 60_000;
     expect(stats["moves-4"]!.score).toBeCloseTo((1 - scoreRate(1)) * afterFirst + scoreRate(1) * TIME_LIMIT, 6);
     expect(stats["moves-4"]).toMatchObject({ games: 2, wins: 1 });
+    // The best: the lowest score after any game (here the first: the loss made it worse)
+    expect(stats["moves-4"]!.best).toBeCloseTo(afterFirst, 6);
     // The rate: 40% for the first game, down in a straight line to 10% at game 15, then 10%
     expect([0, 5, 15, 100].map(scoreRate)).toEqual([0.4, 0.3, 0.1, 0.1].map((x) => expect.closeTo(x, 9)));
     expect(formatTime(67_400)).toBe("1:07");

@@ -102,6 +102,7 @@ export function rankedLobby(rerender: () => void) {
         <dt>Solved</dt><dd>${stats ? `${stats.wins} of ${stats.games}` : "–"}</dd>
         <dt class="time-name">Time <button type="button" class="time-help" aria-label="How your time works">?</button></dt><dd class="time-value">${formatScore(stats?.score ?? TIME_LIMIT)}</dd>
         <div class="time-row" aria-hidden="true"></div>
+        <dt>Best</dt><dd class="best-value">${formatScore(stats?.best ?? TIME_LIMIT)}</dd>
         <dt>Position</dt><dd class="ranked-position">${!hasJoined()
           ? `<a href="#/ranked/leaderboard">Join the leaderboards</a>`
           : stats ? "…" : "not ranked"}</dd>
@@ -120,7 +121,7 @@ export function rankedLobby(rerender: () => void) {
   element.querySelector(".rules-button")!.addEventListener("click", () => {
     popup("ranked-rules", `<h2>How ranked works</h2>`, `<ul>
       <li>Solve puzzles quickly on a timer.</li>
-      <li>Your <b>time score</b> estimates your average completion time. It determines your leaderboard position.</li>
+      <li>Your <b>time score</b> estimates your average completion time. Your <b>best</b> time score determines your leaderboard position.</li>
       <li>Each <b>game mode</b> has a separate leaderboard.</li>
       <li>Climb every leaderboard through consistent fast play, and gain <b>points</b>.</li>
       <li>The player with the most points is the <b>Best Across the Board</b> - their name appears on the home screen.</li>
@@ -140,6 +141,7 @@ export function rankedLobby(rerender: () => void) {
     <p class="time-formula">time score = ${1 - SCORE_RATE_END} × old time + ${SCORE_RATE_END} × new time</p>
     <ul>
       <li>In your first ${SCORE_RATE_GAMES} games, your score updates faster.</li>
+      <li>Your <b>best</b> is the lowest your time score has ever been. The leaderboards rank your best, so a bad game never costs you your place.</li>
     </ul>
 
     <h3>Why like this?</h3>
@@ -376,6 +378,7 @@ export function rankedPlay(rerender: () => void) {
         <span class="score-label">Time</span>
         <span class="score-value"></span>
         <span class="score-delta"></span>
+        <span class="new-best" hidden>New personal best!</span>
       </div>
       <div class="result-buttons">
         <button type="button" class="ranked-done">Done</button>
@@ -422,11 +425,12 @@ export function rankedPlay(rerender: () => void) {
   let over = false;
   // The score on this leaderboard before this game (5:00 before the first)
   const scoreBefore = myStats()[boardId(game.mode, game.difficulty)]?.score ?? TIME_LIMIT;
+  const bestBefore = myStats()[boardId(game.mode, game.difficulty)]?.best ?? TIME_LIMIT;
 
   // The score's change, once the result shows: the old score counts to the new one, then the
   // difference pops in, green when it went down (better), red when it went up (worse)
   const showScoreChange = () => {
-    const after = myStats()[boardId(game.mode, game.difficulty)]!.score;
+    const { score: after, best } = myStats()[boardId(game.mode, game.difficulty)]!;
     const box = result.querySelector<HTMLElement>(".score-change")!;
     const value = box.querySelector<HTMLElement>(".score-value")!;
     const delta = box.querySelector<HTMLElement>(".score-delta")!;
@@ -448,7 +452,11 @@ export function rankedPlay(rerender: () => void) {
       const eased = 1 - (1 - t) ** 3;
       value.textContent = formatScore(scoreBefore + (after - scoreBefore) * eased);
       if (t < 1) requestAnimationFrame(step);
-      else box.classList.add("settled"); // (the difference pops in)
+      else {
+        box.classList.add("settled"); // (the difference pops in)
+        // (a new best, with the difference: what the leaderboards rank by)
+        box.querySelector<HTMLElement>(".new-best")!.hidden = !(best < bestBefore - 50);
+      }
     };
     value.textContent = formatScore(scoreBefore);
     requestAnimationFrame(step);

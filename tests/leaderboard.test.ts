@@ -6,7 +6,7 @@ import { storeName } from "../netlify/blobStore";
 import { BONUS_TIERS } from "../src/levels/levels";
 import { solveFlips } from "../src/game/flipTiles";
 import { fewestForcesSolution, makePuzzle, type RankedMode } from "../src/ranked/puzzles";
-import { ALL_BONUS_STARS, FORCE, scoreRate, TIME_LIMIT, type GameRecord } from "../src/ranked/rules";
+import { ALL_BONUS_STARS, FORCE, scoreRate, statsOf, TIME_LIMIT, type GameRecord } from "../src/ranked/rules";
 
 const MANY = 5; // games per player in most tests
 
@@ -476,13 +476,25 @@ describe("the leaderboard server", () => {
     expect((await board(store, "moves-4")).entries.map((e: { name: string }) => e.name)).toEqual(["Lou", PETER_NAME]);
   });
 
-  it("shows the score the player's app reports, on leaderboards where it has their games", async () => {
-    await post(store, { deviceId: "device-own", name: "Own", games: games(3, "moves", 4, 60_000), scores: { "moves-4": 204_000 } });
+  it("shows the best score the player's app reports, on leaderboards where it has their games", async () => {
+    await post(store, { deviceId: "device-own", name: "Own", games: games(3, "moves", 4, 60_000), bests: { "moves-4": 204_000 } });
     expect((await board(store, "moves-4")).entries[0]).toMatchObject({ name: "Own", value: 204_000, games: 3 });
     // A later send with only scores (no new games) updates it
-    await post(store, { deviceId: "device-own", name: "Own", games: [], scores: { "moves-4": 199_000 } });
+    await post(store, { deviceId: "device-own", name: "Own", games: [], bests: { "moves-4": 199_000 } });
     forgetCache();
     expect((await board(store, "moves-4")).entries[0].value).toBe(199_000);
+  });
+
+  it("ranks by the best score: bad games after it cost no place; an older app (no bests) by its games' best", async () => {
+    const list = [...games(20, "moves", 4, 30_000), ...Array.from({ length: 5 }, () => game("moves", 4, 0, false))];
+    list.forEach((g, i) => (g.playedAt = Date.now() - 1000 * (list.length - i)));
+    await post(store, { deviceId: "device-best", name: "Bea", games: list }); // (an older app: no bests)
+    await post(store, { deviceId: "device-even", name: "Eve", games: games(20, "moves", 4, 40_000) });
+    const lb = await board(store, "moves-4");
+    expect(lb.entries.map((e: { name: string }) => e.name)).toEqual(["Bea", "Eve", PETER_NAME]);
+    const { score, best } = statsOf(list)["moves-4"]!;
+    expect(best).toBeLessThan(score);
+    expect(lb.entries[0].value).toBeCloseTo(best, 6);
   });
 
   it("shows the number of games the player's app reports (games lost on the way don't count)", async () => {
