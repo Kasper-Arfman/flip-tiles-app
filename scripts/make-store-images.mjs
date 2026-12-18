@@ -162,31 +162,44 @@ async function screenshots({ file: name, width, height, scale }) {
     const save = (key, value) => localStorage.setItem(`CapacitorStorage.${key}`, JSON.stringify(value));
     save("progress-v1", stars);
     save("tutorial-done-v1", true);
-    save("wallet-v1", { coins: 340, skins: SKINS.map((s) => s.id), shapes: SHAPES.map((s) => s.id) });
+    save("wallet-v1", {
+      version: 3, coins: 340, skins: SKINS.map((s) => s.id), shapes: SHAPES.map((s) => s.id),
+      rewarded: TIERS.slice(0, done).map((t) => t.difficulty), // (paid: no coins flying in)
+    });
+    // Every lesson done (progress.ts, nextLesson): else its popup covers the screen, or it leads
+    // the player elsewhere. Alpha's Codex entry is the board of Alpha 2 (fixedEntryPattern).
+    const progress = await import("/src/progress.ts");
+    save("discoveries-v1", { [TIERS[0].difficulty]: progress.fixedEntryPattern() });
+    save("shop-lesson-v1", 2);
+    save("ranked-announced-v1", true);
+    save("bonus-intro-v1", true);
+    save("mastered-shown-v1", TIERS.map((t) => t.id));
+    // A ranked record: 24 games, 2 lost, around 20 seconds
+    const games = Array.from({ length: 24 }, (_, i) => {
+      const won = i !== 5 && i !== 13;
+      return { id: `store-shot-${i}`, mode: "flips", difficulty: 4, board: 0, moves: [], won,
+        time: won ? 14_000 + ((i * 3_700) % 13_000) : 300_000, playedAt: Date.now() - (24 - i) * 3_600_000 };
+    });
+    save("ranked-v1", { games });
   }, DONE);
 
   // One screen: loaded from a blank page, so the game starts afresh and reads the saved player.
   // (Going to another # in a running game keeps its old state in memory: it could even send a
   // level it thinks is locked back home before a reload.)
-  async function shoot(hash, file, what, then) {
+  async function shoot(hash, file, what) {
     await page.goto("about:blank");
     await page.goto(`http://localhost:4179/${hash}`);
     await page.waitForLoadState("networkidle");
     // (the version line says "(test)" in a test build: not for the store)
     await page.addStyleTag({ content: ".app-version { visibility: hidden !important; }" });
     await page.waitForTimeout(800); // (the screen's entrance animations)
-    if (then) {
-      await then();
-      await page.waitForTimeout(800);
-    }
     await page.screenshot({ path: file });
     console.log(`${file}  ${what}`);
   }
   for (const [i, [hash, what]] of SHOTS.entries()) await shoot(hash, `${name}-${i + 1}.png`, what);
 
   // The last one: a hard level with hints, in another look. Kappa (stage 10) opened (as with coins),
-  // the Lagoon colors on, 2 hints bought for Kappa 28's flips goal, and that goal tapped so the
-  // board shows them.
+  // the Lagoon colors on, and 2 hints bought for Kappa 28's flips goal (the level shows them at once).
   await page.evaluate(async () => {
     const { TIERS } = await import("/src/levels/levels.ts");
     const kappa = TIERS.find((t) => t.difficulty === 10);
@@ -199,8 +212,6 @@ async function screenshots({ file: name, width, height, scale }) {
     save("wallet-v1", wallet);
     save("hints-v1", { ...load("hints-v1"), [kappa.levels[27].key]: { flips: 2 } });
   });
-  await shoot("#/level/10/28", `${name}-${SHOTS.length + 1}.png`, "Kappa 28, 2 hints, Lagoon", () =>
-    page.tap('[data-goal="flips"]'),
-  );
+  await shoot("#/level/10/28", `${name}-${SHOTS.length + 1}.png`, "Kappa 28, 2 hints, Lagoon");
   await page.close();
 }

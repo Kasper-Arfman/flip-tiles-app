@@ -53,6 +53,10 @@ export async function initAds() {
       // Only ads suitable for everyone, as the game's own content rating (Google Play rejected 1.0.9
       // for ads above it)
       maxAdContentRating: plugin.MaxAdContentRating.General,
+      // Children play it too (Google Play's target audience includes 9-12, so its Families policy
+      // applies): every ad request is marked child-directed, so Google serves only ads allowed for
+      // children, never personalised, and without the advertising ID
+      tagForChildDirectedTreatment: true,
     });
     const info = await plugin.AdMob.requestConsentInfo();
     canRequestAds = info.canRequestAds;

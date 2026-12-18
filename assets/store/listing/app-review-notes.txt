@@ -2,7 +2,7 @@
 Recorded on a physical iPhone with the latest iOS: <LINK OR "attached">. It starts at launch and shows: the tutorial levels, a regular level, a hint, the shop and Top up (the coin packs, a purchase in the sandbox, a rewarded video), ranked mode, joining the leaderboards with a nickname, reporting a name (hiding it), and leaving the leaderboards (deleting the player's data).
 
 2. PURPOSE AND AUDIENCE
-Flip Tiles is a single-player logic puzzle for teens and adults (not made for children). A 5x5 board of green and yellow tiles: tapping a tile flips it and its four neighbours; the goal is to make all tiles one color. 223 levels in 12 stages teach the patterns step by step, from a short tutorial to puzzles that need real reasoning. It offers a calm, ad-free-by-default brain teaser: ads play only when the player chooses to watch one.
+Flip Tiles is a single-player logic puzzle for all ages from 9. A 5x5 board of green and yellow tiles: tapping a tile flips it and its four neighbours; the goal is to make all tiles one color. 223 levels in 12 stages teach the patterns step by step, from a short tutorial to puzzles that need real reasoning. It offers a calm, ad-free-by-default brain teaser: ads play only when the player chooses to watch one.
 
 3. HOW TO USE THE MAIN FEATURES
 No account, login or sample files are needed; everything works offline.

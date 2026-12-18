@@ -56,9 +56,10 @@ doesn't hand out the welcome bonus again.
    in AdMob.
 
 **Only ads for everyone.** The app asks for ads rated *G* at most (`maxAdContentRating` in `src/ads.ts`);
-set the same in AdMob, under *Blocking controls*. And in the Play Console, the *Target audience* is
-13 and older: with 9-12 ticked, Google rejected 1.0.9 under its *Families* policy, where every ad,
-also a rewarded one, must be closable after 5 seconds.
+set the same in AdMob, under *Blocking controls*. Google Play requires the age group 9-12 for this
+game, so its *Families* policy applies: every ad request is marked child-directed
+(`tagForChildDirectedTreatment` in `src/ads.ts`), so Google serves only ads allowed for children,
+never personalised, and without the advertising ID.
 
 The release check refuses a release until the real ids are in (each release workflow checks only
 its own platform's, so Android can go out before the iOS ids exist).

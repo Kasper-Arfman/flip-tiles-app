@@ -114,8 +114,8 @@ no longer "nothing":
   Advertising**; not linked to the user, and the first three count as *tracking*. The
   leaderboard name and games only for *App Functionality*. Every tick is in
   `assets/store/listing/app-store.md`. Apple's guide: [App privacy details](https://developer.apple.com/app-store/app-privacy-details/).
-- Target audience / age: not for children (under 13). An app for children may only show
-  certified family-safe ads, with other rules (Google's *Families* policy).
+- Target audience / age (Google Play): 9-12 and older; Google required 9-12, so its *Families*
+  policy applies. Every ad request is marked child-directed ([Monetization](../monetization.md)).
 
 **The online leaderboards** (ranked mode): see *Ranked mode* under *How the app works*. They are
 the one part of the game that talks to the game's own server, and only for players who join: the
