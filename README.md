@@ -5,7 +5,7 @@ Flip Tiles is a puzzle of 25 tiles, two colors and one goal: make them all the s
 
 ## How to Play
 - **Android**: Google Play *(coming soon)*
-- **iPhone and iPad**: the App Store *(coming soon)*
+- **iPhone and iPad**: [the App Store](https://apps.apple.com/app/id6839501403)
 - [Play in the browser](https://fliptilespuzzle.netlify.app)
 
 ## The game
