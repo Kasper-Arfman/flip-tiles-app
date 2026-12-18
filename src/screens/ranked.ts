@@ -333,8 +333,8 @@ function boardLesson(list: HTMLElement) {
     const copy = name ? `<span class="ranked-row ranked-copy"><span class="tier-card ranked-entry">
       <span class="tier-title">${STOPWATCH} Ranked</span>
       <span class="top-player">#1 <span class="top-name">${escape(name)}</span></span></span></span>` : "";
-    pointAt(first ?? target, "Become famous!", `The name of the highest ranked player is displayed on the
-      home screen, for every player to see.${copy}`, () => {
+    pointAt(first ?? target, "Become famous!", `${copy}The name of the highest ranked player is displayed on the
+      home screen, for every player to see.`, () => {
       lessonStep = "help";
       goUp("#/ranked");
     }, true, "Continue");

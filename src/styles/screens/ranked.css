@@ -290,9 +290,9 @@ html:has(.tip-low) .lesson-tip {
   overflow: visible;
 }
 
-/* (in that tip: a copy of the home screen's Ranked card, its looks from home.css) */
+/* (in that tip: a copy of the home screen's Ranked card, its looks from home.css, above the text) */
 .lesson-tip .ranked-copy {
-  margin-top: 0.7rem;
+  margin-bottom: 0.7rem;
   font-size: 1rem;
   text-align: left;
 }
