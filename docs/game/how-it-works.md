@@ -285,6 +285,10 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   open ranked). `nextLesson` in `progress.ts` picks the one to do, in a fixed order: the tutorial,
   the Codex, the shop, ranked, bonus levels, the final challenge's reveal. The home screen starts
   only that one, and the next when the player is back there.
+- **A review, once.** In the apps, after stage Zeta is completed (every star), the home screen asks
+  for an honest review (*Write a review* opens the game's page in the store; *Not now*). Asked only
+  once, after all lessons, and with no reward: the stores forbid rewarding reviews (`review.ts`,
+  saved as `review-asked-v1`).
 - **A lesson as stages are cleared.** Alpha, with its flips-only star: the Codex (above). Beta: **the shop**, in the tutorial, before Gamma is opened. Once its 50
   coins have flown into the pouch, a popup spotlights the shop button and leads there; the shop is
   grayed out around one mystery box at a time, with no way back: first a color, which can only be
