@@ -15,14 +15,15 @@ export function memoryStore(): KeyValueStore & { data: Map<string, string | Uint
   const data = new Map<string, string | Uint8Array>();
   return {
     data,
+    // (as Netlify Blobs: any file can be read as text or as bytes, whichever way it was written)
     get: async (k) => {
       const v = data.get(k);
-      return typeof v === "string" ? v : null;
+      return v === undefined ? null : typeof v === "string" ? v : new TextDecoder().decode(v);
     },
     set: async (k, v) => void data.set(k, v),
     getBytes: async (k) => {
       const v = data.get(k);
-      return v instanceof Uint8Array ? v : null;
+      return v === undefined ? null : typeof v === "string" ? new TextEncoder().encode(v) : v;
     },
     setBytes: async (k, v) => void data.set(k, v),
     delete: async (k) => void data.delete(k),
@@ -336,6 +337,21 @@ describe("the workhorse", () => {
   beforeEach(() => {
     store = memoryStore();
     forgetCache();
+  });
+
+  it("starts on a store of the layout before (its own files there, as plain JSON), also on a test deploy", async () => {
+    const live = memoryStore();
+    store.data.set(`players/${await sha("device-olde")}`, JSON.stringify({ name: "Olde", games: games(2, "moves", 4, 20_000) }));
+    for (const s of [store, live]) {
+      s.data.set("index", JSON.stringify({ fullAt: 1, players: {}, ranking: 6 }));
+      s.data.set("boards/overall", JSON.stringify({ updated: 1, rows: [] }));
+      s.data.set("changed/moderation", "1");
+    }
+    store.data.set("live-view", JSON.stringify({ at: 1, players: {}, hidden: [] }));
+    const lb = await handle(new Request(`${URL_BASE}/leaderboard?board=moves-4`), store, Date.now(), { rebuildOnRead: true, live })
+      .then((r) => r.json());
+    expect(lb.entries.map((e: { name: string }) => e.name)).toEqual(["Olde", PETER_NAME]);
+    expect([...store.data.keys()].filter((k) => /^(index|boards\/|changed\/|live-view)/.test(k))).toEqual([]);
   });
 
   it("works through the queue; out of time, the rest waits for the next run (nothing is lost)", async () => {

@@ -89,7 +89,7 @@ export interface KeyValueStore {
 //   rewards/<reward>/<hash> a player who has that reward, and the code it came from
 //   plain/<hash>            a player whose looks you took away (admin/looks), a master's too
 //   hidden/<id>             a hidden name: shown as "Player" for as long as the player keeps it
-//   live-view               * (a test deploy only: the live site's players, see LiveView)
+//   live-players            * (a test deploy only: the live site's players, see LiveView)
 // Players stored before this layout (players/<hash> with all their games in it) are converted:
 // when they next send games, and by the workhorse (see the status's reindex).
 const QUEUE = "queue/";
@@ -415,7 +415,7 @@ interface LiveView {
   testers?: string[]; // the live site's testers (hashes)
   plain?: string[]; // and its players without their looks
 }
-const LIVE = "live-view";
+const LIVE = "live-players"; // (not "live-view": the layout before kept that as plain JSON)
 const LIVE_MS = 60_000;
 
 async function readLive(live: KeyValueStore, now: number): Promise<LiveView> {
@@ -667,6 +667,7 @@ async function reindexPlayers(store: KeyValueStore, status: Status, now: number,
   // Done. (What the layout before this one kept, now unused.)
   for (const prefix of ["changed/", "boards/"]) await each(await store.list(prefix), (k) => store.delete(k));
   await store.delete("index");
+  await store.delete("live-view");
   delete status.reindex;
 }
 
@@ -1097,8 +1098,11 @@ export async function handle(request: Request, store: KeyValueStore, now = Date.
     }
 
     return json({ error: "not found" }, 404);
-  } catch {
-    return json({ error: "bad request" }, 400);
+  } catch (error) {
+    // A request that isn't JSON: the sender's mistake. Anything else is the server's: in the logs
+    if (error instanceof SyntaxError) return json({ error: "bad request" }, 400);
+    console.error(`ranked ${request.method} ${path}:`, error);
+    return json({ error: "server error" }, 500);
   }
 }
 
