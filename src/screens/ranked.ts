@@ -668,7 +668,7 @@ function showMedals(e: Entry, board: BoardId, refresh: () => void) {
 }
 
 // You and another player side by side, like a game's compare-hiscores: three columns, You |
-// the leaderboard | them, every leaderboard in the game (the points under the names, the bonus stars under the table), and an arrow
+// the leaderboard | them, every leaderboard in the game (the bonus stars above it, the points under it), and an arrow
 // in the middle pointing at whoever is better there (a lower time; more bonus stars; one who isn't
 // on it loses). Yours from this device, theirs from the server (info: as shown in their medals
 // popup, else fetched here).
@@ -706,23 +706,31 @@ function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
         <td class="theirs">${b === undefined ? "–" : as(b)}</td>
       </tr>`;
     }).join("");
-    // (the names above the table, each up to half its width: no middle head to share it with)
-    // (under each name their points on Across the Board, both from the server, as of the same
-    // moment; "–": not on it, or you haven't joined)
-    // (the bonus stars: under the table, on the white, each side's count as on the home screen, a
-    // blue star before it; no mark for the better)
-    const stars = (v: number | undefined) => (v === undefined ? "–" : `<span class="bonus-value blue-stars">${star(true)}${v}</span>`);
-    const bonusLine = (a: number | undefined, b: number | undefined) =>
-      `<div class="compare-bonus"><span>${stars(a)}</span><span class="master">Bonus stars</span><span>${stars(b)}</span></div>`;
-    const points = (p: number | undefined) => `<small>${p === undefined ? "–" : p.toFixed(2)} points</small>`; // ("83.04")
+    // (the names above, each up to half the width; then the bonus stars, the table, and the points:
+    // a line each, yours | what | theirs, on the white)
+    // Bonus stars: the counts in blue, and the better one marked by the blue star (on the side of
+    // the label, where the gems are in the table)
+    const bonusA = me.bonus || undefined;
+    const bonusB = them.bonus;
+    const bonusBetter = bonusA === undefined && bonusB === undefined ? 0
+      : bonusA === undefined ? -1 : bonusB === undefined ? 1 : bonusA === bonusB ? 0 : bonusA > bonusB ? 1 : -1;
+    const count = (v: number | undefined, wins: boolean, side: "mine" | "theirs") => {
+      if (v === undefined) return "–";
+      const mark = wins ? star(true) : "";
+      return `<span class="bonus-value blue-stars">${side === "mine" ? `${v}${mark}` : `${mark}${v}`}</span>`;
+    };
+    // Points: Across the Board's, both from the server, as of the same moment ("83.04"; "–": not on
+    // it, or you haven't joined)
+    const points = (p: number | undefined) => (p === undefined ? "–" : p.toFixed(2));
     list.innerHTML = `<div class="compare-names">
-        <div class="mine"><span>You</span>${points(them.myPoints)}</div>
-        <div class="theirs"><span class="${look(e)}">${name}</span>${points(them.points)}</div>
+        <div class="mine"><span>You</span></div>
+        <div class="theirs"><span class="${look(e)}">${name}</span></div>
       </div>
+      <div class="compare-line compare-bonus"><span>${count(bonusA, bonusBetter > 0, "mine")}</span><span class="master">Bonus stars</span><span>${count(bonusB, bonusBetter < 0, "theirs")}</span></div>
       <table class="compare-table">
         <tbody>${rows}</tbody>
       </table>
-      ${bonusLine(me.bonus || undefined, them.bonus)}`;
+      <div class="compare-line compare-points"><span>${points(them.myPoints)}</span><span class="what">Points</span><span>${points(them.points)}</span></div>`;
   };
   if (info) show(info);
   else fetchPlayer(e.id).then(show, () => (list.innerHTML = `<p class="ranked-label">Comparing needs a connection.</p>`));

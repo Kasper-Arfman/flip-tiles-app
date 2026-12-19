@@ -44,7 +44,7 @@ Ranked mode
 - [ ] Open the same player's medals a second time: it shows at once
 - [ ] Someone else's popup has Compare at the bottom (yours doesn't): "Compare players", You | leaderboard | them,
       every game mode listed (also ones neither of you played: "–"),
-      each name with its points (Across the Board) under it, every leaderboard on a royal blue panel with a gold gem (a flipped tile's mark) on the better side, the bonus stars on a line under it; the table scrolls (no scroll bar), Back stays in view and returns to their medals; your times match your record in the lobby (best)
+      the names, then Bonus stars (the blue star marks the better count), every leaderboard on a royal blue panel with a gold gem (a flipped tile's mark) on the better side, and Points (Across the Board) under it; the table scrolls (no scroll bar), Back stays in view and returns to their medals; your times match your record in the lobby (best)
 - [ ] Master a stage (for real, or in the browser's console: `ft.mastered("zeta")`, then reload so
       the app sends it): your name is blue on Flips 6 and Moves 5 only, not on the others, Across the Board or
       Bonus stars. (Stage → leaderboards: flips d is stage d, moves m is stage 2m − 4)
