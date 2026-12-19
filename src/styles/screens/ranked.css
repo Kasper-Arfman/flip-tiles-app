@@ -860,6 +860,11 @@ html:has(.tip-low) .lesson-tip {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: none; /* (it scrolls by swiping: no bar) */
+}
+
+.medals-dialog :is(.medal-list, .compare-list)::-webkit-scrollbar {
+  display: none;
 }
 
 /* (some room between the medals and Report and Compare, or Back in Compare) */
