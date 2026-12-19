@@ -985,7 +985,19 @@ html:has(.tip-low) .lesson-tip {
   color: #f1ead6;
 }
 
-.compare-dialog .compare-table tr:nth-child(even) td {
+/* (the header row: small capitals over the columns, a thin gold line under it) */
+.compare-dialog .compare-table th {
+  padding: 0.45rem 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e9c66b;
+  border-bottom: 1px solid #c9a24a;
+  white-space: nowrap;
+}
+
+.compare-dialog .compare-table tbody tr:nth-child(even) td {
   background: rgba(0, 0, 0, 0.12);
 }
 
