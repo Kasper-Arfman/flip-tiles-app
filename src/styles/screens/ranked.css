@@ -923,7 +923,7 @@ html:has(.tip-low) .lesson-tip {
 
 /* Compare (showCompare): You | the leaderboard | them, a gold gem on the better side */
 
-/* (You on the left, their name on the right, each up to half
+/* (You on the left, their name on the right, each with their bonus stars under it, each up to half
    the width, cut short beyond that; at the top while the table scrolls under it) */
 .compare-dialog .compare-names {
   position: sticky;
@@ -949,7 +949,11 @@ html:has(.tip-low) .lesson-tip {
   text-align: right;
 }
 
-.compare-dialog .compare-names span {
+.compare-dialog .compare-names .bonus-value {
+  font-size: 0.85rem;
+}
+
+.compare-dialog .compare-names span:not(.bonus-value) {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1014,8 +1018,7 @@ html:has(.tip-low) .lesson-tip {
   font-size: 0.85rem;
 }
 
-/* (the bonus stars above the table and the points under it: a line each, on the white: yours |
-   what | theirs) */
+/* (the points under the table: a line on the white: yours | Points | theirs) */
 .compare-dialog .compare-line {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -1033,10 +1036,6 @@ html:has(.tip-low) .lesson-tip {
 .compare-dialog .compare-line > :nth-child(2) {
   font-size: 0.85rem;
   font-weight: 700;
-}
-
-.compare-dialog .compare-bonus {
-  padding-bottom: 0.5rem;
 }
 
 .compare-dialog .compare-points {
