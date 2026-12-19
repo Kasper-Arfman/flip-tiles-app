@@ -628,18 +628,21 @@ function showMedals(e: Entry, board: BoardId, refresh: () => void) {
     others ? `<button type="button" class="report-name">Report name</button>` : ""}</h2>`, `${master}
     <div class="medal-list"><p class="ranked-label">Loading…</p></div>`);
   const list = dialog.querySelector<HTMLElement>(".medal-list")!;
-  const where = (board: BoardId | "bonus", value: number) => {
-    if (board === "bonus") return `Bonus stars, ${value}`;
+  // A medal's row: the leaderboard, and the score there, each in its own column ("10 flips | 1m 11s")
+  const row = (board: BoardId | "bonus", value: number) => {
+    if (board === "bonus") return `<tr><td>Bonus stars</td><td>${plural(value, "star")}</td></tr>`;
     const [mode, d] = board.split("-");
-    return `${label(mode as RankedMode, Number(d))}, ${formatScore(value)}`; // ("10 flips, 1m 11s")
+    return `<tr><td>${label(mode as RankedMode, Number(d))}</td><td>${formatScore(value)}</td></tr>`;
   };
+  // One table, so the leaderboards and the scores line up across the kinds; each kind under a head
+  // ("🥇 Gold")
   const show = (medals: Medals) => {
     const kinds = MEDAL_KINDS.map((kind, i) => {
       const won = medals.filter((m) => m.place === i + 1);
-      return won.length ? `<h3>${MEDALS[i]} ${kind[0].toUpperCase()}${kind.slice(1)}</h3>
-        <ul>${won.map((m) => `<li>${where(m.board, m.value)}</li>`).join("")}</ul>` : "";
+      return won.length ? `<tbody><tr><th colspan="2">${MEDALS[i]} ${kind[0].toUpperCase()}${kind.slice(1)}</th></tr>
+        ${won.map((m) => row(m.board, m.value)).join("")}</tbody>` : "";
     }).join("");
-    list.innerHTML = kinds || `<p class="ranked-label">No medals right now.</p>`;
+    list.innerHTML = kinds ? `<table class="medal-table">${kinds}</table>` : `<p class="ranked-label">No medals right now.</p>`;
   };
   // At once what this device saw last time (if it looked before), then the server's answer
   const saved = savedMedals(e.id);

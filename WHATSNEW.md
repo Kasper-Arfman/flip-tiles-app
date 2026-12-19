@@ -39,7 +39,7 @@ Ranked mode
       turns gold with a stamp when solved
 - [ ] The Codex button is in the title row (top right) and fits on your phone
 - [ ] Tap names on every leaderboard, including your own: the medals popup opens, with
-      "10 flips, 1m 11s" style lines; Report name only on other players
+      the medals in a table (leaderboard on the left, time lined up on the right); Report name only on other players
 - [ ] Open the same player's medals a second time: it shows at once
 - [ ] Master a stage (for real, or in the browser's console: `ft.mastered("zeta")`, then reload so
       the app sends it): your name is blue on Flips 6 and Moves 5 only, not on the others, Across the Board or

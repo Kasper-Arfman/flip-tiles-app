@@ -850,19 +850,36 @@ html:has(.tip-low) .lesson-tip {
   text-align: left;
 }
 
-.medals-dialog .medal-list h3 {
-  margin: 0.8rem 0 0.2rem;
-  font-size: 1rem;
+/* (a table: the leaderboards in one column, the scores right-aligned in the next, each kind of
+   medal under its head) */
+.medals-dialog .medal-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
 }
 
-.medals-dialog .medal-list ul {
-  margin: 0;
-  padding-left: 1.2rem;
+.medals-dialog .medal-table th {
+  padding: 0.8rem 0 0.2rem;
+  font-size: 1rem;
   text-align: left;
 }
 
-.medals-dialog .medal-list li {
-  font-variant-numeric: tabular-nums;
+.medals-dialog .medal-table tbody:first-child th {
+  padding-top: 0.2rem;
+}
+
+.medals-dialog .medal-table td {
+  padding: 0.15rem 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.medals-dialog .medal-table td:first-child {
+  padding-left: 1.6rem; /* (under the kind's name, past its medal) */
+}
+
+.medals-dialog .medal-table td:last-child {
+  text-align: right;
+  white-space: nowrap;
 }
 
 /* Medals: on a leaderboard, the first three places have theirs right after the name; on Across the

@@ -104,6 +104,27 @@ refuses it: start a new run instead.)
 release*). It talks to the test server: every player's games would go to the test leaderboards.
 Players get a build made from `main`.
 
+## A busy test server
+
+To see how the leaderboards look and how fast the server is with many players, fill the test
+server with made-up players (`scripts/seed-leaderboard.mjs`). They are sent like any app sends
+its games, so the server checks every game as usual. In a terminal in the project folder:
+
+```sh
+SEED_SERVER=https://test--fliptilespuzzle.netlify.app npm run seed -- 1000
+```
+
+That takes about 10 minutes. Running it again replaces the same players (they are numbered), it
+doesn't add more. To take them off again, add `--remove`:
+
+```sh
+SEED_SERVER=https://test--fliptilespuzzle.netlify.app npm run seed -- 1000 --remove
+```
+
+The script refuses any address without `--` in it, so it can never reach the real leaderboards.
+(In PowerShell, set the address first: `$env:SEED_SERVER = "https://test--..."`, then
+`npm run seed -- 1000`.)
+
 ## Good to know
 
 - After the test, `test` can stay as it is: next time, start again at step 1 (`git merge main`

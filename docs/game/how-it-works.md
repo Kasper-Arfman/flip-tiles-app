@@ -80,7 +80,7 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
     average over all leaderboards that have players, one not played counting 0. The *Bonus stars*
     leaderboard counts as one of them too. Medals: the 1st, 2nd and 3rd places of every
     leaderboard, shown but not deciding the order. A tap on a player's name on any leaderboard (or
-    their medals on Across the Board) shows which they are, by kind ("10 flips, 1m 11s"), with *Report name*
+    their medals on Across the Board) shows which they are, by kind, in a table (the leaderboard, "10 flips", and the score there, "1m 11s", in columns), with *Report name*
     for someone else's (the server's `/player`; your own name too). The last 50 players looked
     at are saved on the device (`savedMedals` in `online.ts`), so the popup shows them at once
     and updates when the server answers. Times are shown in seconds, or minutes and seconds;
