@@ -17,6 +17,11 @@ const problems = [];
 const dev = readFileSync("src/dev.ts", "utf8");
 if (!/export const TEST_BUILD = false;/.test(dev)) problems.push("src/dev.ts: TEST_BUILD must be false (the coin pack is free in a test build)");
 if (!/export const DEV_MODE = false;/.test(dev)) problems.push("src/dev.ts: DEV_MODE must be false");
+// (on only in a test deploy's build, set by the website workflow: committed on, the live server
+// would refuse every request)
+if (!/export const TEST_DEPLOY = false;/.test(readFileSync("netlify/deploy.ts", "utf8"))) {
+  problems.push("netlify/deploy.ts: TEST_DEPLOY must be false (the website workflow sets it for test deploys only)");
+}
 if (readFileSync("public/privacy.html", "utf8").includes("CONTACT_EMAIL_HERE")) {
   problems.push("public/privacy.html: fill in the contact address (CONTACT_EMAIL_HERE)");
 }

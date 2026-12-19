@@ -1,8 +1,9 @@
 // Starting and running the backups' background function (functions/ranked-backup-background.mts):
 // shared by the schedule, the admin request /admin/restore (functions/ranked.mts) and the
 // function itself. Only on the live site's store.
-import { blobStore } from "./blobStore";
+import { blobStore, storeName } from "./blobStore";
 import { backupDates, makeBackup, restoreBackup } from "./backup";
+import { TEST_DEPLOY } from "./deploy";
 
 // (Netlify runs functions on Node; this project has no Node types for the app's own code)
 declare const process: { env: Record<string, string | undefined> };
@@ -24,6 +25,12 @@ export async function startBackgroundJob(job: Job, site = process.env.URL ?? "ht
 
 export async function runBackgroundJob(request: Request) {
   if (!token() || request.headers.get("authorization") !== `Bearer ${token()}`) return;
+  // Only the live site's own deploy works on the live store: not a test deploy's copy of this
+  // function (called at its own address), nor a test deploy published by mistake
+  if (TEST_DEPLOY || storeName(request.url) !== "ranked") {
+    console.error("The backup job runs on the live site only: refused at", new URL(request.url).hostname);
+    return;
+  }
   const job: Job = await request.json();
   const store = blobStore("ranked");
   const backups = blobStore("ranked-backups");

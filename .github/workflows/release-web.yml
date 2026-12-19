@@ -48,6 +48,12 @@ jobs:
           # (on the web the game always talks to its own site; this only names it "1.2.3-test")
           VITE_SERVER_URL: ${{ (github.ref_name == 'test' || github.event.release.target_commitish == 'test') && 'https://test--fliptilespuzzle.netlify.app' || '' }}
         run: |
+          # (a test deploy says so in its own code, netlify/deploy.ts: published by mistake, it
+          # keeps its hands off the live store)
+          if [ -n "$ALIAS" ]; then
+            sed -i 's/export const TEST_DEPLOY = false;/export const TEST_DEPLOY = true;/' netlify/deploy.ts
+            grep -q "TEST_DEPLOY = true;" netlify/deploy.ts || { echo "netlify/deploy.ts: TEST_DEPLOY not set"; exit 1; }
+          fi
           npx --yes netlify-cli deploy --json --message "Release ${GITHUB_REF_NAME}" ${ALIAS:+--alias "$ALIAS"} > deploy.json
           echo "url=$(node -p "require('./deploy.json').deploy_url")" >> "$GITHUB_OUTPUT"
 

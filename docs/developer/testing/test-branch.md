@@ -19,6 +19,19 @@ the players:
   (`netlify/blobStore.ts`). The test leaderboards show the real players too (read from the live
   store, never written there) plus the games played on the test server.
 
+Locked in three more ways, so nothing on a test deploy can reach the live data, also by mistake
+(`tests/deploySafety.test.ts`):
+
+- The live store the test server reads is **read-only** (`readOnly` in `netlify/blobStore.ts`):
+  a write from test code throws instead of changing the real leaderboards.
+- The **backup job** (which can restore, so write everything) runs at the live address only; a
+  test deploy's copy of it refuses.
+- A test deploy is **marked as one in its own code** (`netlify/deploy.ts`, set by the website
+  workflow). Published by mistake, it refuses the leaderboard requests (the apps show offline and
+  keep their games on the phone: nothing is lost) and its schedules do nothing. Then publish the
+  real deploy again (Netlify → *Deploys* → the last real one → *Publish deploy*). The release
+  check makes sure the mark is never committed on.
+
 When you're happy, merge `test` into `main`. The code has no setting to change back: a build is
 pointed at the test server only when it is made *from the branch `test`* (the release workflows
 set `VITE_SERVER_URL` then, `src/ranked/online.ts`). Built from `main`, the same code talks to the
