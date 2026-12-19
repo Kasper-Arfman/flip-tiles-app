@@ -74,21 +74,34 @@
   box-shadow: inset 0 0 0 1px rgba(201, 138, 18, 0.7);
 }
 
-/* (the glimmers: a conic gradient with two soft bell-shaped bumps of light, at 0° and 180°,
-   turned by an animated angle, and cut out to the rim alone by a mask) */
-@property --glint {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 360deg;
-}
-
-.level-tile.perfect::after {
-  content: "";
+/* (the glimmers, and the sheen below: two spans in the tile, tier.ts. Both only move (turn,
+   slide) something drawn once, never repaint it, so the phone's graphics chip animates every
+   finished tile at once and the page stays smooth to scroll and tap, however many there are.
+   Animating the gradient's angle itself, as before, repainted every tile on every frame.)
+   The glimmers: a conic gradient with two soft bell-shaped bumps of light, at 0° and 180°, on a
+   square twice the tile's width around its middle (so it covers the tile at any turn), turned;
+   the span around it cuts it out to the rim alone by a mask. A conic gradient turned around its
+   middle looks the same as one with its starting angle changed. */
+.level-tile .glint {
   position: absolute;
   inset: -2px;
   padding: 3px;
   border-radius: inherit;
-  background: conic-gradient(from var(--glint),
+  overflow: hidden;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+.level-tile .glint::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 200%;
+  aspect-ratio: 1;
+  background: conic-gradient(
     rgba(255, 248, 220, 0.7) 0deg, rgba(255, 248, 220, 0.5) 8deg, rgba(255, 248, 220, 0.2) 18deg,
     rgba(255, 248, 220, 0.05) 28deg, transparent 36deg 144deg,
     rgba(255, 248, 220, 0.05) 152deg, rgba(255, 248, 220, 0.2) 162deg, rgba(255, 248, 220, 0.5) 172deg,
@@ -96,36 +109,35 @@
     rgba(255, 248, 220, 0.05) 208deg, transparent 216deg 324deg,
     rgba(255, 248, 220, 0.05) 332deg, rgba(255, 248, 220, 0.2) 342deg, rgba(255, 248, 220, 0.5) 352deg,
     rgba(255, 248, 220, 0.7) 360deg);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  pointer-events: none;
+  transform: translate(-50%, -50%);
   animation: glint 3s linear infinite;
 }
 
-/* (counterclockwise: the angle goes down. The two glimmers are the same after half a turn, so
-   half a turn is the whole loop) */
+/* (counterclockwise. The two glimmers are the same after half a turn, so half a turn is the whole
+   loop) */
 @keyframes glint {
-  from {
-    --glint: 360deg;
-  }
-  to {
-    --glint: 180deg;
-  }
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(-180deg); }
 }
 
 /* And now and then a sheen of light sweeping over it, like over a completed stage's card on the
-   home screen (the same timing). It moves its background, not itself, so it stays inside the
-   tile without clipping the glimmers on the rim. */
-.level-tile.perfect::before {
-  content: "";
+   home screen (the same timing): a band of light three tiles wide, slid across, inside the tile
+   (the glimmers on the rim are not clipped: they are in their own span). */
+.level-tile .sheen {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.5) 50%, transparent 58%) no-repeat;
-  background-size: 300% 100%;
-  background-position: 100% 0;
+  overflow: hidden;
   pointer-events: none;
+}
+
+.level-tile .sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 300%;
+  background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.5) 50%, transparent 58%);
+  transform: translateX(-66.667%);
   animation: tile-sheen 5s ease-in-out 1s infinite;
 }
 
@@ -148,13 +160,13 @@
 }
 
 @keyframes tile-sheen {
-  0% { background-position: 100% 0; }
-  30%, 100% { background-position: 0 0; }
+  0% { transform: translateX(-66.667%); }
+  30%, 100% { transform: translateX(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .level-tile.perfect::after,
-  .level-tile.perfect::before {
+  .level-tile .glint,
+  .level-tile .sheen {
     display: none;
   }
 }

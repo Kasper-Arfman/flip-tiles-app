@@ -92,13 +92,15 @@ export function tierScreen(tier: Tier, rerender: () => void) {
     }
     // All three stars: a gold border (no border before that: the stars show how far it is)
     const finish = bits === ALL_STARS ? " perfect" : "";
+    // (and its glimmers on the rim and its sheen: tier.css)
+    const shine = finish ? `<span class="glint" aria-hidden="true"></span><span class="sheen" aria-hidden="true"></span>` : "";
     // (not when the tutorial leads there, for a hint)
     const warn = warnsAboutFlips(level) && !hintLessonDue() ? ` data-warn="${level.number}"` : "";
     return `${item}<a class="level-tile${finish}"${warn} href="#/level/${tier.id}/${level.number}"
         aria-label="Level ${level.number}">
       ${miniBoard(level.board)}
       <span class="level-number">${level.number}</span>
-      ${starRow(bits, "small")}
+      ${starRow(bits, "small")}${shine}
     </a></li>`;
   }).join("");
 

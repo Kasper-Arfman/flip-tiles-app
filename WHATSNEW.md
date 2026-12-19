@@ -24,6 +24,7 @@ at the top.
   unlocks. Tap a blue name to see what they mastered.
 - Undo now takes back your taps one by one, in order.
 - The phone's back button does what the back arrow on the screen does.
+- Stage pages with many finished levels scroll smoothly again.
 - Small fixes and a faster leaderboard.
 
 ### To test
@@ -57,6 +58,11 @@ Undo and back
 - [ ] Phone back button: closes a popup first; on other screens does what the top-left arrow
       does (in a ranked game it asks first); on the home screen it closes the app; does nothing
       in the tutorial
+
+Stage pages
+- [ ] A bonus page with many finished levels (Delta's): scrolling is smooth, the back arrow
+      answers at once, and finished tiles still have their two glimmers circling the rim and a
+      sheen now and then
 
 Review prompt
 - [ ] After completing stage Zeta, the app asks once for a review (never again after that)
