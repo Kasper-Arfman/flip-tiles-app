@@ -33,6 +33,9 @@ with its first digit as the top-left tile, and converted.
 
 ## Notes
 
+- Every change that players or testers would notice goes into `WHATSNEW.md`, under the next
+  release, in the same commit: a line for the store text and a line on what to test.
+
 - Test in the browser with `npm run dev`; the tile presses, tap-and-hold to force, and the
   animations behave the same in the native web view.
 - iOS builds need a Mac with Xcode; Android builds work on Windows with Android Studio.

@@ -1,0 +1,66 @@
+# What's new
+
+Every change goes in here while it's made, under the next release. Two parts each:
+
+- **For players**: the store text ("What's new" in Google Play and the App Store). Short, plain,
+  no technical words. Google Play allows 500 characters per language.
+- **To test**: what to check on a phone before releasing, one line per change.
+
+On release day, copy *For players* into both stores, tick off *To test*, and start a new section
+at the top.
+
+---
+
+## Next release: 1.1.3 (on `test`, not released yet)
+
+### For players
+
+- Ranked: the leaderboards now rank your best score, and your record card shows your best time.
+- A "time to beat" bar under the clock shows how long you have to beat your score, and a hint
+  bar shows when the next hint comes and what kind it is.
+- Names on the leaderboards are unique, and a new name costs 100 coins.
+- Tap any name, your own too, to see their medals.
+- Undo now takes back your taps one by one, in order.
+- The phone's back button does what the back arrow on the screen does.
+- Small fixes and a faster leaderboard.
+
+### To test
+
+Ranked mode
+- [ ] The record card in the lobby reads "Time 3m 02 (Your best: 22s)", and the leaderboards
+      rank by best score
+- [ ] In a game: the green "time to beat" bar drains up to your score; the hint bar takes over
+      at 2:30 at the latest (from the start on your first game), gold for a flip hint, red for a
+      force hint
+- [ ] The moves card to the right of the clock lines up with the board's right edge; its check
+      turns gold with a stamp when solved
+- [ ] The Codex button is in the title row (top right) and fits on your phone
+- [ ] Tap names on every leaderboard, including your own: the medals popup opens, with
+      "10 flips, 1m 11s" style lines; Report name only on other players
+- [ ] Open the same player's medals a second time: it shows at once
+
+Names
+- [ ] Joining with a name someone already has is refused (capitals don't count)
+- [ ] Changing your name costs 100 coins (and what happens with fewer than 100)
+
+Undo and back
+- [ ] On a level, tap A, B, A: only B has a diamond and the count is 1; < brings A's diamond
+      back (count 2); > redoes it
+- [ ] Tap the same tile twice in a row: it's gone, and < skips over it
+- [ ] Phone back button: closes a popup first; on other screens does what the top-left arrow
+      does (in a ranked game it asks first); on the home screen it closes the app; does nothing
+      in the tutorial
+
+Review prompt
+- [ ] After completing stage Zeta, the app asks once for a review (never again after that)
+
+Leaderboard server (new storage)
+- [ ] The test leaderboards load, games you play show up, and the live players appear next to
+      the test players
+- [ ] Release day: save a copy of the live data first, and publish the server before the app
+
+---
+
+## 1.1.2 (released)
+
+Released before this file existed.

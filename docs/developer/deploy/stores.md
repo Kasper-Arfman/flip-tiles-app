@@ -19,7 +19,9 @@ version on Netlify has neither.
 2. **Store purchases and ads**: set up the four products in both stores and your AdMob account
    (below), set `TEST_BUILD = false`, and test a real purchase with the stores' test accounts
    (nothing is charged) and the ads with test ads.
-3. **Release**: fill in the contact address in `public/privacy.html` and your real AdMob ids,
+3. **Release**: test everything under *To test* in [WHATSNEW.md](../../../WHATSNEW.md) (every
+   change is written there while it's made), and use its *For players* text as the stores'
+   "What's new". Fill in the contact address in `public/privacy.html` and your real AdMob ids,
    raise the version, commit, and `npm run release` (it refuses anything left undone, see
    *Releasing* below). Then build and upload.
 
