@@ -40,15 +40,18 @@ const edit = (file, changes) => {
 };
 
 // A build pointed at the test server (VITE_SERVER_URL, the test branch's builds:
-// docs/developer/testing/test-branch.md) is named "1.2.3-test" on Android, so Google Play shows it
-// as a test build. (Only the name: the code must stay a number, and iOS wants numbers only.)
+// docs/developer/testing/test-branch.md) is named "1.2.3-test.15" on Android, with the run's
+// number (ANDROID_RUN), so Google Play shows it as a test build and each test build has a name of
+// its own, ending in the same number as its build number (20015). The home screen shows the same
+// name (vite.config.ts). (Only the name: the code must stay a number, and iOS wants numbers only.)
 const testBuild = Boolean(process.env.VITE_SERVER_URL);
+const testName = testBuild ? `-test${androidRun ? `.${androidRun}` : ""}` : "";
 edit("android/app/build.gradle", [
   [/versionCode \d+/, `versionCode ${androidCode}`],
-  [/versionName "[^"]*"/, `versionName "${version}${testBuild ? "-test" : ""}"`],
+  [/versionName "[^"]*"/, `versionName "${version}${testName}"`],
 ]);
 edit("ios/App/App.xcodeproj/project.pbxproj", [
   [/MARKETING_VERSION = [^;]+;/g, `MARKETING_VERSION = ${version};`],
   [/CURRENT_PROJECT_VERSION = [^;]+;/g, `CURRENT_PROJECT_VERSION = ${iosCode};`],
 ]);
-console.log(`Version ${version}${testBuild ? "-test" : ""} (Android build ${androidCode}, iOS ${iosCode}) written to Android and iOS`);
+console.log(`Version ${version}${testName} (Android build ${androidCode}, iOS ${iosCode}) written to Android and iOS`);

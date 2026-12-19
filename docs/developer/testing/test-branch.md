@@ -88,14 +88,16 @@ For example, with 1.1.2 live (build 10102) and 1.1.3 coming:
 
 | Upload | Version name | Build number |
 | --- | --- | --- |
-| test 1 (run #15) | 1.1.3-test | 20015 |
-| test 2 (run #16) | 1.1.3-test | 20016 |
+| test 1 (run #15) | 1.1.3-test.15 | 20015 |
+| test 2 (run #16) | 1.1.3-test.16 | 20016 |
 | the release, from `main` (run #17) | 1.1.3 | 20017 |
 
-So players get 1.1.3, however many tests it took. A test build is *named* `-test`: on Google Play
-(the release in internal testing) and at the bottom of the game's home screen. Only the name; on
-iOS App Store Connect shows 1.1.3 (the game itself still says -test), and its build numbers come
-from the run the same way. (*Re-run* of a run whose upload went through keeps its number, so Play
+So players get 1.1.3, however many tests it took. A test build is *named* `-test` plus its run's
+number (`1.1.3-test.16`): on Google Play (the release in internal testing, and the app's page on
+your phone) and at the bottom of the game's home screen, so you can see at a glance which test
+build you have: the newest is the highest number. Only the name; on iOS App Store Connect shows
+1.1.3 (the game itself says -test and the iOS run's number), and its build numbers come from the
+run the same way. (The website's test deploy has the number of its own run.) (*Re-run* of a run whose upload went through keeps its number, so Play
 refuses it: start a new run instead.)
 
 **Never promote a test build to production** (Play Console: internal testing → *Promote

@@ -51,9 +51,12 @@ const git = (command: string) => {
   }
 };
 const commit = (git("rev-parse --short HEAD") || "no-git") + (git("status --porcelain") ? "*" : "");
-// (a build pointed at the test server, VITE_SERVER_URL: "1.1.3-test", so it can't be taken for a
-// real one; docs/developer/testing/test-branch.md)
-const version = JSON.parse(readFileSync("package.json", "utf8")).version + (process.env.VITE_SERVER_URL ? "-test" : "");
+// (a build pointed at the test server, VITE_SERVER_URL: "1.1.3-test.15", so it can't be taken for a
+// real one, with the number of the GitHub run that built it (GITHUB_RUN_NUMBER, set by GitHub in
+// every workflow), so each test build has a name of its own; docs/developer/testing/test-branch.md)
+const run = process.env.GITHUB_RUN_NUMBER;
+const version = JSON.parse(readFileSync("package.json", "utf8")).version +
+  (process.env.VITE_SERVER_URL ? `-test${run ? `.${run}` : ""}` : "");
 
 export default defineConfig({
   // Relative paths in the build: the game then works from any folder of a website (e.g.
