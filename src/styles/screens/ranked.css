@@ -940,10 +940,6 @@ html:has(.tip-low) .lesson-tip {
   color: #1f8a3a;
 }
 
-.compare-dialog .compare-score {
-  margin: 0.7rem 0 0;
-  font-size: 0.9rem;
-}
 
 /* Medals: on a leaderboard, the first three places have theirs right after the name; on Across the
    Board, the medals held, each kind in a column of its own, and then the points */
