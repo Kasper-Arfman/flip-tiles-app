@@ -701,7 +701,7 @@ function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
       return `<tr>
         <td class="mine${better > 0 ? " best" : ""}">${a === undefined ? "–" : as(a)}</td>
         <td class="arrow">${better > 0 ? `<i class="win-gem"></i>` : ""}</td>
-        <td class="stat">${what}</td>
+        <td class="stat${what === "Bonus stars" ? " bonus" : ""}">${what}</td>
         <td class="arrow">${better < 0 ? `<i class="win-gem"></i>` : ""}</td>
         <td class="theirs${better < 0 ? " best" : ""}">${b === undefined ? "–" : as(b)}</td>
       </tr>`;
@@ -709,7 +709,7 @@ function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
     // (the names above the table, each up to half its width: no middle head to share it with)
     // (under each name their points on Across the Board, both from the server, as of the same
     // moment; "–": not on it, or you haven't joined)
-    const points = (p: number | undefined) => `<small>${p === undefined ? "–" : formatPoints(p)} points</small>`;
+    const points = (p: number | undefined) => `<small>${p === undefined ? "–" : p.toFixed(2)} points</small>`; // ("83.04")
     list.innerHTML = `<div class="compare-names">
         <div class="mine"><span>You</span>${points(them.myPoints)}</div>
         <div class="theirs"><span class="${look(e)}">${name}</span>${points(them.points)}</div>

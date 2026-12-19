@@ -992,6 +992,11 @@ html:has(.tip-low) .lesson-tip {
   font-size: 0.85rem;
 }
 
+/* (Bonus stars in their blue, as on the home screen and the bonus levels) */
+.compare-dialog .compare-table .stat.bonus {
+  color: var(--bonus-blue);
+}
+
 
 .compare-dialog .compare-table .arrow {
   width: 1.4rem;
