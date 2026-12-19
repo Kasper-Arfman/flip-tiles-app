@@ -14,8 +14,8 @@
 //          (a page: `limit` entries, at most 100, from place offset + 1; without them the top 100)
 //   POST   /api/ranked/name         { deviceId, name } -> { ok, name } or { ok: false, reason: "taken" | "offensive" }
 //          (joining, or a new name: only a name no one else has)
-//   GET    /api/ranked/player?id=... -> { id, medals: [{ board, place, value }], scores: { board: best }, bonus? }
-//                                       (a player's medals, best scores and bonus stars)
+//   GET    /api/ranked/player?id=...[&deviceId=...] -> { id, medals: [{ board, place, value }], scores: { board: best },
+//          bonus?, points?, myPoints? }  (a player's medals, best scores, bonus stars and overall points; myPoints: yours)
 //   POST   /api/ranked/report       { deviceId, id }  -> { ok }   (a name reported as offensive)
 //   POST   /api/ranked/leave        { deviceId }      -> { ok }   (the player and their games deleted)
 //   POST   /api/ranked/code         { deviceId, code } -> { ok, reward } or { ok: false, reason }  (a promo code)
@@ -946,7 +946,16 @@ export async function handle(request: Request, store: KeyValueStore, now = Date.
       const live = options.live ? (await readPacked<LiveView>(store, LIVE))?.players ?? {} : {};
       const p = Object.values(index).find((s) => s.id === id) ?? Object.values(live).find((s) => s.id === id);
       const scores = Object.fromEntries((Object.entries(p?.boards ?? {}) as [BoardId, [number, number]][]).map(([board, [best]]) => [board, best]));
-      return json({ id, medals, scores, ...(p?.bonus ? { bonus: p.bonus } : {}) });
+      // ... and their points on Across the Board, and (deviceId: the asking player) yours too
+      const overall = (await readBoard(store, "overall", now)).rows;
+      const points = overall.find((r) => r.id === id)?.value;
+      const deviceId = new URL(request.url).searchParams.get("deviceId");
+      const mine = validId(deviceId) ? await playerHash(deviceId) : undefined;
+      const myPoints = mine ? overall.find((r) => r.k === mine)?.value : undefined;
+      return json({
+        id, medals, scores, ...(p?.bonus ? { bonus: p.bonus } : {}),
+        ...(points !== undefined ? { points } : {}), ...(myPoints !== undefined ? { myPoints } : {}),
+      });
     }
 
     // A promo code (see Code). The reward is kept apart from the player, so it can't be lost to games being

@@ -482,6 +482,10 @@ describe("a player's medals", () => {
     const { scores, bonus } = await handle(new Request(`${URL_BASE}/player?id=${entries[0].id}`), store).then((r) => r.json());
     expect(scores).toEqual({ "moves-4": 12_345, "flips-5": 23_456 });
     expect(bonus).toBe(7);
+    // (their points on Across the Board, and the asking player's own: here the same player)
+    const asked = await handle(new Request(`${URL_BASE}/player?id=${entries[0].id}&deviceId=device-cmp`), store).then((r) => r.json());
+    expect(asked.points).toBe(entries[0].value);
+    expect(asked.myPoints).toBe(entries[0].value);
   });
 });
 

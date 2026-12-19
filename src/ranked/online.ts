@@ -189,6 +189,8 @@ export interface PlayerInfo {
   medals: Medals;
   scores: Partial<Record<BoardId, number>>; // the best score on each leaderboard they're on (ms)
   bonus?: number; // their bonus stars
+  points?: number; // their points on Across the Board (0 to 100)
+  myPoints?: number; // yours, when this device's player has joined (the same moment as theirs)
 }
 const PLAYERS_KEY = "flip-tiles-players-v2"; // (v1, "flip-tiles-medals", kept the medals only)
 const PLAYERS_KEPT = 50;
@@ -200,8 +202,12 @@ const keptPlayers = (): Record<string, PlayerInfo> => {
   }
 };
 export async function fetchPlayer(id: string): Promise<PlayerInfo> {
-  const { medals, scores, bonus }: PlayerInfo = await call(`/player?id=${encodeURIComponent(id)}`);
-  const answer: PlayerInfo = { medals, scores, ...(bonus ? { bonus } : {}) };
+  const me = hasJoined() ? `&deviceId=${encodeURIComponent(deviceId())}` : "";
+  const { medals, scores, bonus, points, myPoints }: PlayerInfo = await call(`/player?id=${encodeURIComponent(id)}${me}`);
+  const answer: PlayerInfo = {
+    medals, scores, ...(bonus ? { bonus } : {}),
+    ...(points !== undefined ? { points } : {}), ...(myPoints !== undefined ? { myPoints } : {}),
+  };
   // (this player last, so the ones looked at longest ago are dropped first)
   const { [id]: _, ...others } = keptPlayers();
   const kept = Object.entries({ ...others, [id]: answer }).slice(-PLAYERS_KEPT);
