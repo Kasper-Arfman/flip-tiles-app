@@ -940,11 +940,31 @@ html:has(.tip-low) .lesson-tip {
   font-weight: 700;
 }
 
-.compare-dialog .compare-names span {
+/* (each side: the name, and its points under it, smaller) */
+.compare-dialog .compare-names > div {
+  display: flex;
+  flex-direction: column;
   max-width: 50%;
+  min-width: 0;
+}
+
+.compare-dialog .compare-names .theirs {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.compare-dialog .compare-names span {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.compare-dialog .compare-names small {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .compare-dialog .compare-table td {

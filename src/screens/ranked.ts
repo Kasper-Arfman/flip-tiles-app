@@ -668,7 +668,7 @@ function showMedals(e: Entry, board: BoardId, refresh: () => void) {
 }
 
 // You and another player side by side, like a game's compare-hiscores: three columns, You |
-// the leaderboard | them, every leaderboard in the game (Points and Bonus stars first), and an arrow
+// the leaderboard | them, every leaderboard in the game (Bonus stars first; the points under the names), and an arrow
 // in the middle pointing at whoever is better there (a lower time; more bonus stars; one who isn't
 // on it loses). Yours from this device, theirs from the server (info: as shown in their medals
 // popup, else fetched here).
@@ -687,8 +687,6 @@ function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
     const me = myInfo();
     // [label, mine, theirs, shown as, lower is better]
     const stats: [string, number | undefined, number | undefined, (v: number) => string, boolean][] = [
-      // (points: Across the Board's, both from the server, as of the same moment)
-      ["Points", them.myPoints, them.points, formatPoints, false],
       ["Bonus stars", me.bonus || undefined, them.bonus, (v) => String(v), false],
       ...RANKED_MODES.flatMap((mode) => DIFFICULTIES[mode].map((d): [string, number | undefined, number | undefined, (v: number) => string, boolean] => {
         const id = boardId(mode, d);
@@ -709,7 +707,13 @@ function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
       </tr>`;
     }).join("");
     // (the names above the table, each up to half its width: no middle head to share it with)
-    list.innerHTML = `<div class="compare-names"><span class="mine">You</span><span class="theirs ${look(e)}">${name}</span></div>
+    // (under each name their points on Across the Board, both from the server, as of the same
+    // moment; "–": not on it, or you haven't joined)
+    const points = (p: number | undefined) => `<small>${p === undefined ? "–" : formatPoints(p)} points</small>`;
+    list.innerHTML = `<div class="compare-names">
+        <div class="mine"><span>You</span>${points(them.myPoints)}</div>
+        <div class="theirs"><span class="${look(e)}">${name}</span>${points(them.points)}</div>
+      </div>
       <table class="compare-table">
         <tbody>${rows}</tbody>
       </table>`;
