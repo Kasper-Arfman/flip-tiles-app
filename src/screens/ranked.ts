@@ -614,7 +614,7 @@ const NAME_OFFLINE = "Couldn't reach the server. Check your connection and try a
 // A player's medals (a tap on their name on any leaderboard, or their medals): each 1st, 2nd and 3rd
 // place, by kind ("4 moves · 2.34s"), and Report for someone else's name. A blue name (master)
 // says why, for the leaderboard it was tapped on (board): "Master of Zeta" (the stage that opens
-// it), or overall and bonus stars "Master of Flip Tiles" (every bonus star). Someone else's:
+// it), or overall and bonus stars "Flip Master" (every bonus star). Someone else's:
 // Compare, at the bottom (showCompare).
 function showMedals(e: Entry, board: BoardId, refresh: () => void) {
   const others = !e.me && e.id !== PETER_ID;
@@ -622,7 +622,7 @@ function showMedals(e: Entry, board: BoardId, refresh: () => void) {
   const stage = d === undefined ? undefined : unlockStage(mode as RankedMode, Number(d));
   // (a blue name's why: in the title, right after the name)
   const master = e.master
-    ? `<span class="master-of">· <span class="master">Master of ${stage ? stage.name : "Flip Tiles"}</span></span>`
+    ? `<span class="master-of">· <span class="master">${stage ? `Master of ${stage.name}` : "Flip Master"}</span></span>`
     : "";
   // (Report and Compare: side by side at the bottom, someone else's only)
   const dialog = popup("report-dialog medals-dialog", `<h2 class="medals-title"><span class="${look(e)}">${escape(e.name)}</span>${master}</h2>`, `

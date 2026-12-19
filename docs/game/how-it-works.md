@@ -96,7 +96,7 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
     *Across the Board* and *Bonus stars*, and next to "Welcome" in the lobby, only a player with
     all 5000 bonus stars is blue, and so on every leaderboard (a popup on the home screen tells
     them, once). A blue name's medals popup says why, for the leaderboard it was tapped on:
-    "Name · Master of Zeta", or "Name · Master of Flip Tiles" (every bonus star) (`showMedals` in
+    "Name · Master of Zeta", or "Name · Flip Master" (every bonus star) (`showMedals` in
     `screens/ranked.ts`); a tester who entered their promo code (debug screen) gets 500 coins, once, and has a line in the
     same blue under it (and who is both, both);
   - one more leaderboard, *Bonus stars*, isn't ranked games: the stars a player earned on the

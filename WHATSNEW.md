@@ -49,7 +49,7 @@ Ranked mode
       the app sends it): your name is blue on Flips 6 and Moves 5 only, not on the others, Across the Board or
       Bonus stars. (Stage → leaderboards: flips d is stage d, moves m is stage 2m − 4)
 - [ ] Tap that blue name: the popup says "Master of Zeta" next to the name; a player with all
-      5000 bonus stars reads "Max Diamond · Master of Flip Tiles" on Across the Board
+      5000 bonus stars reads "Max Diamond · Flip Master" on Across the Board
 
 Names
 - [ ] Joining with a name someone already has is refused (capitals don't count)
