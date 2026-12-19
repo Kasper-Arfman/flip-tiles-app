@@ -23,6 +23,7 @@ import { offerBonus } from "./tier";
 import { onlyButtonsClose, pointAt, popup } from "./codex";
 import { revealFinal } from "./finalReveal";
 import { turnMastered } from "./masterAnim";
+import { markReviewAsked, openStorePage, reviewDue } from "../review";
 
 // The game's title: every letter on a tile of the puzzle, green and gold in turn (`first` is
 // the place of the first letter in the whole title, so the colors run on to the second row).
@@ -317,6 +318,8 @@ export function homeScreen(rerender: () => void) {
 
   // (every bonus star: after all lessons)
   if (!lesson && masteryDue()) start(announceMastery, 1400 + coinsFly);
+  // (stage Zeta completed: an honest review, once; after all lessons, never with the mastery popup)
+  else if (!lesson) void reviewDue().then((due) => due && start(askForReview, 1600 + coinsFly));
 
   // The world's #1, on the Ranked card (the last one known shows at once; offline it stays)
   const topPlayer = element.querySelector<HTMLElement>(".top-player")!;
@@ -339,6 +342,22 @@ function announceMastery() {
       : "Join the leaderboards in Ranked, and your name will shine there."}</p>
     <div class="dialog-buttons"><button type="button" class="primary got-it">Got it</button></div>`);
   dialog.querySelector(".got-it")!.addEventListener("click", () => dialog.close());
+}
+
+// Stage Zeta completed (review.ts, reviewDue): an honest review in the store? Asked once, with no
+// reward (the stores forbid one).
+function askForReview() {
+  markReviewAsked();
+  const dialog = popup("reward-dialog", "<h2>Enjoying Flip Tiles?</h2>", `
+    <p class="hint-dialog-text">You completed stage ${TIERS[5].name}! If you have a moment, please leave an honest
+      review. It helps other players find the game, and tells me what to improve.</p>
+    <div class="dialog-buttons"><button type="button" class="not-now">Not now</button>
+      <button type="button" class="primary write-review">Write a review</button></div>`);
+  dialog.querySelector(".not-now")!.addEventListener("click", () => dialog.close());
+  dialog.querySelector(".write-review")!.addEventListener("click", () => {
+    dialog.close();
+    openStorePage();
+  });
 }
 
 // The start of the ranked lesson (progress.ts, rankedLessonDue): a popup that ranked is open, then
