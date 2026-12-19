@@ -658,7 +658,7 @@ function showMedals(e: Entry, board: BoardId, refresh: () => void) {
   });
   dialog.querySelector(".compare")?.addEventListener("click", () => {
     dialog.close();
-    showCompare(e, info);
+    showCompare(e, info, () => showMedals(e, board, refresh));
   });
   dialog.querySelector(".report-name")?.addEventListener("click", () => {
     dialog.close();
@@ -672,11 +672,17 @@ function showMedals(e: Entry, board: BoardId, refresh: () => void) {
 // in the middle pointing at whoever is better there (a lower time; more bonus stars; one who isn't
 // on it loses). Yours from this device, theirs from the server (info: as shown in their medals
 // popup, else fetched here).
-function showCompare(e: Entry, info: PlayerInfo | null) {
+// back: their medals popup again (Back, at the bottom)
+function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
   const name = escape(e.name);
-  const dialog = popup("medals-dialog compare-dialog", `<h2>You vs <span class="${look(e)}">${name}</span></h2>`, `
-    <div class="compare-list"><p class="ranked-label">Loading…</p></div>`);
+  const dialog = popup("medals-dialog compare-dialog", `<h2>Compare players</h2>`, `
+    <div class="compare-list"><p class="ranked-label">Loading…</p></div>
+    <div class="dialog-buttons"><button type="button" class="compare-back">Back</button></div>`);
   const list = dialog.querySelector<HTMLElement>(".compare-list")!;
+  dialog.querySelector(".compare-back")!.addEventListener("click", () => {
+    dialog.close();
+    back();
+  });
   const show = (them: PlayerInfo) => {
     const me = myInfo();
     // [label, mine, theirs, shown as, lower is better]
@@ -705,7 +711,7 @@ function showCompare(e: Entry, info: PlayerInfo | null) {
       </tr>`;
     }).join("");
     // (the names above the table, each up to half its width: no middle head to share it with)
-    list.innerHTML = `<div class="compare-names"><span class="mine">You</span><span class="theirs">${name}</span></div>
+    list.innerHTML = `<div class="compare-names"><span class="mine">You</span><span class="theirs ${look(e)}">${name}</span></div>
       <table class="compare-table">
         <tbody>${rows}</tbody>
       </table>
