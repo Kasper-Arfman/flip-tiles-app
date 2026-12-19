@@ -905,91 +905,134 @@ html:has(.tip-low) .lesson-tip {
   white-space: nowrap;
 }
 
-/* Compare (showCompare): You | the leaderboard | them, a gold gem
-   in the middle pointing at it */
-/* (a card like a leaderboard: rounded, a thin rim, the rows in the tiles' two colors in turn) */
+/* Compare (showCompare): two name plates facing each other with VS between them, then the
+   table: You | the leaderboard | them, a gold gem and a soft gold wash on the better side */
+
+/* (the plates: yours pale gold, as your own row on a leaderboard; theirs a cool grey. Each up to
+   half the width, a long name cut short. They stay at the top while the table scrolls.) */
+.compare-dialog .compare-names {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.1rem 0 0.6rem;
+  background: var(--card);
+}
+
+.compare-dialog .plate {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0.45rem 0.7rem;
+  border-radius: 12px;
+}
+
+.compare-dialog .plate.mine {
+  background: linear-gradient(135deg, #fff6df, #fbe6b8);
+  box-shadow: inset 0 0 0 1px rgba(201, 138, 18, 0.25);
+}
+
+.compare-dialog .plate.theirs {
+  align-items: flex-end;
+  text-align: right;
+  background: linear-gradient(225deg, #f3f5f9, #e2e7ef);
+  box-shadow: inset 0 0 0 1px rgba(19, 41, 77, 0.12);
+}
+
+.compare-dialog .plate span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1rem;
+  font-weight: 400; /* (also a master's name: the leaderboards are bold here) */
+  color: var(--navy);
+}
+
+.compare-dialog .plate small {
+  color: #6b7280;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* (VS: a round navy badge in the game's chunky font, between the plates) */
+.compare-dialog .vs {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #2c4a7c, var(--navy));
+  box-shadow: 0 2px 6px rgba(19, 41, 77, 0.35), 0 0 0 2px var(--card);
+  color: #ffd24a;
+  font-family: var(--title-font);
+  font-size: 0.95rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+/* (the table: a white card with a soft shadow, hairlines between the rows) */
 .compare-dialog .compare-table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 14px;
   overflow: hidden;
+  box-shadow: 0 1px 2px rgba(19, 41, 77, 0.08), 0 4px 14px rgba(19, 41, 77, 0.08);
   table-layout: fixed;
   font-size: 0.92rem;
   font-variant-numeric: tabular-nums;
 }
 
-/* (the rows in turn in the two colors of the tiles the player has on, softened: the skin's
-   --skin-zero and --skin-one, set on the page) */
-.compare-dialog .compare-table tr:nth-child(odd) td {
-  background: color-mix(in srgb, var(--skin-zero) 16%, var(--card));
-}
-
-.compare-dialog .compare-table tr:nth-child(even) td {
-  background: color-mix(in srgb, var(--skin-one) 16%, var(--card));
-}
-
-/* (You on the left, their name on the right, each up to half the width, cut short with an
-   ellipsis beyond that) */
-.compare-dialog .compare-names {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0 0.7rem 0.35rem; /* (over the scores' columns) */
-  /* (stays at the top while the table scrolls under it) */
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--card);
-  font-size: 0.95rem;
-}
-
-/* (each side: the name, and its points under it, smaller) */
-.compare-dialog .compare-names > div {
-  display: flex;
-  flex-direction: column;
-  max-width: 50%;
-  min-width: 0;
-}
-
-.compare-dialog .compare-names .theirs {
-  align-items: flex-end;
-  text-align: right;
-}
-
-.compare-dialog .compare-names span {
-  max-width: 100%;
-  font-weight: 400; /* (also a master's name: the leaderboards are bold here) */
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.compare-dialog .compare-names small {
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
 .compare-dialog .compare-table td {
-  padding: 0.45rem 0;
+  padding: 0.5rem 0;
+  border-top: 1px solid rgba(19, 41, 77, 0.07);
   white-space: nowrap;
+  color: var(--ink);
+}
+
+.compare-dialog .compare-table tr:first-child td {
+  border-top: none;
+}
+
+/* (Bonus stars: a light blue band of its own; each mode's first row a little air above it) */
+.compare-dialog .compare-table .bonus-row td {
+  background: linear-gradient(180deg, #f3f8ff, #e8f1fd);
+}
+
+.compare-dialog .compare-table .group-start td {
+  border-top: 6px solid #f1efe9;
 }
 
 .compare-dialog .compare-table .mine {
-  padding-left: 0.7rem;
+  padding-left: 0.5rem;
   text-align: left;
 }
 
 .compare-dialog .compare-table .theirs {
-  padding-right: 0.7rem;
+  padding-right: 0.5rem;
   text-align: right;
 }
 
-/* (five columns: you, an arrow, the leaderboard, an arrow, them: each arrow in a column of its
-   own, so all the arrows on a side line up) */
+/* (the value in a pill, so the better one can get a soft gold wash) */
+.compare-dialog .compare-table .val {
+  display: inline-block;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+}
+
+.compare-dialog .compare-table .best .val {
+  background: linear-gradient(135deg, rgba(255, 226, 122, 0.55), rgba(255, 210, 74, 0.3));
+  box-shadow: inset 0 0 0 1px rgba(201, 138, 18, 0.3);
+}
+
+/* (five columns: you, a gem, the leaderboard, a gem, them: each gem in a column of its own, so
+   they line up) */
 .compare-dialog .compare-table .stat {
   width: 34%;
   text-align: center;
@@ -1012,10 +1055,8 @@ html:has(.tip-low) .lesson-tip {
   height: 1em;
 }
 
-
-
 .compare-dialog .compare-table .arrow {
-  width: 1.4rem;
+  width: 1.1rem;
   text-align: center;
   line-height: 1;
 }
@@ -1032,6 +1073,10 @@ html:has(.tip-low) .lesson-tip {
   vertical-align: 0.1em;
 }
 
+/* (Back: the whole width, under the table) */
+.compare-dialog .dialog-buttons {
+  grid-template-columns: 1fr;
+}
 
 /* Medals: on a leaderboard, the first three places have theirs right after the name; on Across the
    Board, the medals held, each kind in a column of its own, and then the points */

@@ -685,35 +685,39 @@ function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
   });
   const show = (them: PlayerInfo) => {
     const me = myInfo();
-    // [label, mine, theirs, shown as, lower is better]
-    const stats: [string, number | undefined, number | undefined, (v: number) => string, boolean][] = [
+    // [label, mine, theirs, shown as, lower is better, the first of its group (a little air above)]
+    type Stat = [string, number | undefined, number | undefined, (v: number) => string, boolean, boolean];
+    const stats: Stat[] = [
       // (as on the home screen: a blue star before the number, the number blue too)
-      ["Bonus stars", me.bonus || undefined, them.bonus, (v) => `<span class="bonus-value blue-stars">${star(true)}${v}</span>`, false],
-      ...RANKED_MODES.flatMap((mode) => DIFFICULTIES[mode].map((d): [string, number | undefined, number | undefined, (v: number) => string, boolean] => {
+      ["Bonus stars", me.bonus || undefined, them.bonus, (v) => `<span class="bonus-value blue-stars">${star(true)}${v}</span>`, false, false],
+      ...RANKED_MODES.flatMap((mode) => DIFFICULTIES[mode].map((d, i): Stat => {
         const id = boardId(mode, d);
-        return [label(mode, d), me.scores[id], them.scores[id], formatScore, true];
+        return [label(mode, d), me.scores[id], them.scores[id], formatScore, true, i === 0];
       })),
     ];
     // (every leaderboard, also the ones neither of you is on: "–" on both sides, no arrow)
-    const rows = stats.map(([what, a, b, as, lower]) => {
+    const rows = stats.map(([what, a, b, as, lower, first]) => {
       // (who is better: 1 you, -1 them, 0 the same or neither there)
       const better = a === undefined && b === undefined ? 0
         : a === undefined ? -1 : b === undefined ? 1 : a === b ? 0 : (a < b) === lower ? 1 : -1;
-      return `<tr>
-        <td class="mine${better > 0 ? " best" : ""}">${a === undefined ? "–" : as(a)}</td>
+      const bonus = what === "Bonus stars";
+      return `<tr class="${bonus ? "bonus-row" : first ? "group-start" : ""}">
+        <td class="mine${better > 0 ? " best" : ""}"><span class="val">${a === undefined ? "–" : as(a)}</span></td>
         <td class="arrow">${better > 0 ? `<i class="win-gem"></i>` : ""}</td>
-        <td class="stat">${what === "Bonus stars" ? `<span class="master">${what}</span>` : what}</td>
+        <td class="stat">${bonus ? `<span class="master">${what}</span>` : what}</td>
         <td class="arrow">${better < 0 ? `<i class="win-gem"></i>` : ""}</td>
-        <td class="theirs${better < 0 ? " best" : ""}">${b === undefined ? "–" : as(b)}</td>
+        <td class="theirs${better < 0 ? " best" : ""}"><span class="val">${b === undefined ? "–" : as(b)}</span></td>
       </tr>`;
     }).join("");
     // (the names above the table, each up to half its width: no middle head to share it with)
     // (under each name their points on Across the Board, both from the server, as of the same
     // moment; "–": not on it, or you haven't joined)
     const points = (p: number | undefined) => `<small>${p === undefined ? "–" : p.toFixed(2)} points</small>`; // ("83.04")
+    // (two name plates facing each other, VS between them)
     list.innerHTML = `<div class="compare-names">
-        <div class="mine"><span>You</span>${points(them.myPoints)}</div>
-        <div class="theirs"><span class="${look(e)}">${name}</span>${points(them.points)}</div>
+        <div class="plate mine"><span>You</span>${points(them.myPoints)}</div>
+        <b class="vs" aria-label="versus">VS</b>
+        <div class="plate theirs"><span class="${look(e)}">${name}</span>${points(them.points)}</div>
       </div>
       <table class="compare-table">
         <tbody>${rows}</tbody>
