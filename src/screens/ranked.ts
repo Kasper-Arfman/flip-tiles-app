@@ -14,8 +14,8 @@ import {
   takeCutOff, trySolve,
 } from "../ranked/ranked";
 import {
-  cancelReport, claimName, fetchLeaderboard, fetchMedals, isReported, knownTopPlayer, leaveLeaderboards, resetRanked, reportName,
-  savedLeaderboard, savedMedals, sendGames, type Leaderboard, type Medals,
+  cancelReport, claimName, fetchLeaderboard, fetchPlayer, myInfo, isReported, knownTopPlayer, leaveLeaderboards, resetRanked, reportName,
+  savedLeaderboard, savedPlayer, sendGames, type Leaderboard, type Medals, type PlayerInfo,
 } from "../ranked/online";
 import { RENAME_COST } from "../monetization";
 import { openTopUp } from "./topUp";
@@ -614,19 +614,22 @@ const NAME_OFFLINE = "Couldn't reach the server. Check your connection and try a
 // A player's medals (a tap on their name on any leaderboard, or their medals): each 1st, 2nd and 3rd
 // place, by kind ("4 moves · 2.34s"), and Report for someone else's name. A blue name (master)
 // says why, for the leaderboard it was tapped on (board): "Master of Zeta" (the stage that opens
-// it), or overall and bonus stars "Master of Flip Tiles" (every bonus star).
+// it), or overall and bonus stars "Master of Flip Tiles" (every bonus star). Someone else's:
+// Compare, at the bottom (showCompare).
 function showMedals(e: Entry, board: BoardId, refresh: () => void) {
   const others = !e.me && e.id !== PETER_ID;
   const [mode, d] = board.split("-");
   const stage = d === undefined ? undefined : unlockStage(mode as RankedMode, Number(d));
+  // (a blue name's why: in the title, right after the name)
   const master = e.master
-    ? `<p class="master-of"><span class="master">Master of ${stage ? stage.name : "Flip Tiles"}</span>${
-      stage ? "" : " · every bonus star"}</p>`
+    ? `<span class="master-of"><span class="master">Master of ${stage ? stage.name : "Flip Tiles"}</span>${
+      stage ? "" : " · every bonus star"}</span>`
     : "";
-  // (Report name: in the title, right after the name)
-  const dialog = popup("report-dialog medals-dialog", `<h2 class="medals-title"><span class="${look(e)}">${escape(e.name)}</span>${
-    others ? `<button type="button" class="report-name">Report name</button>` : ""}</h2>`, `${master}
-    <div class="medal-list"><p class="ranked-label">Loading…</p></div>`);
+  // (Report and Compare: side by side at the bottom, someone else's only)
+  const dialog = popup("report-dialog medals-dialog", `<h2 class="medals-title"><span class="${look(e)}">${escape(e.name)}</span>${master}</h2>`, `
+    <div class="medal-list"><p class="ranked-label">Loading…</p></div>
+    ${others ? `<div class="dialog-buttons"><button type="button" class="report-name">Report</button>
+      <button type="button" class="primary compare">Compare</button></div>` : ""}`);
   const list = dialog.querySelector<HTMLElement>(".medal-list")!;
   // A medal's row: the leaderboard, and the score there, each in its own column ("10 flips | 1m 11s")
   const row = (board: BoardId | "bonus", value: number) => {
@@ -646,16 +649,68 @@ function showMedals(e: Entry, board: BoardId, refresh: () => void) {
     list.innerHTML = kinds ? `<table class="medal-table">${kinds}</table>` : `<p class="ranked-label">No medals right now.</p>`;
   };
   // At once what this device saw last time (if it looked before), then the server's answer
-  const saved = savedMedals(e.id);
-  if (saved) show(saved);
-  fetchMedals(e.id).then(({ medals }) => show(medals), () => {
-    if (!saved) list.innerHTML = `<p class="ranked-label">The medals need a connection.</p>`;
+  let info = savedPlayer(e.id);
+  if (info) show(info.medals);
+  fetchPlayer(e.id).then((answer) => {
+    info = answer;
+    show(answer.medals);
+  }, () => {
+    if (!info) list.innerHTML = `<p class="ranked-label">The medals need a connection.</p>`;
+  });
+  dialog.querySelector(".compare")?.addEventListener("click", () => {
+    dialog.close();
+    showCompare(e, info);
   });
   dialog.querySelector(".report-name")?.addEventListener("click", () => {
     dialog.close();
     if (isReported(e.id)) confirmReveal(e.id, refresh);
     else confirmReport(e.id, e.name, refresh);
   });
+}
+
+// You and another player side by side, like a game's compare-hiscores: three columns, You |
+// the leaderboard | them, every leaderboard either of you is on (Bonus stars first), and an arrow
+// in the middle pointing at whoever is better there (a lower time; more bonus stars; one who isn't
+// on it loses). Yours from this device, theirs from the server (info: as shown in their medals
+// popup, else fetched here).
+function showCompare(e: Entry, info: PlayerInfo | null) {
+  const name = escape(e.name);
+  const dialog = popup("medals-dialog compare-dialog", `<h2>You vs <span class="${look(e)}">${name}</span></h2>`, `
+    <div class="compare-list"><p class="ranked-label">Loading…</p></div>`);
+  const list = dialog.querySelector<HTMLElement>(".compare-list")!;
+  const show = (them: PlayerInfo) => {
+    const me = myInfo();
+    // [label, mine, theirs, shown as, lower is better]
+    const stats: [string, number | undefined, number | undefined, (v: number) => string, boolean][] = [
+      ["Bonus stars", me.bonus || undefined, them.bonus, (v) => String(v), false],
+      ...RANKED_MODES.flatMap((mode) => DIFFICULTIES[mode].map((d): [string, number | undefined, number | undefined, (v: number) => string, boolean] => {
+        const id = boardId(mode, d);
+        return [label(mode, d), me.scores[id], them.scores[id], formatScore, true];
+      })),
+    ];
+    let ahead = 0;
+    let behind = 0;
+    const rows = stats.filter(([, a, b]) => a !== undefined || b !== undefined).map(([what, a, b, as, lower]) => {
+      // (who is better: 1 you, -1 them, 0 the same)
+      const better = a === undefined ? -1 : b === undefined ? 1 : a === b ? 0 : (a < b) === lower ? 1 : -1;
+      if (better > 0) ahead++;
+      if (better < 0) behind++;
+      return `<tr>
+        <td class="mine${better > 0 ? " best" : ""}">${a === undefined ? "–" : as(a)}</td>
+        <td class="stat">${better > 0 ? `<span class="arrow">◀</span>` : ""}${what}${better < 0 ? `<span class="arrow">▶</span>` : ""}</td>
+        <td class="theirs${better < 0 ? " best" : ""}">${b === undefined ? "–" : as(b)}</td>
+      </tr>`;
+    }).join("");
+    list.innerHTML = rows
+      ? `<table class="compare-table">
+          <thead><tr><th class="mine">You</th><th></th><th class="theirs">${name}</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <p class="compare-score">You're ahead on ${plural(ahead, "leaderboard")}, ${name} on ${behind}.</p>`
+      : `<p class="ranked-label">Neither of you is on a leaderboard yet.</p>`;
+  };
+  if (info) show(info);
+  else fetchPlayer(e.id).then(show, () => (list.innerHTML = `<p class="ranked-label">Comparing needs a connection.</p>`));
 }
 
 // A tap on someone's name: report it as offensive? (It is hidden for you at once: see reportName.)

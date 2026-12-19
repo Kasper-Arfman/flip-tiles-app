@@ -19,7 +19,8 @@ at the top.
 - A "time to beat" bar under the clock shows how long you have to beat your score, and a hint
   bar shows when the next hint comes and what kind it is.
 - Names on the leaderboards are unique, and a new name costs 100 coins.
-- Tap any name, your own too, to see their medals.
+- Tap any name, your own too, to see their medals, and compare yourself with other players on
+  every leaderboard.
 - Master a stage (all its bonus stars) and your name turns blue on the leaderboards that stage
   unlocks. Tap a blue name to see what they mastered.
 - Undo now takes back your taps one by one, in order.
@@ -39,12 +40,15 @@ Ranked mode
       turns gold with a stamp when solved
 - [ ] The Codex button is in the title row (top right) and fits on your phone
 - [ ] Tap names on every leaderboard, including your own: the medals popup opens, with
-      the medals in a table (leaderboard on the left, time lined up on the right); Report name only on other players
+      the medals in a table (leaderboard on the left, time lined up on the right); Report and Compare side by side at the bottom, only on other players
 - [ ] Open the same player's medals a second time: it shows at once
+- [ ] Someone else's popup has Compare at the bottom (yours doesn't): You | leaderboard | them,
+      Bonus stars first, the better score green with an arrow at it, "You're ahead on N
+      leaderboards, Name on M" under it; your times match your record in the lobby (best)
 - [ ] Master a stage (for real, or in the browser's console: `ft.mastered("zeta")`, then reload so
       the app sends it): your name is blue on Flips 6 and Moves 5 only, not on the others, Across the Board or
       Bonus stars. (Stage → leaderboards: flips d is stage d, moves m is stage 2m − 4)
-- [ ] Tap that blue name: the popup says "Master of Zeta" under the name; a player with all
+- [ ] Tap that blue name: the popup says "Master of Zeta" next to the name; a player with all
       5000 bonus stars says "Master of Flip Tiles · every bonus star" on Across the Board
 
 Names

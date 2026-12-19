@@ -80,10 +80,14 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
     average over all leaderboards that have players, one not played counting 0. The *Bonus stars*
     leaderboard counts as one of them too. Medals: the 1st, 2nd and 3rd places of every
     leaderboard, shown but not deciding the order. A tap on a player's name on any leaderboard (or
-    their medals on Across the Board) shows which they are, by kind, in a table (the leaderboard, "10 flips", and the score there, "1m 11s", in columns), with *Report name*
+    their medals on Across the Board) shows which they are, by kind, in a table (the leaderboard, "10 flips", and the score there, "1m 11s", in columns), with *Report* and *Compare* side by side at the bottom (a blue name's "Master of ..." sits after the name)
     for someone else's (the server's `/player`; your own name too). The last 50 players looked
-    at are saved on the device (`savedMedals` in `online.ts`), so the popup shows them at once
-    and updates when the server answers. Times are shown in seconds, or minutes and seconds;
+    at are saved on the device (`savedPlayer` in `online.ts`), so the popup shows them at once
+    and updates when the server answers. Someone else's popup has *Compare* at the bottom: you and
+    them side by side, You | the leaderboard | them, every leaderboard either of you is on (Bonus
+    stars first), the better score in green with an arrow pointing at it, and how many each of
+    you leads (`showCompare`; their bests and bonus stars come with their medals from `/player`,
+    yours from the device). Times are shown in seconds, or minutes and seconds;
   - *Peter Pathetic*, a made-up player, is on every leaderboard with the worst score (5:00, no
     games), so none is empty; he counts as a player for the points, so every real player earns some; he always comes last overall (`netlify/leaderboard.ts`);
   - a player who mastered a stage (every bonus star of it) has their name in shining sapphire

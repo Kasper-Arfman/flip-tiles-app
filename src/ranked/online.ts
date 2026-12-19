@@ -180,32 +180,44 @@ export async function claimName(name: string): Promise<"ok" | "taken" | "offensi
   return "ok";
 }
 
-// A player's medals (their 1st, 2nd and 3rd places), for the popup of a name. Kept on the device
-// (savedMedals, the last MEDALS_KEPT players looked at), so a popup opens at once with what was
-// seen before (also offline) and then shows the server's answer.
+// A player's medals (their 1st, 2nd and 3rd places), best scores and bonus stars, for the popup
+// of a name and its Compare. Kept on the device (savedPlayer, the last PLAYERS_KEPT players looked
+// at), so a popup opens at once with what was seen before (also offline) and then shows the
+// server's answer.
 export type Medals = { board: BoardId | "bonus"; place: number; value: number }[];
-const MEDALS_KEY = "flip-tiles-medals";
-const MEDALS_KEPT = 50;
-const keptMedals = (): Record<string, Medals> => {
+export interface PlayerInfo {
+  medals: Medals;
+  scores: Partial<Record<BoardId, number>>; // the best score on each leaderboard they're on (ms)
+  bonus?: number; // their bonus stars
+}
+const PLAYERS_KEY = "flip-tiles-players-v2"; // (v1, "flip-tiles-medals", kept the medals only)
+const PLAYERS_KEPT = 50;
+const keptPlayers = (): Record<string, PlayerInfo> => {
   try {
-    return JSON.parse(localStorage.getItem(MEDALS_KEY) ?? "{}");
+    return JSON.parse(localStorage.getItem(PLAYERS_KEY) ?? "{}");
   } catch {
     return {};
   }
 };
-export async function fetchMedals(id: string): Promise<{ medals: Medals }> {
-  const answer: { medals: Medals } = await call(`/player?id=${encodeURIComponent(id)}`);
+export async function fetchPlayer(id: string): Promise<PlayerInfo> {
+  const { medals, scores, bonus }: PlayerInfo = await call(`/player?id=${encodeURIComponent(id)}`);
+  const answer: PlayerInfo = { medals, scores, ...(bonus ? { bonus } : {}) };
   // (this player last, so the ones looked at longest ago are dropped first)
-  const { [id]: _, ...others } = keptMedals();
-  const kept = Object.entries({ ...others, [id]: answer.medals }).slice(-MEDALS_KEPT);
+  const { [id]: _, ...others } = keptPlayers();
+  const kept = Object.entries({ ...others, [id]: answer }).slice(-PLAYERS_KEPT);
   try {
-    localStorage.setItem(MEDALS_KEY, JSON.stringify(Object.fromEntries(kept)));
+    localStorage.setItem(PLAYERS_KEY, JSON.stringify(Object.fromEntries(kept)));
+    localStorage.removeItem("flip-tiles-medals");
   } catch {
     // (no storage: not kept)
   }
   return answer;
 }
-export const savedMedals = (id: string): Medals | null => keptMedals()[id] ?? null;
+export const savedPlayer = (id: string): PlayerInfo | null => keptPlayers()[id] ?? null;
+
+// Your own best score on each leaderboard you played, and your bonus stars (Compare: from this
+// device, as the leaderboards show them)
+export const myInfo = () => ({ scores: myBests() as Partial<Record<BoardId, number>>, bonus: bonusStars() });
 
 // --- reporting a name ------------------------------------------------------------------------
 // A player can report a name on the leaderboards as offensive. It is hidden on this device at

@@ -14,7 +14,8 @@
 //          (a page: `limit` entries, at most 100, from place offset + 1; without them the top 100)
 //   POST   /api/ranked/name         { deviceId, name } -> { ok, name } or { ok: false, reason: "taken" | "offensive" }
 //          (joining, or a new name: only a name no one else has)
-//   GET    /api/ranked/player?id=... -> { id, medals: [{ board, place, value }] }  (a player's medals)
+//   GET    /api/ranked/player?id=... -> { id, medals: [{ board, place, value }], scores: { board: best }, bonus? }
+//                                       (a player's medals, best scores and bonus stars)
 //   POST   /api/ranked/report       { deviceId, id }  -> { ok }   (a name reported as offensive)
 //   POST   /api/ranked/leave        { deviceId }      -> { ok }   (the player and their games deleted)
 //   POST   /api/ranked/code         { deviceId, code } -> { ok, reward } or { ok: false, reason }  (a promo code)
@@ -939,7 +940,13 @@ export async function handle(request: Request, store: KeyValueStore, now = Date.
       const views = await Promise.all(boards.map((board) => readView(store, board, now)));
       const medals = boards.flatMap((board, b) => views[b].entries.slice(0, 3).flatMap((e, i) =>
         e.id === id ? [{ board, place: i + 1, value: e.value }] : []));
-      return json({ id, medals });
+      // ... and their best score on every leaderboard they're on, and their bonus stars (the app's
+      // Compare). From the index (a test deploy: the live site's players too, see LiveView).
+      const index = await summaries(store);
+      const live = options.live ? (await readPacked<LiveView>(store, LIVE))?.players ?? {} : {};
+      const p = Object.values(index).find((s) => s.id === id) ?? Object.values(live).find((s) => s.id === id);
+      const scores = Object.fromEntries((Object.entries(p?.boards ?? {}) as [BoardId, [number, number]][]).map(([board, [best]]) => [board, best]));
+      return json({ id, medals, scores, ...(p?.bonus ? { bonus: p.bonus } : {}) });
     }
 
     // A promo code (see Code). The reward is kept apart from the player, so it can't be lost to games being

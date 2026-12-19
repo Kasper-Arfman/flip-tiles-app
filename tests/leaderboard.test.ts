@@ -472,6 +472,17 @@ describe("a player's medals", () => {
     expect(medals[0].value).toBeGreaterThan(0);
     expect((await handle(new Request(`${URL_BASE}/player?id=nonsense`), store)).status).toBe(400);
   });
+
+  it("and their best score on every leaderboard they're on, and their bonus stars (Compare)", async () => {
+    const store = memoryStore();
+    forgetCache();
+    await post(store, { deviceId: "device-cmp", name: "Cmp", games: [...games(2, "moves", 4, 10_000), ...games(2, "flips", 5, 20_000)],
+      bests: { "moves-4": 12_345, "flips-5": 23_456 }, bonusStars: 7 });
+    const { entries } = await board(store, "overall");
+    const { scores, bonus } = await handle(new Request(`${URL_BASE}/player?id=${entries[0].id}`), store).then((r) => r.json());
+    expect(scores).toEqual({ "moves-4": 12_345, "flips-5": 23_456 });
+    expect(bonus).toBe(7);
+  });
 });
 
 describe("the leaderboard server", () => {
