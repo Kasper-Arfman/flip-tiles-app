@@ -85,7 +85,7 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
     at are saved on the device (`savedPlayer` in `online.ts`), so the popup shows them at once
     and updates when the server answers. Someone else's popup has *Compare* at the bottom: you and
     them side by side, You | the leaderboard | them, every leaderboard in the game (each one's points under their name; Bonus
-    stars first), a gold hint diamond on the better side, and Back to
+    stars first), a gold gem (a flipped tile's mark) on the better side, and Back to
     their medals (`showCompare`; their bests and bonus stars come with their medals from `/player`,
     yours from the device). Times are shown in seconds, or minutes and seconds;
   - *Peter Pathetic*, a made-up player, is on every leaderboard with the worst score (5:00, no

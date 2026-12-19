@@ -399,7 +399,7 @@ html:has(.tip-low) .lesson-tip {
   background: var(--hint-color);
 }
 
-:is(.bar-label, .compare-table) .hint-diamond {
+.bar-label .hint-diamond {
   display: inline-block;
   width: 0.55em;
   height: 0.55em;
@@ -905,7 +905,7 @@ html:has(.tip-low) .lesson-tip {
   white-space: nowrap;
 }
 
-/* Compare (showCompare): You | the leaderboard | them, a gold hint diamond
+/* Compare (showCompare): You | the leaderboard | them, a gold gem
    in the middle pointing at it */
 /* (a card like a leaderboard: rounded, a thin rim, the rows in two shades in turn) */
 .compare-dialog .compare-table {
@@ -996,15 +996,19 @@ html:has(.tip-low) .lesson-tip {
 .compare-dialog .compare-table .arrow {
   width: 1.4rem;
   text-align: center;
-  /* (the better side: the gold hint diamond, as on the clock bar and the board) */
-  --hint-color: #ffd24a;
-  --hint-edge: #4f3400;
-  font-size: 1.1rem;
   line-height: 1;
 }
 
-.compare-dialog .compare-table .arrow .hint-diamond {
-  margin-left: 0; /* (centred in its column) */
+/* (the better side: a flipped tile's mark, the small gold gem of flip-tiles.css, .made-flip) */
+.compare-dialog .compare-table .win-gem {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 1px;
+  background: linear-gradient(135deg, #fff3c4 0%, #ffd24a 45%, #c98a12 100%);
+  box-shadow: 0 0 0 1px #4f3400;
+  transform: rotate(45deg);
+  vertical-align: 0.1em;
 }
 
 
