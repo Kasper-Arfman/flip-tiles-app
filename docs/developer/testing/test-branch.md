@@ -114,7 +114,7 @@ its games, so the server checks every game as usual. In a terminal in the projec
 SEED_SERVER=https://test--fliptilespuzzle.netlify.app npm run seed -- 1000
 ```
 
-That takes about 10 minutes. Running it again replaces the same players (they are numbered), it
+That takes about 3 minutes (1 to 4 games per leaderboard each, when seeding more than 200). Running it again replaces the same players (they are numbered), it
 doesn't add more. To take them off again, add `--remove`:
 
 ```sh

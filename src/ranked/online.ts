@@ -40,12 +40,15 @@ async function call(path: string, init?: RequestInit) {
 }
 
 let sending: Promise<void> | null = null;
+// Games per request: the server takes up to 200, but checks each with the solver (up to 0.15 s for
+// the hardest), and Netlify stops a request after about 10 s: 50 always fit
+const BATCH = 50;
 // The number of bonus stars the server last got (in this session; -1: none yet): sent again when
 // it changed, also with no games waiting
 let sentBonus = -1;
 
 // Send the games the server doesn't have yet (one send at a time); quietly does nothing offline.
-// At most 200 games a request (the server's limit): more are sent in more requests, one after the
+// At most BATCH games a request: more are sent in more requests, one after the
 // other, until none are left. `always`: also with no games waiting (to send a new name).
 export function sendGames(always = false): Promise<void> {
   if (!hasJoined() || (!always && !pendingGames().length && bonusStars() === sentBonus)) return sending ?? Promise.resolve();
@@ -53,7 +56,7 @@ export function sendGames(always = false): Promise<void> {
     try {
       for (;;) {
         const waiting = pendingGames().length;
-        const games = pendingGames().slice(0, 200);
+        const games = pendingGames().slice(0, BATCH);
         const bonus = bonusStars();
         const result = await call("/games", {
           method: "POST",
@@ -72,7 +75,7 @@ export function sendGames(always = false): Promise<void> {
         if (typeof result.name === "string" && result.name !== playerName() && result.name !== HIDDEN_NAME) join(result.name);
         // (who left or started over is a new player: their promo codes again)
         if (result.rewards) syncRewards(result.rewards);
-        // (the next 200, if any; stopped when a send got none of them through, so it can't loop)
+        // (the next BATCH, if any; stopped when a send got none of them through, so it can't loop)
         if (!pendingGames().length || pendingGames().length >= waiting) break;
       }
       for (const code of codesToSend()) {

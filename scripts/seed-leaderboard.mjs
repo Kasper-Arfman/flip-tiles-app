@@ -32,6 +32,10 @@ const SERVER = process.env.SEED_SERVER ?? "http://localhost:8888";
 const PLAYERS = Number(process.argv.slice(2).find((a) => /^\d+$/.test(a)) ?? 100);
 const REMOVE = process.argv.includes("--remove");
 const AT_ONCE = 8; // players sent at the same time
+// More players than this: 1 to 4 games per leaderboard each, not 2 to 30. The server checks every
+// game with the solver, a few tenths of a second for the hardest "moves" games, so a thousand
+// players with all their games would take hours; the leaderboards only need the players.
+const MANY = 200;
 const FASTEST = 5_000; // ms: no game, and no score, faster than this
 const SLOWEST = 295_000; // ms: the slowest score (the scores are spread evenly between the two)
 
@@ -154,7 +158,7 @@ await inParallel(Array.from({ length: PLAYERS }, (_, i) => i + 1), async (n) => 
   const games = [];
   let when = Date.now() - between(1, 30) * 86_400_000;
   for (const board of chosen) {
-    const count = Math.round(between(2, 30));
+    const count = Math.round(PLAYERS > MANY ? between(1, 4) : between(2, 30));
     for (let i = 0; i < count; i++) {
       when += between(1, 60) * 60_000; // (minutes apart, oldest first)
       const g = game(n, games.length, board, Math.min(when, Date.now() - 60_000));
