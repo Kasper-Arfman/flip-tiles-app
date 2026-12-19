@@ -907,7 +907,7 @@ html:has(.tip-low) .lesson-tip {
 
 /* Compare (showCompare): You | the leaderboard | them, a gold gem
    in the middle pointing at it */
-/* (a card like a leaderboard: rounded, a thin rim, the rows in two shades in turn) */
+/* (a card like a leaderboard: rounded, a thin rim, the rows in the tiles' two colors in turn) */
 .compare-dialog .compare-table {
   width: 100%;
   border-collapse: separate;
@@ -920,8 +920,14 @@ html:has(.tip-low) .lesson-tip {
   font-variant-numeric: tabular-nums;
 }
 
+/* (the rows in turn in the two colors of the tiles the player has on, softened: the skin's
+   --skin-zero and --skin-one, set on the page) */
 .compare-dialog .compare-table tr:nth-child(odd) td {
-  background: color-mix(in srgb, var(--line) 40%, transparent);
+  background: color-mix(in srgb, var(--skin-zero) 16%, var(--card));
+}
+
+.compare-dialog .compare-table tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--skin-one) 16%, var(--card));
 }
 
 /* (You on the left, their name on the right, each up to half the width, cut short with an
