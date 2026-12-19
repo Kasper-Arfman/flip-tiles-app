@@ -976,7 +976,7 @@ html:has(.tip-low) .lesson-tip {
   border-radius: 12px;
   overflow: hidden;
   background: linear-gradient(180deg, #23408f, #182f6e);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 3px 10px rgba(19, 41, 77, 0.3);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35); /* (no drop shadow: the scrolling list cut it off square at the corners) */
   table-layout: fixed;
   font-size: 0.92rem;
   font-variant-numeric: tabular-nums;
