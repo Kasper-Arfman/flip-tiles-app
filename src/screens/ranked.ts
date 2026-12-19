@@ -15,7 +15,7 @@ import {
 } from "../ranked/ranked";
 import {
   cancelReport, claimName, fetchLeaderboard, fetchMedals, isReported, knownTopPlayer, leaveLeaderboards, resetRanked, reportName,
-  savedLeaderboard, sendGames, type Leaderboard,
+  savedLeaderboard, savedMedals, sendGames, type Leaderboard, type Medals,
 } from "../ranked/online";
 import { RENAME_COST } from "../monetization";
 import { openTopUp } from "./topUp";
@@ -373,9 +373,10 @@ export function rankedPlay(rerender: () => void) {
   }
   const forced = game.mode === "moves" && game.maxForces > 0;
   const element = screen("ranked-play", `
-    ${topbar(`Ranked · ${label(game.mode, game.difficulty)}`, "#/ranked")}
+    ${topbar(`Ranked · ${label(game.mode, game.difficulty)}`, "#/ranked",
+      `<button type="button" class="open-codex topbar-codex"${codexOpen() ? "" : " hidden"}>${BULB} Codex</button>`)}
     <div class="clock-row">
-      <div class="hint-bar"><button type="button" class="open-codex"${codexOpen() ? "" : " hidden"}>${BULB} Codex</button></div>
+      <span></span>
       <div class="clock-box">
         <div class="ranked-clock" role="timer">0:00</div>
         <div class="best-bar" hidden><span class="bar-label"></span><div class="best-fill"></div></div>
@@ -624,15 +625,19 @@ function showMedals(e: Entry, refresh: () => void) {
     const [mode, d] = board.split("-");
     return `${label(mode as RankedMode, Number(d))}, ${formatScore(value)}`; // ("10 flips, 1m 11s")
   };
-  fetchMedals(e.id).then(({ medals }) => {
+  const show = (medals: Medals) => {
     const kinds = MEDAL_KINDS.map((kind, i) => {
       const won = medals.filter((m) => m.place === i + 1);
       return won.length ? `<h3>${MEDALS[i]} ${kind[0].toUpperCase()}${kind.slice(1)}</h3>
         <ul>${won.map((m) => `<li>${where(m.board, m.value)}</li>`).join("")}</ul>` : "";
     }).join("");
     list.innerHTML = kinds || `<p class="ranked-label">No medals right now.</p>`;
-  }, () => {
-    list.innerHTML = `<p class="ranked-label">The medals need a connection.</p>`;
+  };
+  // At once what this device saw last time (if it looked before), then the server's answer
+  const saved = savedMedals(e.id);
+  if (saved) show(saved);
+  fetchMedals(e.id).then(({ medals }) => show(medals), () => {
+    if (!saved) list.innerHTML = `<p class="ranked-label">The medals need a connection.</p>`;
   });
   dialog.querySelector(".report-name")?.addEventListener("click", () => {
     dialog.close();
@@ -736,10 +741,10 @@ export function rankedLeaderboard(rerender: () => void) {
       const place = (e: Entry) => `${e.rank}${e.rank === 1 ? CROWN : ""}`;
       const medal = (e: Entry) => !overall && e.rank <= 3 && e.id !== PETER_ID
         ? `<span class="place-medal" aria-label="${MEDAL_KINDS[e.rank - 1]} medal">${MEDALS[e.rank - 1]}</span>` : "";
-      // (a name: a button to report it, except your own and Peter's, the made-up player with no
-      // games; a name you reported is hidden for you)
+      // (a name: a button that opens the player's medals, your own too (without Report there);
+      // not Peter's, the made-up player with no games; a name you reported is hidden for you)
       const name = (e: Entry) =>
-        e.me ? `<span class="name ${look(e)}">${escape(e.name)}</span>`
+        e.me ? `<button type="button" class="name ${look(e)}" data-id="${e.id}" data-name="${escape(e.name)}">${escape(e.name)}</button>`
           : isReported(e.id) ? `<button type="button" class="name reported" data-id="${e.id}" aria-label="Hidden name: show it again">Hidden name</button>`
             : e.id && (e.games > 0 || bonus) ? `<button type="button" class="name ${look(e)}" data-id="${e.id}" data-name="${escape(e.name)}">${escape(e.name)}</button>`
               : `<span class="name">${escape(e.name)}</span>`;

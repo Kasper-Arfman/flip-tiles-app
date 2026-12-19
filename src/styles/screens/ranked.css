@@ -537,8 +537,8 @@ html:has(.tip-low) .lesson-tip {
   display: none;
 }
 
-/* Codex on the left, the clock (with its bar) in the middle, the moves card on the right (the two
-   sides as wide, so the clock stays centred) */
+/* An empty left side, the clock (with its bar) in the middle, the moves card on the right (the two
+   sides as wide, so the clock stays centred; Codex is in the title row) */
 .clock-row {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -552,9 +552,12 @@ html:has(.tip-low) .lesson-tip {
   margin-top: 0;
 }
 
-.clock-row .hint-bar {
-  justify-self: start;
-  margin: 0;
+/* Codex: in the title row, on the right (the clock row keeps an empty left side, so the clock
+   stays centred). Compact, so it fits next to the longest title on a narrow phone. */
+.topbar-codex {
+  padding: 0.3rem 0.55rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
 }
 
 /* The game's end over the board: the time big, a line under it, the buttons at the bottom */

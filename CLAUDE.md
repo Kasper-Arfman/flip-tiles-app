@@ -8,7 +8,8 @@ with Capacitor. See docs/index.md for the documentation (commands: docs/develope
 A 5x5 board of green (0) and yellow (1) tiles; solved when all tiles have one color. Two moves:
 a **flip** changes a tile and its 4 neighbours (cut off by the edges), a **force** changes only
 that tile. Order doesn't matter and every move is its own inverse, so making the same move twice
-cancels it (the widget's history does exactly that).
+cancels it (the widget counts moves that way; its history keeps every tap for Back, except the
+same move twice in a row, which drops out).
 
 ## Origin
 

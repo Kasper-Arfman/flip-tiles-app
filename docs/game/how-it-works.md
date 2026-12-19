@@ -81,7 +81,9 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
     leaderboard counts as one of them too. Medals: the 1st, 2nd and 3rd places of every
     leaderboard, shown but not deciding the order. A tap on a player's name on any leaderboard (or
     their medals on Across the Board) shows which they are, by kind ("10 flips, 1m 11s"), with *Report name*
-    for someone else's (the server's `/player`). Times are shown in seconds, or minutes and seconds;
+    for someone else's (the server's `/player`; your own name too). The last 50 players looked
+    at are saved on the device (`savedMedals` in `online.ts`), so the popup shows them at once
+    and updates when the server answers. Times are shown in seconds, or minutes and seconds;
   - *Peter Pathetic*, a made-up player, is on every leaderboard with the worst score (5:00, no
     games), so none is empty; he counts as a player for the points, so every real player earns some; he always comes last overall (`netlify/leaderboard.ts`);
   - a player who mastered the game, with all 5000 bonus stars, has their name in shining sapphire
@@ -129,9 +131,10 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
 
 - **Screens.** Each screen has an address after the `#` in the URL: `#/` (home), `#/how-to-play`,
   `#/tier/4`, `#/level/4/7`. When the address changes, `main.ts` builds that screen. Because
-  every screen is a step in the browser history, the back button works for free, and so does
-  Android's back button in the app: Capacitor goes back in the web view's history, and closes
-  the app on the first screen.
+  every screen is a step in the browser history, the browser's back button works for free.
+  Android's back button in the app does what the screen's own back arrow (top left) does, so it
+  always leads to the same place (`backButton` in `main.ts`): it closes an open popup first, closes
+  the app on the home screen, and does nothing on a screen without a back arrow (the tutorial).
 - **The board** is the same `<flip-tiles>` widget as on the website. After every move it sends a
   `flip-tiles-change` event with the moves on the board; the level screen counts flips and
   forces from it and hands out the stars.
@@ -235,7 +238,10 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
 - **Your moves on the board.** Every move made shows on its tile: a tiny filled diamond, gold
   for a flip and red for a force (told apart by color: the shapes were too alike at this size);
   a tile both flipped and forced gets a gold and red checkerboard diamond. Making the same move
-  again undoes it and its mark goes away. This is in the widget (`draw` in
+  again cancels it: its mark goes away and it no longer counts. **Back (<)** takes back the last
+  tap, one tap at a time, in the order they were made (and > makes it again): tapping A, B, A shows
+  only B's mark and counts 1 move, and Back brings A's mark back. Only the same move twice in a
+  row leaves nothing in the history. This is in the widget (`draw`, `record` and `netMoves` in
   `FlipTilesElement.ts`), so the replays show it too. Once solved, these marks and the hints'
   fade out after a moment (so the last move is seen filling its slot), for the celebration.
 - **Hints.** On a level, the goals "N moves" and "N flips" are buttons: tap one to show or

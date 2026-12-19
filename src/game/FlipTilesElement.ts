@@ -71,20 +71,30 @@ class FlipTiles extends HTMLElement implements FlipTilesControls {
       steps = [{ state: board, tile: CENTER, kind: "flip" }];
       at = 0;
     };
-    const full = () => at >= maxMoves; // no more moves allowed in this game
-    // The move is one of the moves made so far: making it again cancels it out
-    const isRepeat = (move: Move) =>
-      steps.slice(1, at + 1).some((s) => s.tile === move.tile && s.kind === move.kind);
-    // After a move: forget the moves that were undone (no going forward to them anymore). A move
-    // made for the second time cancels the first one: the order of moves doesn't matter, so both
-    // leave the history, and the boards in between are worked out again without them.
+    const same = (a: Move, b: Move) => a.tile === b.tile && a.kind === b.kind;
+    // The history keeps the presses as they were made, so Back (<) takes back the last one. What
+    // counts is the net moves: a move made twice cancels out (order doesn't matter, every move is
+    // its own inverse), so tapping A, B, A leaves only B: one move, for the count, the stars and
+    // ranked (the page gets these, FlipTilesChange.moves), and the diamonds on the board.
+    const netMoves = (): Move[] => {
+      const net: Move[] = [];
+      for (const { tile, kind } of steps.slice(1, at + 1)) {
+        const i = net.findIndex((m) => same(m, { tile, kind }));
+        if (i >= 0) net.splice(i, 1);
+        else net.push({ tile, kind });
+      }
+      return net;
+    };
+    const full = () => netMoves().length >= maxMoves; // no more moves allowed in this game
+    // The move is one of the net moves: making it again cancels it out
+    const isRepeat = (move: Move) => netMoves().some((m) => same(m, move));
+    // After a move: forget the moves that were undone (no going forward to them anymore). The same
+    // tile pressed right after itself takes that press back (nothing to keep in the history);
+    // otherwise the press is added, also when it cancels an earlier one (see netMoves).
     const record = (move: Move) => {
-      const made = steps.slice(1, at + 1).map(({ tile, kind }): Move => ({ tile, kind }));
-      const i = made.findIndex((m) => m.tile === move.tile && m.kind === move.kind);
-      if (i >= 0) made.splice(i, 1);
-      else made.push(move);
-      steps = [steps[0]];
-      for (const m of made) steps.push({ state: apply(steps[steps.length - 1].state, m), ...m });
+      steps = steps.slice(0, at + 1);
+      if (at > 0 && same(steps[at], move)) steps.pop();
+      else steps.push({ state: apply(steps[at].state, move), ...move });
       at = steps.length - 1;
     };
     let showing = false; // the solution is shown on the board
@@ -105,9 +115,9 @@ class FlipTiles extends HTMLElement implements FlipTilesControls {
       const marked = showing ? moves : pageMarks;
       const flips = new Set(marked?.filter((m) => m.kind === "flip").map((m) => m.tile));
       const forces = new Set(marked?.filter((m) => m.kind === "force").map((m) => m.tile));
-      // The moves made so far, marked on their tiles (a gold diamond = flipped, a red one = forced, like the hints),
-      // so the player sees what to press again to undo one
-      const made = steps.slice(1, at + 1);
+      // The moves made so far (net: see netMoves), marked on their tiles (a gold diamond = flipped,
+      // a red one = forced, like the hints), so the player sees what to press again to undo one
+      const made = netMoves();
       const madeFlips = new Set(made.filter((m) => m.kind === "flip").map((m) => m.tile));
       const madeForces = new Set(made.filter((m) => m.kind === "force").map((m) => m.tile));
       tiles.forEach((tile, k) => {
@@ -128,7 +138,7 @@ class FlipTiles extends HTMLElement implements FlipTilesControls {
       back.disabled = at === 0;
       forward.disabled = at === steps.length - 1;
       reset.disabled = steps.length === 1;
-      moveNumber.textContent = `Move ${at} / ${maxMoves}`;
+      moveNumber.textContent = `Move ${made.length} / ${maxMoves}`;
       this.classList.toggle("full", full());
       // Solved! once a move has solved the board (not for a board that starts out solved),
       // after the slowest tile has turned over
@@ -161,7 +171,7 @@ class FlipTiles extends HTMLElement implements FlipTilesControls {
       // Tell the page: the moves on the board now (after undoing, cancelling and going back),
       // and whether they solved it. The app's level screen counts its stars from this.
       const detail: FlipTilesChange = {
-        moves: steps.slice(1, at + 1).map(({ tile, kind }) => ({ tile, kind })),
+        moves: made,
         solved: solvedNow,
         celebrateIn,
       };
@@ -203,7 +213,7 @@ class FlipTiles extends HTMLElement implements FlipTilesControls {
       // The most moves in a game: go back or start over first (or take one of them back)
       if (full() && !isRepeat(move)) return false;
       // All forces in use: take one back first (forcing that tile again is allowed). Tell the page.
-      if (force && !isRepeat(move) && steps.slice(1, at + 1).filter((s) => s.kind === "force").length >= maxForces) {
+      if (force && !isRepeat(move) && netMoves().filter((m) => m.kind === "force").length >= maxForces) {
         this.dispatchEvent(new CustomEvent("flip-tiles-no-forces-left"));
         return false;
       }

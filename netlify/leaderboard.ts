@@ -912,12 +912,11 @@ export async function handle(request: Request, store: KeyValueStore, now = Date.
       const id = new URL(request.url).searchParams.get("id");
       if (!validPublicId(id) || id === PETER_ID) return json({ error: "bad request" }, 400);
       if (options.rebuildOnRead) await rebuild(store, now, { live: options.live });
-      const medals: { board: BoardId; place: number; value: number }[] = [];
-      for (const board of [...ALL_BOARDS, "bonus" as const]) {
-        (await readView(store, board, now)).entries.slice(0, 3).forEach((e, i) => {
-          if (e.id === id) medals.push({ board, place: i + 1, value: e.value });
-        });
-      }
+      // (all the views read at once: one wait instead of one per leaderboard)
+      const boards = [...ALL_BOARDS, "bonus" as const];
+      const views = await Promise.all(boards.map((board) => readView(store, board, now)));
+      const medals = boards.flatMap((board, b) => views[b].entries.slice(0, 3).flatMap((e, i) =>
+        e.id === id ? [{ board, place: i + 1, value: e.value }] : []));
       return json({ id, medals });
     }
 

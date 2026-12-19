@@ -173,9 +173,32 @@ export async function claimName(name: string): Promise<"ok" | "taken" | "offensi
   return "ok";
 }
 
-// A player's medals (their 1st, 2nd and 3rd places), for the popup on Across the Board
-export const fetchMedals = (id: string): Promise<{ medals: { board: BoardId | "bonus"; place: number; value: number }[] }> =>
-  call(`/player?id=${encodeURIComponent(id)}`);
+// A player's medals (their 1st, 2nd and 3rd places), for the popup of a name. Kept on the device
+// (savedMedals, the last MEDALS_KEPT players looked at), so a popup opens at once with what was
+// seen before (also offline) and then shows the server's answer.
+export type Medals = { board: BoardId | "bonus"; place: number; value: number }[];
+const MEDALS_KEY = "flip-tiles-medals";
+const MEDALS_KEPT = 50;
+const keptMedals = (): Record<string, Medals> => {
+  try {
+    return JSON.parse(localStorage.getItem(MEDALS_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+};
+export async function fetchMedals(id: string): Promise<{ medals: Medals }> {
+  const answer: { medals: Medals } = await call(`/player?id=${encodeURIComponent(id)}`);
+  // (this player last, so the ones looked at longest ago are dropped first)
+  const { [id]: _, ...others } = keptMedals();
+  const kept = Object.entries({ ...others, [id]: answer.medals }).slice(-MEDALS_KEPT);
+  try {
+    localStorage.setItem(MEDALS_KEY, JSON.stringify(Object.fromEntries(kept)));
+  } catch {
+    // (no storage: not kept)
+  }
+  return answer;
+}
+export const savedMedals = (id: string): Medals | null => keptMedals()[id] ?? null;
 
 // --- reporting a name ------------------------------------------------------------------------
 // A player can report a name on the leaderboards as offensive. It is hidden on this device at

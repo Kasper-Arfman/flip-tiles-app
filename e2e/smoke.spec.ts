@@ -255,6 +255,31 @@ test("a level with no forces refuses a force, one with forces takes them until t
   expect(await board()).toBe(after);
 });
 
+test("Back (<) takes back the last tap; a tile tapped again still cancels out in the count", async ({ page }) => {
+  await returningPlayer(page);
+  await page.goto("./#/level/1/1");
+  // Two tiles off the solution (so the board isn't solved on the way)
+  const [a, b] = [...Array(25).keys()].filter((k) => !levels.tiers[0].levels[0].solutionMoves.flips.includes(k));
+  const flipped = () => page.locator(".level-screen .tile.flipped").evaluateAll((tiles) => tiles.map((t) => Number(t.dataset.tile)));
+  const count = page.locator('.goal[data-goal="moves"] .goal-progress');
+  await tile(page, a).click();
+  await tile(page, b).click();
+  await tile(page, a).click(); // (A again: cancels the first A, so 1 move counts, only B)
+  expect(await flipped()).toEqual([b]);
+  await expect(count).toContainText("(1/");
+  await page.locator(".level-screen .back").click(); // (takes back the last tap: A, B again)
+  expect((await flipped()).sort()).toEqual([a, b].sort());
+  await expect(count).toContainText("(2/");
+  await page.locator(".level-screen .back").click();
+  expect(await flipped()).toEqual([a]);
+  // The same tile twice in a row: nothing left of it, also not in the history
+  await tile(page, b).click();
+  await tile(page, b).click();
+  expect(await flipped()).toEqual([a]);
+  await page.locator(".level-screen .back").click();
+  expect(await flipped()).toEqual([]);
+});
+
 test("a solved board takes no more presses, until Retry", async ({ page }) => {
   await returningPlayer(page);
   await page.goto("./#/level/1/1");

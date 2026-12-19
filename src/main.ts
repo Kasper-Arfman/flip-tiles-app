@@ -133,12 +133,13 @@ app.addEventListener("click", (e) => {
 
 // Android's back button (in the app). Without this, the app closed whenever the web view had no
 // history to go back to, e.g. on a stage, the shop or the Codex opened after a screen that
-// replaced itself. Now: an open popup closes (as Escape would: one that only its own button may
-// close stays); else the screen's back arrow is used (up: from a level to its stage, from a stage,
-// the shop or the Codex to home); else back in the history; only on the home screen (or with no
-// history at all) does the app close.
+// replaced itself. Now it does what the back arrow at the top left does, always: an open popup
+// closes first (as Escape would: one that only its own button may close stays); else the screen's
+// back arrow is used (up: from a level to its stage, from a stage, the shop or the Codex to home).
+// A screen without that arrow (a lesson, which has to be finished) keeps the phone's button from
+// leaving it too. Only the home screen closes the app.
 if (Capacitor.isNativePlatform()) {
-  void App.addListener("backButton", ({ canGoBack }) => {
+  void App.addListener("backButton", () => {
     const dialogs = [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")];
     const dialog = dialogs.at(-1);
     if (dialog) {
@@ -151,8 +152,7 @@ if (Capacitor.isNativePlatform()) {
       up.click(); // (as a tap on it: a ranked game asks first)
       return;
     }
-    if (currentRoute().screen !== "home" && canGoBack) history.back();
-    else void App.exitApp();
+    if (currentRoute().screen === "home") void App.exitApp();
   });
 }
 
