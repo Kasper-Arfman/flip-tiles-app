@@ -638,7 +638,8 @@ function showMedals(e: Entry, board: BoardId, refresh: () => void) {
   // ("🥇 Gold")
   const show = (medals: Medals) => {
     const kinds = MEDAL_KINDS.map((kind, i) => {
-      const won = medals.filter((m) => m.place === i + 1);
+      // (Bonus stars first, then the leaderboards as the server lists them)
+      const won = medals.filter((m) => m.place === i + 1).sort((a, b) => Number(b.board === "bonus") - Number(a.board === "bonus"));
       return won.length ? `<tbody><tr><th colspan="2">${MEDALS[i]} ${kind[0].toUpperCase()}${kind.slice(1)}</th></tr>
         ${won.map((m) => row(m.board, m.value)).join("")}</tbody>` : "";
     }).join("");
