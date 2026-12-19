@@ -1022,7 +1022,7 @@ html:has(.tip-low) .lesson-tip {
 
 /* (between the groups, Flips | Moves: a thin line in the frame's gold) */
 .compare-dialog .compare-table .group-start td {
-  border-top: 1px solid #c9a24a;
+  border-top: 2px solid #c9a24a; /* (as the frame) */
 }
 
 .compare-dialog .compare-table .mine {
