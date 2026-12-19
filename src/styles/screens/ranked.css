@@ -958,7 +958,11 @@ html:has(.tip-low) .lesson-tip {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 400; /* (also a master's name: the leaderboards are bold here) */
+  font-weight: 400;
+}
+
+.compare-dialog .compare-names .mine span:where(:not(.bonus-value)) {
+  font-weight: 700;
 }
 
 
