@@ -45,6 +45,8 @@ jobs:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
           ALIAS: ${{ (github.ref_name == 'test' || github.event.release.target_commitish == 'test') && 'test' || '' }}
+          # (on the web the game always talks to its own site; this only names it "1.2.3-test")
+          VITE_SERVER_URL: ${{ (github.ref_name == 'test' || github.event.release.target_commitish == 'test') && 'https://test--fliptilespuzzle.netlify.app' || '' }}
         run: |
           npx --yes netlify-cli deploy --json --message "Release ${GITHUB_REF_NAME}" ${ALIAS:+--alias "$ALIAS"} > deploy.json
           echo "url=$(node -p "require('./deploy.json').deploy_url")" >> "$GITHUB_OUTPUT"

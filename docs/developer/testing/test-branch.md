@@ -26,7 +26,7 @@ live site, and your game shows the real leaderboards.
 
 ## Step by step
 
-1. Bring the branches in:
+1. Bring the branches in, and raise the version (see *Version numbers* below):
    ```sh
    git checkout test
    git merge main              # first, so the test starts from the current version
@@ -50,6 +50,25 @@ reach players. Old apps keep working with a new server; a new app with the old s
 (new names, medals). For a change to how the server stores its data, save a copy of the live
 store first (`npm run blobs-copy -- save ranked <folder>`): the old server can't read the new
 layout, so that copy is the way back.
+
+## Version numbers
+
+Google Play takes every build number (`versionCode`, made from the version: 1.1.3 is 10103) only
+once, also on internal testing, and only ever higher. So:
+
+- **Before each upload from `test`, raise the version** on `test` (`npm version patch
+  --no-git-tag-version`, then `node scripts/sync-version.mjs`, commit, push). A run with a version
+  Play already has builds fine but its upload is refused (the run's summary says so).
+- **The real release must be higher than the last test upload**: tested as 1.1.3, release v1.1.4
+  (or v1.2.0). The release's tag sets that version.
+- A test build is *named* `1.1.3-test`: on Google Play (the release in internal testing) and at
+  the bottom of the game's home screen. Only the name: the build number stays a plain number (both
+  stores insist), and on iOS App Store Connect shows 1.1.3 (the game itself still says -test).
+  iOS also needs no new version per upload: each run gets a build number of its own.
+
+**Never promote a test build to production** (Play Console: internal testing → *Promote
+release*). It talks to the test server: every player's games would go to the test leaderboards.
+Players get a build made from `main`.
 
 ## Good to know
 
