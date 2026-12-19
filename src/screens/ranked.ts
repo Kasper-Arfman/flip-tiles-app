@@ -668,7 +668,7 @@ function showMedals(e: Entry, board: BoardId, refresh: () => void) {
 }
 
 // You and another player side by side, like a game's compare-hiscores: three columns, You |
-// the leaderboard | them, every leaderboard in the game (the bonus stars under the names, the points under it), and an arrow
+// the leaderboard | them, every leaderboard in the game (the bonus stars under the names), and a gem
 // in the middle pointing at whoever is better there (a lower time; more bonus stars; one who isn't
 // on it loses). Yours from this device, theirs from the server (info: as shown in their medals
 // popup, else fetched here).
@@ -707,11 +707,8 @@ function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
       </tr>`;
     }).join("");
     // (the names above, each with their bonus stars under it as on the home screen: a blue star and
-    // the count in blue (none: 0); then the table, and the points under it)
+    // the count in blue (none: 0); then the table)
     const stars = (v: number | undefined) => `<span class="bonus-value blue-stars">${star(true)}${v ?? 0}</span>`;
-    // Points: Across the Board's, both from the server, as of the same moment ("83.04"; "–": not on
-    // it, or you haven't joined)
-    const points = (p: number | undefined) => (p === undefined ? "–" : p.toFixed(2));
     list.innerHTML = `<div class="compare-names">
         <div class="mine"><span>You</span>${stars(me.bonus)}</div>
         <div class="theirs"><span class="${look(e)}">${name}</span>${stars(them.bonus)}</div>
@@ -719,8 +716,7 @@ function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
       <div class="compare-head"><span>Time</span><span>Game mode</span><span>Time</span></div>
       <table class="compare-table">
         <tbody>${rows}</tbody>
-      </table>
-      <div class="compare-line compare-points"><span>${points(them.myPoints)}</span><span class="what">Points</span><span>${points(them.points)}</span></div>`;
+      </table>`;
   };
   if (info) show(info);
   else fetchPlayer(e.id).then(show, () => (list.innerHTML = `<p class="ranked-label">Comparing needs a connection.</p>`));
