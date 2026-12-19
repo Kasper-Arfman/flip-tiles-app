@@ -991,11 +991,12 @@ html:has(.tip-low) .lesson-tip {
   display: grid;
   grid-template-columns: 1fr 34% 1fr;
   padding: 0 0.5rem 0.3rem;
-  font-size: 0.75rem;
+  font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--muted); /* (as the leaderboards' heading) */
+  color: var(--muted); /* (the leaderboards' heading, a bit lighter: also in the dark theme) */
+  opacity: 0.75;
   white-space: nowrap;
 }
 
