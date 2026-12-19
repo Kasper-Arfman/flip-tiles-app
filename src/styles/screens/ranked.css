@@ -763,12 +763,19 @@ html:has(.tip-low) .lesson-tip {
 /* Compare's leaderboards ("4 flips"): the same shine, in gold (and Bonus stars in the sapphire
    above) */
 .compare-dialog .gold-shine {
-  background: linear-gradient(90deg, #a86f08, #d99a12 33.3%, #d99a12 44%, #ffe9a3 50%, #a86f08 56%, #a86f08 66.7%, #d99a12) 100% 0 / 300% 100%;
+  /* (light golds: on the royal blue panel) */
+  background: linear-gradient(90deg, #f0c24b, #ffd968 33.3%, #ffd968 44%, #fff6d1 50%, #f0c24b 56%, #f0c24b 66.7%, #ffd968) 100% 0 / 300% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   font-weight: 700;
   animation: master-shine 6s ease-in-out infinite;
+}
+
+/* (and Bonus stars on Compare's royal blue panel: the sapphire lightened to ice blue, so it shows
+   on the dark blue) */
+.compare-dialog .compare-table .stat .master {
+  background-image: linear-gradient(90deg, #7cc4ff, #a8dcff 33.3%, #a8dcff 44%, #ffffff 50%, #7cc4ff 56%, #7cc4ff 66.7%, #a8dcff);
 }
 
 @keyframes master-shine {
@@ -963,14 +970,17 @@ html:has(.tip-low) .lesson-tip {
   font-variant-numeric: tabular-nums;
 }
 
-/* (the table: a white card with a soft shadow, hairlines between the rows) */
+/* (the table: a royal blue panel in a thin gold frame, like an old game's hiscores: cream text,
+   the rows in two blues in turn, thin lighter lines between them) */
 .compare-dialog .compare-table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  border-radius: 14px;
+  border: 2px solid #c9a24a;
+  border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 1px 2px rgba(19, 41, 77, 0.08), 0 4px 14px rgba(19, 41, 77, 0.08);
+  background: linear-gradient(180deg, #23408f, #182f6e);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 3px 10px rgba(19, 41, 77, 0.3);
   table-layout: fixed;
   font-size: 0.92rem;
   font-variant-numeric: tabular-nums;
@@ -978,18 +988,22 @@ html:has(.tip-low) .lesson-tip {
 
 .compare-dialog .compare-table td {
   padding: 0.5rem 0;
-  border-top: 1px solid rgba(19, 41, 77, 0.07);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
   white-space: nowrap;
-  color: var(--ink);
+  color: #f1ead6;
+}
+
+.compare-dialog .compare-table tr:nth-child(even) td {
+  background: rgba(0, 0, 0, 0.12);
 }
 
 .compare-dialog .compare-table tr:first-child td {
   border-top: none;
 }
 
-/* (each mode's first row: a little air above it) */
+/* (each mode's first row: a thin gold line above it) */
 .compare-dialog .compare-table .group-start td {
-  border-top: 6px solid #f1efe9;
+  border-top: 2px solid rgba(201, 162, 74, 0.55);
 }
 
 .compare-dialog .compare-table .mine {
@@ -1017,7 +1031,7 @@ html:has(.tip-low) .lesson-tip {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  color: #1f6fd1;
+  color: #a8dcff; /* (light: on the royal blue panel) */
   font-weight: 600;
 }
 
