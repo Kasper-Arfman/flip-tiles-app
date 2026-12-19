@@ -622,8 +622,7 @@ function showMedals(e: Entry, board: BoardId, refresh: () => void) {
   const stage = d === undefined ? undefined : unlockStage(mode as RankedMode, Number(d));
   // (a blue name's why: in the title, right after the name)
   const master = e.master
-    ? `<span class="master-of"><span class="master">Master of ${stage ? stage.name : "Flip Tiles"}</span>${
-      stage ? "" : " · every bonus star"}</span>`
+    ? `<span class="master-of">· <span class="master">Master of ${stage ? stage.name : "Flip Tiles"}</span></span>`
     : "";
   // (Report and Compare: side by side at the bottom, someone else's only)
   const dialog = popup("report-dialog medals-dialog", `<h2 class="medals-title"><span class="${look(e)}">${escape(e.name)}</span>${master}</h2>`, `
