@@ -937,7 +937,6 @@ html:has(.tip-low) .lesson-tip {
   z-index: 1;
   background: var(--card);
   font-size: 0.95rem;
-  font-weight: 700;
 }
 
 /* (each side: the name, and its points under it, smaller) */
@@ -955,6 +954,7 @@ html:has(.tip-low) .lesson-tip {
 
 .compare-dialog .compare-names span {
   max-width: 100%;
+  font-weight: 400; /* (also a master's name: the leaderboards are bold here) */
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -987,7 +987,8 @@ html:has(.tip-low) .lesson-tip {
 .compare-dialog .compare-table .stat {
   width: 34%;
   text-align: center;
-  color: var(--muted);
+  font-weight: 700;
+  color: var(--navy);
   font-size: 0.85rem;
 }
 
