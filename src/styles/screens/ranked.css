@@ -905,7 +905,7 @@ html:has(.tip-low) .lesson-tip {
   white-space: nowrap;
 }
 
-/* Compare (showCompare): You | the leaderboard | them, the better score bold, and a gold arrow
+/* Compare (showCompare): You | the leaderboard | them, a gold arrow
    in the middle pointing at it */
 /* (a card like a leaderboard: rounded, a thin rim, the rows in two shades in turn) */
 .compare-dialog .compare-table {
@@ -992,9 +992,6 @@ html:has(.tip-low) .lesson-tip {
   font-size: 0.85rem;
 }
 
-.compare-dialog .compare-table .best {
-  font-weight: 700;
-}
 
 .compare-dialog .compare-table .arrow {
   width: 1.4rem;
