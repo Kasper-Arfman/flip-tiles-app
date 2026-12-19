@@ -1020,9 +1020,9 @@ html:has(.tip-low) .lesson-tip {
   border-top: none;
 }
 
-/* (between the groups, Flips | Moves: a thin white line) */
+/* (between the groups, Flips | Moves: a thin line in the frame's gold) */
 .compare-dialog .compare-table .group-start td {
-  border-top: 1px solid #ffffff;
+  border-top: 1px solid #c9a24a;
 }
 
 .compare-dialog .compare-table .mine {
