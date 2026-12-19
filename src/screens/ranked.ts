@@ -668,7 +668,7 @@ function showMedals(e: Entry, board: BoardId, refresh: () => void) {
 }
 
 // You and another player side by side, like a game's compare-hiscores: three columns, You |
-// the leaderboard | them, every leaderboard in the game (Bonus stars first; the points under the names), and an arrow
+// the leaderboard | them, every leaderboard in the game (the points under the names, the bonus stars under the table), and an arrow
 // in the middle pointing at whoever is better there (a lower time; more bonus stars; one who isn't
 // on it loses). Yours from this device, theirs from the server (info: as shown in their medals
 // popup, else fetched here).
@@ -688,8 +688,6 @@ function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
     // [label, mine, theirs, shown as, lower is better, the first of its group (a little air above)]
     type Stat = [string, number | undefined, number | undefined, (v: number) => string, boolean, boolean];
     const stats: Stat[] = [
-      // (as on the home screen: a blue star before the number, the number blue too)
-      ["Bonus stars", me.bonus || undefined, them.bonus, (v) => `<span class="bonus-value blue-stars">${star(true)}${v}</span>`, false, false],
       ...RANKED_MODES.flatMap((mode) => DIFFICULTIES[mode].map((d, i): Stat => {
         const id = boardId(mode, d);
         return [label(mode, d), me.scores[id], them.scores[id], formatScore, true, i === 0];
@@ -700,11 +698,10 @@ function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
       // (who is better: 1 you, -1 them, 0 the same or neither there)
       const better = a === undefined && b === undefined ? 0
         : a === undefined ? -1 : b === undefined ? 1 : a === b ? 0 : (a < b) === lower ? 1 : -1;
-      const bonus = what === "Bonus stars";
       return `<tr${first ? ` class="group-start"` : ""}>
         <td class="mine">${a === undefined ? "–" : as(a)}</td>
         <td class="arrow">${better > 0 ? `<i class="win-gem"></i>` : ""}</td>
-        <td class="stat"><span class="${bonus ? "master" : "gold-shine"}">${what}</span></td>
+        <td class="stat"><span class="gold-shine">${what}</span></td>
         <td class="arrow">${better < 0 ? `<i class="win-gem"></i>` : ""}</td>
         <td class="theirs">${b === undefined ? "–" : as(b)}</td>
       </tr>`;
@@ -712,6 +709,11 @@ function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
     // (the names above the table, each up to half its width: no middle head to share it with)
     // (under each name their points on Across the Board, both from the server, as of the same
     // moment; "–": not on it, or you haven't joined)
+    // (the bonus stars: under the table, on the white, each side's count as on the home screen, a
+    // blue star before it; no mark for the better)
+    const stars = (v: number | undefined) => (v === undefined ? "–" : `<span class="bonus-value blue-stars">${star(true)}${v}</span>`);
+    const bonusLine = (a: number | undefined, b: number | undefined) =>
+      `<div class="compare-bonus"><span>${stars(a)}</span><span class="master">Bonus stars</span><span>${stars(b)}</span></div>`;
     const points = (p: number | undefined) => `<small>${p === undefined ? "–" : p.toFixed(2)} points</small>`; // ("83.04")
     list.innerHTML = `<div class="compare-names">
         <div class="mine"><span>You</span>${points(them.myPoints)}</div>
@@ -719,7 +721,8 @@ function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
       </div>
       <table class="compare-table">
         <tbody>${rows}</tbody>
-      </table>`;
+      </table>
+      ${bonusLine(me.bonus || undefined, them.bonus)}`;
   };
   if (info) show(info);
   else fetchPlayer(e.id).then(show, () => (list.innerHTML = `<p class="ranked-label">Comparing needs a connection.</p>`));
