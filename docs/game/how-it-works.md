@@ -86,8 +86,14 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
     and updates when the server answers. Times are shown in seconds, or minutes and seconds;
   - *Peter Pathetic*, a made-up player, is on every leaderboard with the worst score (5:00, no
     games), so none is empty; he counts as a player for the points, so every real player earns some; he always comes last overall (`netlify/leaderboard.ts`);
-  - a player who mastered the game, with all 5000 bonus stars, has their name in shining sapphire
-    blue on every leaderboard (a popup on the home screen tells them, once); a tester who entered their promo code (debug screen) gets 500 coins, once, and has a line in the
+  - a player who mastered a stage (every bonus star of it) has their name in shining sapphire
+    blue on the leaderboards that stage opens, only there (Zeta: Flips 6 and Moves 5;
+    `unlockDifficulty` in `rules.ts`; the app sends the stages mastered with its games). On
+    *Across the Board* and *Bonus stars*, and next to "Welcome" in the lobby, only a player with
+    all 5000 bonus stars is blue, and so on every leaderboard (a popup on the home screen tells
+    them, once). A blue name's medals popup says why, for the leaderboard it was tapped on:
+    "Master of Zeta", or "Master of Flip Tiles · every bonus star" (`showMedals` in
+    `screens/ranked.ts`); a tester who entered their promo code (debug screen) gets 500 coins, once, and has a line in the
     same blue under it (and who is both, both);
   - one more leaderboard, *Bonus stars*, isn't ranked games: the stars a player earned on the
     bonus levels, the most first (equal: who got there first, by the server's clock), for every player who joined and has at least one (also without

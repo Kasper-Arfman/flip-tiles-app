@@ -857,6 +857,9 @@ export function isMastered(tier: Tier) {
   const bonus = BONUS_TIERS.find((b) => b.main === tier);
   return bonus !== undefined && isTierComplete(tier) && isTierOpen(bonus) && isTierComplete(bonus);
 }
+// The stages mastered, by difficulty (sent to the leaderboards: a master's look on the leaderboards
+// those stages open, rules.ts unlockDifficulty)
+export const masteredStages = () => TIERS.filter(isMastered).map((t) => t.difficulty);
 // The stages mastered since the home screen last showed them: there, each card turns from
 // Complete to Mastered with an animation (home.ts), once. (A player from before this was saved:
 // the stages already mastered count as shown.)

@@ -612,12 +612,20 @@ const NAME_TAKEN = "Someone else has that name. Please pick another one.";
 const NAME_OFFLINE = "Couldn't reach the server. Check your connection and try again.";
 
 // A player's medals (a tap on their name on any leaderboard, or their medals): each 1st, 2nd and 3rd
-// place, by kind ("4 moves · 2.34s"), and Report for someone else's name
-function showMedals(e: Entry, refresh: () => void) {
+// place, by kind ("4 moves · 2.34s"), and Report for someone else's name. A blue name (master)
+// says why, for the leaderboard it was tapped on (board): "Master of Zeta" (the stage that opens
+// it), or overall and bonus stars "Master of Flip Tiles" (every bonus star).
+function showMedals(e: Entry, board: BoardId, refresh: () => void) {
   const others = !e.me && e.id !== PETER_ID;
+  const [mode, d] = board.split("-");
+  const stage = d === undefined ? undefined : unlockStage(mode as RankedMode, Number(d));
+  const master = e.master
+    ? `<p class="master-of"><span class="master">Master of ${stage ? stage.name : "Flip Tiles"}</span>${
+      stage ? "" : " · every bonus star"}</p>`
+    : "";
   // (Report name: in the title, right after the name)
   const dialog = popup("report-dialog medals-dialog", `<h2 class="medals-title"><span class="${look(e)}">${escape(e.name)}</span>${
-    others ? `<button type="button" class="report-name">Report name</button>` : ""}</h2>`, `
+    others ? `<button type="button" class="report-name">Report name</button>` : ""}</h2>`, `${master}
     <div class="medal-list"><p class="ranked-label">Loading…</p></div>`);
   const list = dialog.querySelector<HTMLElement>(".medal-list")!;
   const where = (board: BoardId | "bonus", value: number) => {
@@ -789,13 +797,13 @@ export function rankedLeaderboard(rerender: () => void) {
       // medals, with Report there; a name you hid: show it again)
       const shown = [...data.entries, ...(data.me ? [data.me] : [])];
       for (const button of list.querySelectorAll<HTMLButtonElement>("button.medal-button")) {
-        button.addEventListener("click", () => showMedals(shown.find((e) => e.rank === Number(button.dataset.rank))!, () => void show()));
+        button.addEventListener("click", () => showMedals(shown.find((e) => e.rank === Number(button.dataset.rank))!, board, () => void show()));
       }
       for (const button of list.querySelectorAll<HTMLButtonElement>("button.name")) {
         button.addEventListener("click", () => {
           const id = button.dataset.id!;
           if (isReported(id)) confirmReveal(id, () => void show());
-          else showMedals(shown.find((e) => e.id === id)!, () => void show());
+          else showMedals(shown.find((e) => e.id === id)!, board, () => void show());
         });
       }
       // When the server last worked the leaderboards out (in the phone's own time; another day: with

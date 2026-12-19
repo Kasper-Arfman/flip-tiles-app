@@ -52,7 +52,7 @@
 // can't be checked (the levels are played offline, nothing of them is sent). It counts towards
 // the overall leaderboard as one leaderboard more (see rank).
 import {
-  ALL_BOARDS, ALL_BONUS_STARS, NAME_MAX, TIME_LIMIT, checkGame, pointsAt, statsOf,
+  ALL_BOARDS, ALL_BONUS_STARS, NAME_MAX, TIME_LIMIT, checkGame, pointsAt, statsOf, unlockDifficulty,
   type BoardId, type GameRecord,
 } from "../src/ranked/rules";
 import { HIDDEN_NAME, cleanName, isOffensive } from "../src/ranked/names";
@@ -139,6 +139,10 @@ interface Player {
   // When the server first heard of that number (its own clock, ms since 1970): of players with as many,
   // the first one there ranks higher. None: from before this was kept, so before all others.
   bonusAt?: number;
+  // The stages the player mastered (every bonus star of the stage), by difficulty, as their app
+  // reports them: the master's look on the leaderboards those stages open (rules.ts,
+  // unlockDifficulty). Not checked, like the bonus stars.
+  mastered?: number[];
 }
 
 // A player as stored before the games had files of their own (see readPlayer)
@@ -155,6 +159,9 @@ interface OldPlayer {
 // A number of bonus stars as an app reports it (far more than the game has, as a sanity limit)
 const MAX_BONUS_STARS = 100_000;
 const validBonus = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= MAX_BONUS_STARS;
+// A list of mastered stages as an app reports it: difficulties (a sanity limit on both)
+const validMastered = (v: unknown): v is number[] =>
+  Array.isArray(v) && v.length <= 50 && v.every((d) => Number.isInteger(d) && d >= 1 && d <= 50);
 
 // A score as an app reports it: a time from 0:00 to 5:00
 const validScore = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= TIME_LIMIT;
@@ -233,6 +240,7 @@ interface Summary {
   bonus?: number;
   bonusAt?: number; // see Player.bonusAt
   first?: number; // see Player.first
+  mastered?: number[]; // see Player.mastered (none: none mastered, or an older app)
 }
 
 async function summaryOf(hash: string, player: Player): Promise<Summary> {
@@ -251,6 +259,7 @@ async function summaryOf(hash: string, player: Player): Promise<Summary> {
     id: await publicId(`players/${hash}`), name: isOffensive(name) ? HIDDEN_NAME : name, boards,
     ...(bonus ? { bonus, bonusAt: player.bonusAt } : {}),
     ...(player.first !== undefined ? { first: player.first } : {}),
+    ...(player.mastered?.length ? { mastered: player.mastered } : {}),
   };
 }
 
@@ -402,8 +411,9 @@ interface Status {
 // someone plays). 2: points and medals; 3: the bonus stars counting overall too; 4: the score's
 // rate from 25% down to 10% over the first 50 games (scoreRate); 5: Peter counts as a player for
 // the points, POINTS_CURVE from 4 to 4.394, and the score's rate from 40% down to 10% over the
-// first 15 games; 6: the looks of a name (tester, master); 7: the best scores, not the current ones.
-const RANKING = 7;
+// first 15 games; 6: the looks of a name (tester, master); 7: the best scores, not the current ones;
+// 8: the master's look per leaderboard (the stage that opens it mastered).
+const RANKING = 8;
 
 // A test deploy shows the live site's players too (functions/ranked.mts: live), so a new version
 // of the ranking can be judged on the real leaderboards before it goes live. Read from the live
@@ -456,7 +466,9 @@ export interface Entry {
   me: boolean;
   medals?: Medals; // overall: the player's golds, silvers and bronzes (1st, 2nd and 3rd places)
   tester?: true; // has the reward "tester": the app underlines the name
-  master?: true; // has every bonus star there is: the app gives the name a look of its own
+  // The app gives the name a look of its own (blue): on a mode's leaderboard, the player mastered
+  // the stage that opens it; overall and bonus stars: has every bonus star there is (see rank)
+  master?: true;
 }
 
 // The overall ranking: points (pointsAt, in src/ranked/rules.ts: the app shows them too), 0 to 100, smooth in a player's place. On each leaderboard a player
@@ -540,19 +552,26 @@ function rank(index: Index, hidden: Map<string, string>, testers: Set<string>, p
   const average = (p: { score: number; boards: number }) => (p.boards ? p.score / p.boards : TIME_LIMIT);
   overall.sort((a, b) => b.value - a.value || average(a) - average(b));
 
+  // The master's look: on a mode's leaderboard, who mastered the stage that opens it (or has every
+  // bonus star); on the overall and bonus stars leaderboards, only who has every bonus star
   const result = new Map<BoardId, Row[]>();
-  const row = ({ k, id, name, value, games }: Row): Row => {
+  const row = (board: BoardId) => ({ k, id, name, value, games }: Row): Row => {
     const looks = !plain.has(k);
+    const p = index.players[k];
+    const all = (p?.bonus ?? 0) >= ALL_BONUS_STARS;
+    const [mode, difficulty] = board.split("-");
+    const stage = difficulty === undefined ? undefined : unlockDifficulty(mode as RankedMode, Number(difficulty));
+    const master = all || (stage !== undefined && (p?.mastered ?? []).includes(stage));
     return {
       k, id, name, value, games,
       ...(looks && testers.has(k) ? { tester: true as const } : {}),
-      ...(looks && (index.players[k]?.bonus ?? 0) >= ALL_BONUS_STARS ? { master: true as const } : {}),
+      ...(looks && master ? { master: true as const } : {}),
     };
   };
-  for (const [id, list] of boards) result.set(id, list.map(row));
-  result.set("overall", [...overall.map((p) => ({ ...row(p), medals: p.medals })), { ...PETER, value: 0, medals: [0, 0, 0] }]);
+  for (const [id, list] of boards) result.set(id, list.map(row(id)));
+  result.set("overall", [...overall.map((p) => ({ ...row("overall")(p), medals: p.medals })), { ...PETER, value: 0, medals: [0, 0, 0] }]);
 
-  result.set("bonus", bonus.map(row));
+  result.set("bonus", bonus.map(row("bonus")));
   return result;
 }
 
@@ -819,6 +838,9 @@ export async function handle(request: Request, store: KeyValueStore, now = Date.
         player.bonusStars = body.bonusStars;
         player.bonusAt = now;
       }
+      // ... and the stages they mastered (see Player.mastered; not sent by older apps)
+      const mastered: unknown = body.mastered;
+      if (validMastered(mastered)) player.mastered = [...new Set(mastered)].sort((a, b) => a - b);
       // The games: each checked, stored as a batch of their own (a game sent twice is kept twice,
       // and counted once: gamesOf)
       const seen = new Set<string>();

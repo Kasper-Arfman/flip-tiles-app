@@ -275,6 +275,20 @@ describe("a player who mastered the game", () => {
     }
   });
 
+  it("mastered a stage: marked only on the leaderboards that stage opens", async () => {
+    forgetCache();
+    const store = memoryStore();
+    const played = [...games(1, "flips", 4, 20_000), ...games(1, "flips", 6, 20_000), ...games(1, "moves", 5, 20_000)];
+    // (Zeta, difficulty 6, opens flips 6 and moves 5)
+    await post(store, { deviceId: "device-zeta", name: "Zed", games: played, bonusStars: 900, mastered: [6] });
+    await post(store, { deviceId: "device-junk", name: "Jun", games: played, bonusStars: 900, mastered: ["6", 6.5, -1] });
+    const marked = async (id: string) =>
+      (await board(store, id)).entries.filter((e: { master?: true }) => e.master).map((e: { name: string }) => e.name);
+    expect(await marked("flips-6")).toEqual(["Zed"]);
+    expect(await marked("moves-5")).toEqual(["Zed"]);
+    for (const id of ["flips-4", "overall", "bonus"]) expect(await marked(id), id).toEqual([]);
+  });
+
   it("the number of bonus stars is that of the levels in the game", () => {
     const levels = BONUS_TIERS.reduce((n, t) => n + 3 * t.levels.length, 0);
     expect(levels + 2).toBe(ALL_BONUS_STARS); // (2: the final challenge's)

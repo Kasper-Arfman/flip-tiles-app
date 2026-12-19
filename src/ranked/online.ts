@@ -1,13 +1,14 @@
 // The online leaderboards (the server: netlify/leaderboard.ts). Only for a player who joined
-// them (ranked.ts, join): then their name, their random device id, their ranked games and their
-// number of bonus stars (the Bonus stars leaderboard) are sent; nothing else, and nothing at all
+// them (ranked.ts, join): then their name, their random device id, their ranked games, their
+// number of bonus stars (the Bonus stars leaderboard) and the stages they mastered (a blue name on
+// the leaderboards those open) are sent; nothing else, and nothing at all
 // before joining.
 //
 // Offline is normal: games wait on the device (pendingGames) and are sent at the next chance
 // (when the app starts, after each game, when the connection comes back).
 import { Capacitor } from "@capacitor/core";
 import { log } from "../log";
-import { bonusStars } from "../progress";
+import { bonusStars, masteredStages } from "../progress";
 import type { Entry, Reward } from "../../netlify/leaderboard";
 import { clearGames, clearRewards, codesToSend, deviceId, forgetCode, hasJoined, join, keepReward, leave, markUploaded, myStats, pendingGames, playerName, syncRewards } from "./ranked";
 import type { BoardId } from "./rules";
@@ -58,7 +59,10 @@ export function sendGames(always = false): Promise<void> {
           method: "POST",
           // (with the scores and numbers of games shown in the game, which the leaderboards show too,
           // and the bonus stars)
-          body: JSON.stringify({ deviceId: deviceId(), name: playerName(), games, scores: myScores(), bests: myBests(), counts: myCounts(), bonusStars: bonus }),
+          body: JSON.stringify({
+            deviceId: deviceId(), name: playerName(), games, scores: myScores(), bests: myBests(), counts: myCounts(),
+            bonusStars: bonus, mastered: masteredStages(),
+          }),
         });
         sentBonus = bonus;
         // (a refused game is never accepted later: it isn't sent again)

@@ -73,6 +73,13 @@ export const boardId = (mode: RankedMode, difficulty: number): BoardId => `${mod
 export const ALL_BOARDS = (["moves", "flips"] as RankedMode[])
   .flatMap((mode) => DIFFICULTIES[mode].map((d) => boardId(mode, d)));
 
+// The stage (by its difficulty, the fewest flips of its levels) that opens a mode's difficulty:
+//   flips  difficulty d: stage d (4 Delta, 5 Epsilon, 6 Zeta, ..., 12 Mu)
+//   moves  difficulty m: stage 2m - 4, every other stage (4 Delta, 5 Zeta, 6 Theta, 7 Kappa, 8 Mu)
+// A player who mastered that stage (every bonus star of it) has the master's look on that
+// leaderboard (netlify/leaderboard.ts, rank).
+export const unlockDifficulty = (mode: RankedMode, difficulty: number) => (mode === "flips" ? difficulty : 2 * difficulty - 4);
+
 // The points a place on a leaderboard earns, from 1 (1st) to 0 (last), of `players` players (Peter
 // Pathetic, always the last, counts as one): shown times 100, in the lobby; their average over the leaderboards decides Across
 // the Board (netlify/leaderboard.ts, which says more about the curve)

@@ -20,6 +20,8 @@ at the top.
   bar shows when the next hint comes and what kind it is.
 - Names on the leaderboards are unique, and a new name costs 100 coins.
 - Tap any name, your own too, to see their medals.
+- Master a stage (all its bonus stars) and your name turns blue on the leaderboards that stage
+  unlocks. Tap a blue name to see what they mastered.
 - Undo now takes back your taps one by one, in order.
 - The phone's back button does what the back arrow on the screen does.
 - Small fixes and a faster leaderboard.
@@ -38,6 +40,11 @@ Ranked mode
 - [ ] Tap names on every leaderboard, including your own: the medals popup opens, with
       "10 flips, 1m 11s" style lines; Report name only on other players
 - [ ] Open the same player's medals a second time: it shows at once
+- [ ] Master a stage (for real, or in the browser's console: `ft.mastered("zeta")`, then reload so
+      the app sends it): your name is blue on Flips 6 and Moves 5 only, not on the others, Across the Board or
+      Bonus stars. (Stage → leaderboards: flips d is stage d, moves m is stage 2m − 4)
+- [ ] Tap that blue name: the popup says "Master of Zeta" under the name; a player with all
+      5000 bonus stars says "Master of Flip Tiles · every bonus star" on Across the Board
 
 Names
 - [ ] Joining with a name someone already has is refused (capitals don't count)
