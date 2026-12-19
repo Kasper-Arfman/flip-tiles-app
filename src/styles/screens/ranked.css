@@ -888,9 +888,19 @@ html:has(.tip-low) .lesson-tip {
   font-variant-numeric: tabular-nums;
 }
 
-.compare-dialog .compare-table th {
+/* (You on the left, their name on the right, each up to half the width, cut short with an
+   ellipsis beyond that) */
+.compare-dialog .compare-names {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
   padding: 0 0 0.3rem;
   font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.compare-dialog .compare-names span {
+  max-width: 50%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

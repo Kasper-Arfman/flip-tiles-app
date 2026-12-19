@@ -702,8 +702,9 @@ function showCompare(e: Entry, info: PlayerInfo | null) {
         <td class="theirs${better < 0 ? " best" : ""}">${b === undefined ? "–" : as(b)}</td>
       </tr>`;
     }).join("");
-    list.innerHTML = `<table class="compare-table">
-        <thead><tr><th class="mine">You</th><th></th><th class="theirs">${name}</th></tr></thead>
+    // (the names above the table, each up to half its width: no middle head to share it with)
+    list.innerHTML = `<div class="compare-names"><span class="mine">You</span><span class="theirs">${name}</span></div>
+      <table class="compare-table">
         <tbody>${rows}</tbody>
       </table>
       <p class="compare-score">You're ahead on ${plural(ahead, "leaderboard")}, ${name} on ${behind}.</p>`;
