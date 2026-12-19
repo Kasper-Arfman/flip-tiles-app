@@ -1002,8 +1002,8 @@ html:has(.tip-low) .lesson-tip {
 /* (the better side: a flipped tile's mark, the small gold gem of flip-tiles.css, .made-flip) */
 .compare-dialog .compare-table .win-gem {
   display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
+  width: 0.35rem;
+  height: 0.35rem;
   border-radius: 1px;
   background: linear-gradient(135deg, #fff3c4 0%, #ffd24a 45%, #c98a12 100%);
   box-shadow: 0 0 0 1px #4f3400;
