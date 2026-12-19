@@ -716,8 +716,8 @@ function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
         <div class="mine"><span>You</span>${stars(me.bonus)}</div>
         <div class="theirs"><span class="${look(e)}">${name}</span>${stars(them.bonus)}</div>
       </div>
+      <div class="compare-head"><span>Time</span><span>Game mode</span><span>Time</span></div>
       <table class="compare-table">
-        <thead><tr><th class="mine">Time</th><th></th><th class="stat">Game mode</th><th></th><th class="theirs">Time</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
       <div class="compare-line compare-points"><span>${points(them.myPoints)}</span><span class="what">Points</span><span>${points(them.points)}</span></div>`;

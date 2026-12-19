@@ -953,7 +953,7 @@ html:has(.tip-low) .lesson-tip {
   font-size: 0.85rem;
 }
 
-.compare-dialog .compare-names span:not(.bonus-value) {
+.compare-dialog .compare-names span:where(:not(.bonus-value)) {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -985,19 +985,29 @@ html:has(.tip-low) .lesson-tip {
   color: #f1ead6;
 }
 
-/* (the header row: small capitals over the columns, a thin gold line under it) */
-.compare-dialog .compare-table th {
-  padding: 0.45rem 0;
+/* (the column headings: small capitals on the popup itself, just above the panel, like a
+   hiscores page; the middle column as wide as the table's) */
+.compare-dialog .compare-head {
+  display: grid;
+  grid-template-columns: 1fr 34% 1fr;
+  padding: 0 0.5rem 0.3rem;
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #e9c66b;
-  border-bottom: 1px solid #c9a24a;
+  color: #a8842f;
   white-space: nowrap;
 }
 
-.compare-dialog .compare-table tbody tr:nth-child(even) td {
+.compare-dialog .compare-head span:nth-child(2) {
+  text-align: center;
+}
+
+.compare-dialog .compare-head span:last-child {
+  text-align: right;
+}
+
+.compare-dialog .compare-table tr:nth-child(even) td {
   background: rgba(0, 0, 0, 0.12);
 }
 
