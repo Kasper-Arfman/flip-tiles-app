@@ -22,7 +22,7 @@ import { openTopUp } from "./topUp";
 import { isOffensive } from "../ranked/names";
 import type { Entry } from "../../netlify/leaderboard";
 import {
-  FORCE, HINT_AFTER, NAME_MAX, RECOVER_GAMES, pointsAt, SCORE_RATE_END, SCORE_RATE_GAMES, hintsAt, TIME_LIMIT, boardId, formatPoints, formatScore, formatTime, type BoardId,
+  FORCE, HINT_AFTER, HINT_EVERY, NAME_MAX, NEW_BEST_MARGIN, RECOVER_GAMES, pointsAt, SCORE_RATE_END, SCORE_RATE_GAMES, hintsAt, TIME_LIMIT, boardId, formatPoints, formatScore, formatTime, type BoardId,
 } from "../ranked/rules";
 import { isDifficultyOpen, unlockStage } from "../ranked/unlock";
 import { openCodex, pointAt, popup } from "./codex";
@@ -105,9 +105,9 @@ export function rankedLobby(rerender: () => void) {
       <h2>Your record</h2>
       <dl class="ranked-stats">
         <dt>Solved</dt><dd>${stats ? `${stats.wins} of ${stats.games}` : "–"}</dd>
-        <dt class="time-name">Time <button type="button" class="time-help" aria-label="How your time works">?</button></dt><dd class="time-value">${formatScore(stats?.score ?? TIME_LIMIT)}</dd>
+        <dt class="time-name">Time <button type="button" class="time-help" aria-label="How your time works">?</button></dt><dd class="time-value"><span class="time-now">${formatScore(stats?.score ?? TIME_LIMIT)}</span>${
+          stats ? `<span class="best-value">(Your best: ${formatScore(stats.best)})</span>` : ""}</dd>
         <div class="time-row" aria-hidden="true"></div>
-        <dt>Best</dt><dd class="best-value">${formatScore(stats?.best ?? TIME_LIMIT)}</dd>
         <dt>Position</dt><dd class="ranked-position">${!hasJoined()
           ? `<a href="#/ranked/leaderboard">Join the leaderboards</a>`
           : stats ? "…" : "not ranked"}</dd>
@@ -360,6 +360,11 @@ function showUnlock(mode: RankedMode, d: number) {
 
 // --- a game --------------------------------------------------------------------------------
 
+// The symbol of the moves card next to the clock (as a level's goals have their star): a check
+// mark in a circle, empty during the game, stamped gold once solved (the card's "stamped" class)
+const CHECK_ICON = `<svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true">` +
+  `<circle cx="12" cy="12" r="10" /><path d="M7 12.5l3.3 3.3L17 9" /></svg>`;
+
 export function rankedPlay(rerender: () => void) {
   const game = activeGame();
   if (!game) {
@@ -370,10 +375,13 @@ export function rankedPlay(rerender: () => void) {
   const element = screen("ranked-play", `
     ${topbar(`Ranked · ${label(game.mode, game.difficulty)}`, "#/ranked")}
     <div class="clock-row">
-      <div class="ranked-clock" role="timer">0:00</div>
       <div class="hint-bar"><button type="button" class="open-codex"${codexOpen() ? "" : " hidden"}>${BULB} Codex</button></div>
+      <div class="clock-box">
+        <div class="ranked-clock" role="timer">0:00</div>
+        <div class="best-bar" hidden><span class="bar-label"></span><div class="best-fill"></div></div>
+      </div>
+      <p class="ranked-progress">${CHECK_ICON}<span>${game.mode === "flips" ? "Flips" : "Moves"}</span><small class="count">(0/${game.difficulty})</small></p>
     </div>
-    <p class="ranked-progress">${game.mode === "flips" ? "Flips" : "Moves"} <span class="count">(0/${game.difficulty})</span></p>
     ${game.mode === "flips" ? "" : `<p class="available-forces" role="img">Available forces:
       ${forced ? `<span class="force-slots">${Array.from({ length: game.maxForces }, () => `<i class="force-slot filled"></i>`).join("")}</span>` : "none"}</p>`}
     <div class="board-slot"></div>
@@ -431,6 +439,15 @@ export function rankedPlay(rerender: () => void) {
   // The score on this leaderboard before this game (5:00 before the first)
   const scoreBefore = myStats()[boardId(game.mode, game.difficulty)]?.score ?? TIME_LIMIT;
   const bestBefore = myStats()[boardId(game.mode, game.difficulty)]?.best ?? TIME_LIMIT;
+  // A ruler against your own speed: a green bar under the clock that empties when the clock
+  // reaches your score (the Time on your record). The hints' countdown goes first: a bar in the next hint's
+  // color that empties by each next hint (3:00, then every 30 s), from 2:30 at the latest, and as
+  // soon as there's no score bar (the first game: from the start, 3 minutes; past your score: from
+  // then), while the board has hints left.
+  // (what the bar counts down to, small in front of it: "time to beat", "hint ◇")
+  const bestFill = element.querySelector<HTMLElement>(".best-fill")!;
+  const barLabel = element.querySelector<HTMLElement>(".bar-label")!;
+  const bestBar = element.querySelector<HTMLElement>(".best-bar")!;
 
   // The score's change, once the result shows: the old score counts to the new one, then the
   // difference pops in, green when it went down (better), red when it went up (worse)
@@ -460,7 +477,7 @@ export function rankedPlay(rerender: () => void) {
       else {
         box.classList.add("settled"); // (the difference pops in)
         // (a new best, with the difference: what the leaderboards rank by)
-        box.querySelector<HTMLElement>(".new-best")!.hidden = !(best < bestBefore - 50);
+        box.querySelector<HTMLElement>(".new-best")!.hidden = !(best < bestBefore - NEW_BEST_MARGIN);
       }
     };
     value.textContent = formatScore(scoreBefore);
@@ -480,6 +497,8 @@ export function rankedPlay(rerender: () => void) {
     if (won) sound.solved(0.35);
     else sound.lose();
     clock.textContent = formatTime(done.time);
+    // A win stamps the check, gold
+    if (won) element.querySelector(".ranked-progress")!.classList.add("stamped");
     // Won: together with the board's Solved!; lost: at once
     window.setTimeout(() => {
       result.hidden = false;
@@ -499,8 +518,29 @@ export function rankedPlay(rerender: () => void) {
     if (!element.isConnected) return clearInterval(timer);
     const t = elapsed();
     clock.textContent = formatTime(t);
+    {
+      const hasScore = scoreBefore < TIME_LIMIT;
+      const pastScore = hasScore && t >= scoreBefore;
+      // The hints come first, while the board has more: the countdown to the next one from 2:30
+      // at the latest (then 30 seconds to each), and earlier when there's no score bar to show (the
+      // first game: from the start; past your score: from your score)
+      const shown = hintsAt(t, hints.length);
+      const nextHint = HINT_AFTER + shown * HINT_EVERY;
+      const hintFrom = shown ? nextHint - HINT_EVERY : Math.min(hasScore ? scoreBefore : 0, HINT_AFTER - HINT_EVERY);
+      const hintSoon = shown < hints.length && (!hasScore || pastScore || t >= nextHint - HINT_EVERY);
+      const part = (from: number, to: number) => 1 - (t - from) / (to - from);
+      const phase = hintSoon ? "hint" : !hasScore ? "" : !pastScore ? "time" : "slower";
+      bestFill.style.transform = `scaleX(${phase === "hint" ? part(hintFrom, nextHint) : phase === "time" ? part(0, scoreBefore) : 0})`;
+      // (the next hint's color, on the bar and its diamond: gold for a flip, red for a force)
+      bestBar.dataset.next = hintSoon ? hints[shown].kind : "flip";
+      if (bestBar.dataset.phase !== phase) {
+        bestBar.dataset.phase = phase;
+        // (no bar only once the hints are all shown on a first game)
+        bestBar.hidden = phase === "";
+        barLabel.innerHTML = { hint: `hint <i class="hint-diamond"></i>`, time: "time to beat", slower: "", "": "" }[phase];
+      }
+    }
     const n = hintsAt(t, hints.length);
-    if (n > 0) element.classList.add("hinting");
     if (n !== hintsShown) {
       if (n > hintsShown) sound.hint();
       hintsShown = n;
@@ -570,18 +610,19 @@ const NAME_REFUSED = "That name can't be used on the leaderboards. Please pick a
 const NAME_TAKEN = "Someone else has that name. Please pick another one.";
 const NAME_OFFLINE = "Couldn't reach the server. Check your connection and try again.";
 
-// A player's medals on Across the Board (a tap on their medals or name): each 1st, 2nd and 3rd
+// A player's medals (a tap on their name on any leaderboard, or their medals): each 1st, 2nd and 3rd
 // place, by kind ("4 moves · 2.34s"), and Report for someone else's name
 function showMedals(e: Entry, refresh: () => void) {
   const others = !e.me && e.id !== PETER_ID;
-  const dialog = popup("report-dialog medals-dialog", `<h2 class="${look(e)}">${escape(e.name)}</h2>`, `
-    <div class="medal-list"><p class="ranked-label">Loading…</p></div>
-    ${others ? `<div class="dialog-buttons"><button type="button" class="report-name">Report name</button></div>` : ""}`);
+  // (Report name: in the title, right after the name)
+  const dialog = popup("report-dialog medals-dialog", `<h2 class="medals-title"><span class="${look(e)}">${escape(e.name)}</span>${
+    others ? `<button type="button" class="report-name">Report name</button>` : ""}</h2>`, `
+    <div class="medal-list"><p class="ranked-label">Loading…</p></div>`);
   const list = dialog.querySelector<HTMLElement>(".medal-list")!;
   const where = (board: BoardId | "bonus", value: number) => {
-    if (board === "bonus") return `Bonus stars · ${value}`;
+    if (board === "bonus") return `Bonus stars, ${value}`;
     const [mode, d] = board.split("-");
-    return `${label(mode as RankedMode, Number(d))}, ${MODE_NAMES[mode as RankedMode].toLowerCase()} · ${formatScore(value)}`;
+    return `${label(mode as RankedMode, Number(d))}, ${formatScore(value)}`; // ("10 flips, 1m 11s")
   };
   fetchMedals(e.id).then(({ medals }) => {
     const kinds = MEDAL_KINDS.map((kind, i) => {
@@ -739,7 +780,8 @@ export function rankedLeaderboard(rerender: () => void) {
       list.querySelector(".page-top")?.addEventListener("click", () => turnTo(0));
       // Around me: your place in the middle of the page
       list.querySelector(".page-me")?.addEventListener("click", () => turnTo(Math.max(0, data.me!.rank - 1 - Math.floor(PAGE / 2))));
-      // (Across the Board: a name or the medals open the player's medals, with Report there)
+      // (on every leaderboard: a name, and on Across the Board the medals too, open the player's
+      // medals, with Report there; a name you hid: show it again)
       const shown = [...data.entries, ...(data.me ? [data.me] : [])];
       for (const button of list.querySelectorAll<HTMLButtonElement>("button.medal-button")) {
         button.addEventListener("click", () => showMedals(shown.find((e) => e.rank === Number(button.dataset.rank))!, () => void show()));
@@ -747,10 +789,8 @@ export function rankedLeaderboard(rerender: () => void) {
       for (const button of list.querySelectorAll<HTMLButtonElement>("button.name")) {
         button.addEventListener("click", () => {
           const id = button.dataset.id!;
-          const entry = shown.find((e) => e.id === id);
-          if (overall && entry && !isReported(id)) showMedals(entry, () => void show());
-          else if (isReported(id)) confirmReveal(id, () => void show());
-          else confirmReport(id, button.dataset.name!, () => void show());
+          if (isReported(id)) confirmReveal(id, () => void show());
+          else showMedals(shown.find((e) => e.id === id)!, () => void show());
         });
       }
       // When the server last worked the leaderboards out (in the phone's own time; another day: with

@@ -48,6 +48,13 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
     `hintSolution` in `puzzles.ts`, its moves in a random order), marked like the hints on the levels;
   - the Codex stays open (the clock keeps running), at the top right, as on a level; the back
     arrow gives up, after asking ("Leave? It counts as a loss.");
+  - a ruler against your own speed: a thin green bar under the clock ("time to beat") empties when
+    the clock reaches your score (the time on your record). The
+    hints go first: the bar takes the next hint's color (gold for a flip, red for a force), with
+    "hint" and that hint's diamond in front of it, and empties by each next hint (3:00, then every
+    30 seconds) while the board has hints left, from 2:30 at the latest, and earlier when there's
+    no score bar (past your score: from then; the first game of a leaderboard: from the start, 3
+    minutes). The moves card next to the clock has an empty check that a win stamps gold;
   - the *score* is a weighted average time that starts at 5:00 and
     moves part of the way to each game's time: 40% for the first game, sliding down to 10% at game 15 and from then on (`scoreRate`), so a new player starts at the bottom, climbing
     takes many good games, and newer games count a little more (`scoreRate` in `rules.ts`).
@@ -72,8 +79,8 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
     *Points*, with a *?* that shows what some places give), and overall is the
     average over all leaderboards that have players, one not played counting 0. The *Bonus stars*
     leaderboard counts as one of them too. Medals: the 1st, 2nd and 3rd places of every
-    leaderboard, shown but not deciding the order. On Across the Board a tap on a player's medals
-    (or name) shows which they are, by kind ("4 moves, fewest moves · 2.34s"), with *Report name*
+    leaderboard, shown but not deciding the order. A tap on a player's name on any leaderboard (or
+    their medals on Across the Board) shows which they are, by kind ("10 flips, 1m 11s"), with *Report name*
     for someone else's (the server's `/player`). Times are shown in seconds, or minutes and seconds;
   - *Peter Pathetic*, a made-up player, is on every leaderboard with the worst score (5:00, no
     games), so none is empty; he counts as a player for the points, so every real player earns some; he always comes last overall (`netlify/leaderboard.ts`);

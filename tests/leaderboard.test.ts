@@ -365,6 +365,33 @@ describe("the workhorse", () => {
     expect(lb.entries.map((e: { name: string }) => e.name)).toEqual(["Que", "Ue", PETER_NAME]);
   });
 
+  it("one run at a time: a second one at the same moment does nothing, and no player is left out", async () => {
+    await rebuild(store);
+    for (let i = 0; i < 20; i++) await post(store, { deviceId: `device-lock${i}`, name: `Lock ${i}`, games: games(1, "moves", 4, 20_000 + i) });
+    const results = await Promise.all([rebuild(store), rebuild(store), rebuild(store)]);
+    expect(results.filter((r) => r.busy)).toHaveLength(2);
+    const lb = await handle(new Request(`${URL_BASE}/leaderboard?board=moves-4`), store).then((r) => r.json());
+    expect(lb.players).toBe(21);
+    expect(store.data.has("lock")).toBe(false);
+    // (a lock left by a run that crashed is taken over after a minute)
+    store.data.set("lock", String(Date.now() - 61_000));
+    await post(store, { deviceId: "device-late", name: "Late", games: games(1, "moves", 4, 1_000) });
+    expect((await rebuild(store)).busy).toBeUndefined();
+  });
+
+  it("an app from before (no /name, no bests): joins with its games, a taken name gets a number it is told", async () => {
+    await post(store, { deviceId: "device-newer", name: "Ann", games: [] });
+    const older = await post(store, { deviceId: "device-older", name: "Ann", games: games(2, "moves", 4, 30_000),
+      scores: { "moves-4": 200_000 }, counts: { "moves-4": 2 } });
+    expect(older).toMatchObject({ name: "Ann 2", rejected: [] });
+    expect(older.accepted).toHaveLength(2);
+    // (a new name someone else has: it keeps its own; the best: its current score when lower than its games')
+    expect((await post(store, { deviceId: "device-older", name: "Ann", games: [], scores: { "moves-4": 150_000 } })).name).toBe("Ann 2");
+    const lb = await board(store, "moves-4", "device-older");
+    expect(lb.me).toMatchObject({ name: "Ann 2", games: 2 });
+    expect(lb.me.value).toBeLessThanOrEqual(150_000);
+  });
+
   it("with nothing to do: reads, writes nothing", async () => {
     await post(store, { deviceId: "device-idle", name: "Idle", games: games(2, "moves", 4, 20_000) });
     await rebuild(store);

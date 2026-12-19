@@ -83,6 +83,7 @@ export interface KeyValueStore {
 //   lb/<board>              * a leaderboard in full, every player (for "you" and any page)
 //   view/<board>            its top VIEW, ready to send: what most requests read
 //   status                  the workhorse's state: how far along a conversion is (tiny: read every run)
+//   lock                    a run of the workhorse is busy (see rebuild)
 //   names/<name>            a name taken (in small letters, see nameKey): the hash of the player who has it
 //   reports/<id>            the reports on a player's name (by public id)
 //   codes/<code>            a promo code (see Code)
@@ -574,10 +575,36 @@ const entryOf = (r: Row, i: number, me = false): Entry => ({
 //      the queue deleted: a run cut off halfway leaves it to be handled again (each summary is
 //      the whole player, so handling one twice changes nothing).
 // Nothing in the queue and nothing to convert: one small file read, and done.
+// One run at a time (the schedule, and a request that finds no leaderboards yet, may start one at
+// the same moment): two runs would each read the index before the other stored it, and the one
+// storing last would leave out what the other handled. A run that finds another one busy does
+// nothing. (The lock of a run that crashed is taken over after LOCK_MS.)
 export async function rebuild(
   store: KeyValueStore, now = Date.now(),
-  { live, budget = BUDGET_MS }: { live?: KeyValueStore; budget?: number } = {},
-) {
+  options: { live?: KeyValueStore; budget?: number } = {},
+): Promise<{ changed: number; waiting: number; busy?: true }> {
+  // (nothing to do: no lock needed; one small file and a list read)
+  const status: Status | null = JSON.parse((await store.get(STATUS)) ?? "null");
+  if (status && status.ranking === RANKING && status.reindex === undefined && status.names === undefined && !options.live &&
+    !(await store.list(QUEUE)).length) return { changed: 0, waiting: 0 };
+  if (!(await lock(store))) return { changed: 0, waiting: 0, busy: true };
+  try {
+    return await work(store, now, options);
+  } finally {
+    await store.delete(LOCK);
+  }
+}
+
+const LOCK = "lock";
+const LOCK_MS = 60_000;
+async function lock(store: KeyValueStore): Promise<boolean> {
+  if (await store.claim(LOCK, String(Date.now()))) return true;
+  if (Date.now() - Number(await store.get(LOCK)) < LOCK_MS) return false;
+  await store.delete(LOCK); // (left by a run that crashed)
+  return store.claim(LOCK, String(Date.now()));
+}
+
+async function work(store: KeyValueStore, now: number, { live, budget = BUDGET_MS }: { live?: KeyValueStore; budget?: number }) {
   const deadline = Date.now() + budget;
   const time = () => Date.now() < deadline;
   const status: Status = JSON.parse((await store.get(STATUS)) ?? "null") ?? { ranking: 0, reindex: "", names: 0 };

@@ -127,6 +127,9 @@ export function lossPenalty(score: number, w = SCORE_RATE_END): number {
   return Math.min(f, TIME_LIMIT);
 }
 
+// How much lower a best must be to show "New personal best!" after a game (ms)
+export const NEW_BEST_MARGIN = 50;
+
 // The games added up per leaderboard (best: the lowest score after any of them)
 export function statsOf(games: GameRecord[]): Partial<Record<BoardId, Stats>> {
   const stats: Partial<Record<BoardId, Stats>> = {};

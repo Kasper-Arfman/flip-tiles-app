@@ -158,9 +158,16 @@ export function savedLeaderboard(board: BoardId, offset: number): Leaderboard | 
 // "offensive". Throws when the server can't be reached: a name needs a connection.
 export async function claimName(name: string): Promise<"ok" | "taken" | "offensive"> {
   await sending; // (not while games are on their way with the old name)
-  const answer = await call("/name", { method: "POST", body: JSON.stringify({ deviceId: deviceId(), name }) });
+  let answer: { ok: boolean; name?: string; reason?: string };
+  try {
+    answer = await call("/name", { method: "POST", body: JSON.stringify({ deviceId: deviceId(), name }) });
+  } catch (error) {
+    // A server from before names were unique (no /name: 404): the name as before, sent with the games
+    if (!String(error).startsWith("Error: 404")) throw error;
+    answer = { ok: true, name };
+  }
   if (!answer.ok) return answer.reason === "offensive" ? "offensive" : "taken";
-  join(answer.name);
+  join(answer.name!);
   return "ok";
 }
 
