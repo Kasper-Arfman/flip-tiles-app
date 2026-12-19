@@ -851,7 +851,7 @@ html:has(.tip-low) .lesson-tip {
    medal under its head) */
 /* (some room between the medals and Report and Compare, or Back in Compare) */
 .medals-dialog .dialog-buttons {
-  margin-top: 1.2rem;
+  margin-top: 0.7rem;
 }
 
 .medals-dialog .medal-table {
