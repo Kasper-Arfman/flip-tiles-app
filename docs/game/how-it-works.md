@@ -84,7 +84,7 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
     for someone else's (the server's `/player`; your own name too). The last 50 players looked
     at are saved on the device (`savedPlayer` in `online.ts`), so the popup shows them at once
     and updates when the server answers. Someone else's popup has *Compare* at the bottom: you and
-    them side by side, You | the leaderboard | them, every leaderboard either of you is on (Bonus
+    them side by side, You | the leaderboard | them, every leaderboard in the game (Bonus
     stars first), the better score in green with an arrow pointing at it, and how many each of
     you leads (`showCompare`; their bests and bonus stars come with their medals from `/player`,
     yours from the device). Times are shown in seconds, or minutes and seconds;

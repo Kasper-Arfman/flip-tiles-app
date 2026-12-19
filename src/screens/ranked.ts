@@ -668,7 +668,7 @@ function showMedals(e: Entry, board: BoardId, refresh: () => void) {
 }
 
 // You and another player side by side, like a game's compare-hiscores: three columns, You |
-// the leaderboard | them, every leaderboard either of you is on (Bonus stars first), and an arrow
+// the leaderboard | them, every leaderboard in the game (Bonus stars first), and an arrow
 // in the middle pointing at whoever is better there (a lower time; more bonus stars; one who isn't
 // on it loses). Yours from this device, theirs from the server (info: as shown in their medals
 // popup, else fetched here).
@@ -689,9 +689,11 @@ function showCompare(e: Entry, info: PlayerInfo | null) {
     ];
     let ahead = 0;
     let behind = 0;
-    const rows = stats.filter(([, a, b]) => a !== undefined || b !== undefined).map(([what, a, b, as, lower]) => {
-      // (who is better: 1 you, -1 them, 0 the same)
-      const better = a === undefined ? -1 : b === undefined ? 1 : a === b ? 0 : (a < b) === lower ? 1 : -1;
+    // (every leaderboard, also the ones neither of you is on: "–" on both sides, no arrow)
+    const rows = stats.map(([what, a, b, as, lower]) => {
+      // (who is better: 1 you, -1 them, 0 the same or neither there)
+      const better = a === undefined && b === undefined ? 0
+        : a === undefined ? -1 : b === undefined ? 1 : a === b ? 0 : (a < b) === lower ? 1 : -1;
       if (better > 0) ahead++;
       if (better < 0) behind++;
       return `<tr>
@@ -700,13 +702,11 @@ function showCompare(e: Entry, info: PlayerInfo | null) {
         <td class="theirs${better < 0 ? " best" : ""}">${b === undefined ? "–" : as(b)}</td>
       </tr>`;
     }).join("");
-    list.innerHTML = rows
-      ? `<table class="compare-table">
-          <thead><tr><th class="mine">You</th><th></th><th class="theirs">${name}</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-        <p class="compare-score">You're ahead on ${plural(ahead, "leaderboard")}, ${name} on ${behind}.</p>`
-      : `<p class="ranked-label">Neither of you is on a leaderboard yet.</p>`;
+    list.innerHTML = `<table class="compare-table">
+        <thead><tr><th class="mine">You</th><th></th><th class="theirs">${name}</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <p class="compare-score">You're ahead on ${plural(ahead, "leaderboard")}, ${name} on ${behind}.</p>`;
   };
   if (info) show(info);
   else fetchPlayer(e.id).then(show, () => (list.innerHTML = `<p class="ranked-label">Comparing needs a connection.</p>`));

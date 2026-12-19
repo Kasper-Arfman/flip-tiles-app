@@ -43,6 +43,7 @@ Ranked mode
       the medals in a table (leaderboard on the left, time lined up on the right); Report and Compare side by side at the bottom, only on other players
 - [ ] Open the same player's medals a second time: it shows at once
 - [ ] Someone else's popup has Compare at the bottom (yours doesn't): You | leaderboard | them,
+      every game mode listed (also ones neither of you played: "–"),
       Bonus stars first, the better score green with an arrow at it, "You're ahead on N
       leaderboards, Name on M" under it; your times match your record in the lobby (best)
 - [ ] Master a stage (for real, or in the browser's console: `ft.mastered("zeta")`, then reload so
