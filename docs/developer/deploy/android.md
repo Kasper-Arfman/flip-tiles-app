@@ -5,7 +5,8 @@ The workflow `.github/workflows/release-android.yml` then:
 
 1. runs the release check (`npm run release-check`: no test build, real ad ids, privacy contact, ...)
    and the tests;
-2. takes the version from the tag (`v1.2.3` → `1.2.3`, build number `10203`) and builds the game;
+2. takes the version from the tag (`v1.2.3` → `1.2.3`; the build number is 20000 + the run's number,
+   so it is higher with every run) and builds the game;
 3. builds the Android app bundle (`.aab`) and **signs it with your upload key**, from GitHub secrets;
 4. attaches the `.aab` to the GitHub release;
 5. uploads it to Google Play's **internal testing** track.
@@ -51,8 +52,8 @@ The shortest way from "account verified, secrets set" to the app in the Play Con
 
 From now on it is automatic. For every next version:
 
-1. A new tag, higher than the last (`v1.0.1`, `v1.1.0`, ...): the stores refuse a build number
-   they already have.
+1. A new tag, higher than the last (`v1.0.1`, `v1.1.0`, ...). (The build number takes care of
+   itself: 20000 + the run's number, so test builds of a version don't use up version numbers.)
 2. Pre-release for test builds, a normal release for a store version (the release check then
    runs).
 3. The run uploads to internal testing by itself (`scripts/play-upload.mjs`). If its summary says
@@ -161,8 +162,8 @@ still works as before.
 ## Making a release
 
 1. Everything committed and pushed to `main`, the checks green (the *Checks* workflow).
-2. GitHub → *Releases → Draft a new release* → a new tag `v1.2.3` (higher than the last: the
-   stores refuse an equal or lower build number), a title, what's new.
+2. GitHub → *Releases → Draft a new release* → a new tag `v1.2.3` (higher than the last
+   release), a title, what's new.
 3. *Publish release*. Follow it under *Actions*. Both the Android and the [iOS](ios.md) workflow
    start.
 4. When it is green: try the internal testing version on your phone, then promote it in the Play

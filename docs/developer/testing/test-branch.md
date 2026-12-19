@@ -26,7 +26,7 @@ live site, and your game shows the real leaderboards.
 
 ## Step by step
 
-1. Bring the branches in, and raise the version (see *Version numbers* below):
+1. Bring the branches in (and set the version of the next release: *Version numbers* below):
    ```sh
    git checkout test
    git merge main              # first, so the test starts from the current version
@@ -53,18 +53,28 @@ layout, so that copy is the way back.
 
 ## Version numbers
 
-Google Play takes every build number (`versionCode`, made from the version: 1.1.3 is 10103) only
-once, also on internal testing, and only ever higher. So:
+An app has two numbers:
 
-- **Before each upload from `test`, raise the version** on `test` (`npm version patch
-  --no-git-tag-version`, then `node scripts/sync-version.mjs`, commit, push). A run with a version
-  Play already has builds fine but its upload is refused (the run's summary says so).
-- **The real release must be higher than the last test upload**: tested as 1.1.3, release v1.1.4
-  (or v1.2.0). The release's tag sets that version.
-- A test build is *named* `1.1.3-test`: on Google Play (the release in internal testing) and at
-  the bottom of the game's home screen. Only the name: the build number stays a plain number (both
-  stores insist), and on iOS App Store Connect shows 1.1.3 (the game itself still says -test).
-  iOS also needs no new version per upload: each run gets a build number of its own.
+- **The version** (1.1.3): what players see. You choose it, in `package.json` on `test`: the
+  version the next release will have. It stays the same through all the tests.
+- **The build number**: what the stores compare. Every upload needs a higher one than the last
+  (Google Play takes each only once, also on internal testing). It takes care of itself: the
+  workflow's run number (*Release Android #15*) plus 20000, so every run is one higher, test or
+  release (`scripts/sync-version.mjs`).
+
+For example, with 1.1.2 live (build 10102) and 1.1.3 coming:
+
+| Upload | Version name | Build number |
+| --- | --- | --- |
+| test 1 (run #15) | 1.1.3-test | 20015 |
+| test 2 (run #16) | 1.1.3-test | 20016 |
+| the release, from `main` (run #17) | 1.1.3 | 20017 |
+
+So players get 1.1.3, however many tests it took. A test build is *named* `-test`: on Google Play
+(the release in internal testing) and at the bottom of the game's home screen. Only the name; on
+iOS App Store Connect shows 1.1.3 (the game itself still says -test), and its build numbers come
+from the run the same way. (*Re-run* of a run whose upload went through keeps its number, so Play
+refuses it: start a new run instead.)
 
 **Never promote a test build to production** (Play Console: internal testing → *Promote
 release*). It talks to the test server: every player's games would go to the test leaderboards.

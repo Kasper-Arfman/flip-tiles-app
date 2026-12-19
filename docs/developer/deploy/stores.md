@@ -73,10 +73,12 @@ purchase is credited once (by its transaction id), and *Reset progress* gives bo
 **Version numbers.** One place: `"version"` in `package.json` (now `1.0.0`). `npm run sync` (and
 so `npm run android`, `npm run ios`, `npm run release`) writes it into both native projects
 (`scripts/sync-version.mjs`): the version players see (`1.0.0`) and the build number the stores
-compare (`10000`: 10000 x major + 100 x minor + patch). Both stores refuse an upload whose
-build number isn't higher than the last, so raise the version before every upload:
-`npm version patch` (1.0.0 → 1.0.1; `minor` and `major` for bigger steps). It shows at the
-bottom of the home screen.
+compare. Both stores refuse an upload whose build number isn't higher than the last; the release
+workflows on GitHub make it from the run's number (Android: 20000 + the run; iOS: the version's
+code with the run after it), so one version can be uploaded as often as needed: tests first, then
+the release, and players only see the version you released. Raise the version when you start on
+the next release: `npm version patch` (1.0.0 → 1.0.1; `minor` and `major` for bigger steps). It
+shows at the bottom of the home screen.
 
 **Releasing.** `npm run release` runs, in order: the release check (`scripts/release-check.mjs`:
 stops when `TEST_BUILD` or `DEV_MODE` is on, the privacy policy has no contact yet, an AdMob id is

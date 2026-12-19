@@ -42,8 +42,11 @@ jobs:
       # A build of the `test` branch (run by hand from it, or a release made from it) talks to the
       # test server, test--<site>: its games stay off the real leaderboards. Every other build: the
       # live site (docs/developer/testing/test-branch.md)
+      # The build number: 20000 + this run's number, higher with every run (scripts/sync-version.mjs),
+      # so the same version can be uploaded again (tests first, then the release)
       - run: npm run sync
         env:
+          ANDROID_RUN: ${{ github.run_number }}
           VITE_SERVER_URL: ${{ (github.ref_name == 'test' || github.event.release.target_commitish == 'test') && 'https://test--fliptilespuzzle.netlify.app' || '' }}
 
       - name: Signed app bundle
