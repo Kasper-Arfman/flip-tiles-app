@@ -849,6 +849,11 @@ html:has(.tip-low) .lesson-tip {
 
 /* (a table: the leaderboards in one column, the scores right-aligned in the next, each kind of
    medal under its head) */
+/* (some room between the medals and Report and Compare, or Back in Compare) */
+.medals-dialog .dialog-buttons {
+  margin-top: 1.2rem;
+}
+
 .medals-dialog .medal-table {
   width: 100%;
   border-collapse: collapse;
