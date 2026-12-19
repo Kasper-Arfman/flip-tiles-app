@@ -701,23 +701,21 @@ function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
       const better = a === undefined && b === undefined ? 0
         : a === undefined ? -1 : b === undefined ? 1 : a === b ? 0 : (a < b) === lower ? 1 : -1;
       const bonus = what === "Bonus stars";
-      return `<tr class="${bonus ? "bonus-row" : first ? "group-start" : ""}">
-        <td class="mine${better > 0 ? " best" : ""}"><span class="val">${a === undefined ? "–" : as(a)}</span></td>
+      return `<tr${first ? ` class="group-start"` : ""}>
+        <td class="mine">${a === undefined ? "–" : as(a)}</td>
         <td class="arrow">${better > 0 ? `<i class="win-gem"></i>` : ""}</td>
-        <td class="stat">${bonus ? `<span class="master">${what}</span>` : what}</td>
+        <td class="stat"><span class="${bonus ? "master" : "gold-shine"}">${what}</span></td>
         <td class="arrow">${better < 0 ? `<i class="win-gem"></i>` : ""}</td>
-        <td class="theirs${better < 0 ? " best" : ""}"><span class="val">${b === undefined ? "–" : as(b)}</span></td>
+        <td class="theirs">${b === undefined ? "–" : as(b)}</td>
       </tr>`;
     }).join("");
     // (the names above the table, each up to half its width: no middle head to share it with)
     // (under each name their points on Across the Board, both from the server, as of the same
     // moment; "–": not on it, or you haven't joined)
     const points = (p: number | undefined) => `<small>${p === undefined ? "–" : p.toFixed(2)} points</small>`; // ("83.04")
-    // (two name plates facing each other, VS between them)
     list.innerHTML = `<div class="compare-names">
-        <div class="plate mine"><span>You</span>${points(them.myPoints)}</div>
-        <b class="vs" aria-label="versus">VS</b>
-        <div class="plate theirs"><span class="${look(e)}">${name}</span>${points(them.points)}</div>
+        <div class="mine"><span>You</span>${points(them.myPoints)}</div>
+        <div class="theirs"><span class="${look(e)}">${name}</span>${points(them.points)}</div>
       </div>
       <table class="compare-table">
         <tbody>${rows}</tbody>

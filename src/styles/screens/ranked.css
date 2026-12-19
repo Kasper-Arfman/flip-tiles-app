@@ -760,6 +760,17 @@ html:has(.tip-low) .lesson-tip {
   animation: master-shine 6s ease-in-out infinite;
 }
 
+/* Compare's leaderboards ("4 flips"): the same shine, in gold (and Bonus stars in the sapphire
+   above) */
+.compare-dialog .gold-shine {
+  background: linear-gradient(90deg, #a86f08, #d99a12 33.3%, #d99a12 44%, #ffe9a3 50%, #a86f08 56%, #a86f08 66.7%, #d99a12) 100% 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 700;
+  animation: master-shine 6s ease-in-out infinite;
+}
+
 @keyframes master-shine {
   0%, 55% { background-position: 100% 0; }
   100% { background-position: 0 0; }
@@ -767,6 +778,10 @@ html:has(.tip-low) .lesson-tip {
 
 @media (prefers-reduced-motion: reduce) {
   :is(.leaderboard-list .name, .welcome strong, .medals-dialog span).master {
+    animation: none;
+  }
+
+  .compare-dialog .gold-shine {
     animation: none;
   }
 }
@@ -905,75 +920,47 @@ html:has(.tip-low) .lesson-tip {
   white-space: nowrap;
 }
 
-/* Compare (showCompare): two name plates facing each other with VS between them, then the
-   table: You | the leaderboard | them, a gold gem and a soft gold wash on the better side */
+/* Compare (showCompare): You | the leaderboard | them, a gold gem on the better side */
 
-/* (the plates: yours pale gold, as your own row on a leaderboard; theirs a cool grey. Each up to
-   half the width, a long name cut short. They stay at the top while the table scrolls.) */
+/* (You on the left, their name on the right, each with their points under it, each up to half
+   the width, cut short beyond that; at the top while the table scrolls under it) */
 .compare-dialog .compare-names {
   position: sticky;
   top: 0;
   z-index: 1;
   display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.1rem 0 0.6rem;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.5rem 0.4rem;
   background: var(--card);
+  font-size: 0.95rem;
 }
 
-.compare-dialog .plate {
-  flex: 1 1 0;
-  min-width: 0;
+.compare-dialog .compare-names > div {
   display: flex;
   flex-direction: column;
-  padding: 0.45rem 0.7rem;
-  border-radius: 12px;
+  max-width: 50%;
+  min-width: 0;
 }
 
-.compare-dialog .plate.mine {
-  background: linear-gradient(135deg, #fff6df, #fbe6b8);
-  box-shadow: inset 0 0 0 1px rgba(201, 138, 18, 0.25);
-}
-
-.compare-dialog .plate.theirs {
+.compare-dialog .compare-names .theirs {
   align-items: flex-end;
   text-align: right;
-  background: linear-gradient(225deg, #f3f5f9, #e2e7ef);
-  box-shadow: inset 0 0 0 1px rgba(19, 41, 77, 0.12);
 }
 
-.compare-dialog .plate span {
+.compare-dialog .compare-names span {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 1rem;
   font-weight: 400; /* (also a master's name: the leaderboards are bold here) */
-  color: var(--navy);
 }
 
-.compare-dialog .plate small {
-  color: #6b7280;
-  font-size: 0.78rem;
+.compare-dialog .compare-names small {
+  color: var(--muted);
+  font-size: 0.8rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-}
-
-/* (VS: a round navy badge in the game's chunky font, between the plates) */
-.compare-dialog .vs {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 2.1rem;
-  height: 2.1rem;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #2c4a7c, var(--navy));
-  box-shadow: 0 2px 6px rgba(19, 41, 77, 0.35), 0 0 0 2px var(--card);
-  color: #ffd24a;
-  font-family: var(--title-font);
-  font-size: 0.95rem;
-  font-weight: 400;
-  letter-spacing: 0.02em;
 }
 
 /* (the table: a white card with a soft shadow, hairlines between the rows) */
@@ -1000,11 +987,7 @@ html:has(.tip-low) .lesson-tip {
   border-top: none;
 }
 
-/* (Bonus stars: a light blue band of its own; each mode's first row a little air above it) */
-.compare-dialog .compare-table .bonus-row td {
-  background: linear-gradient(180deg, #f3f8ff, #e8f1fd);
-}
-
+/* (each mode's first row: a little air above it) */
 .compare-dialog .compare-table .group-start td {
   border-top: 6px solid #f1efe9;
 }
@@ -1017,18 +1000,6 @@ html:has(.tip-low) .lesson-tip {
 .compare-dialog .compare-table .theirs {
   padding-right: 0.5rem;
   text-align: right;
-}
-
-/* (the value in a pill, so the better one can get a soft gold wash) */
-.compare-dialog .compare-table .val {
-  display: inline-block;
-  padding: 0.1rem 0.4rem;
-  border-radius: 999px;
-}
-
-.compare-dialog .compare-table .best .val {
-  background: linear-gradient(135deg, rgba(255, 226, 122, 0.55), rgba(255, 210, 74, 0.3));
-  box-shadow: inset 0 0 0 1px rgba(201, 138, 18, 0.3);
 }
 
 /* (five columns: you, a gem, the leaderboard, a gem, them: each gem in a column of its own, so
