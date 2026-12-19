@@ -24,6 +24,15 @@ pointed at the test server only when it is made *from the branch `test`* (the re
 set `VITE_SERVER_URL` then, `src/ranked/online.ts`). Built from `main`, the same code talks to the
 live site, and your game shows the real leaderboards.
 
+## Once: let the app reach the test server
+
+Netlify can put every deploy but the live site behind a login (*visitor access*, often on by
+default). A browser where you're logged in to Netlify gets through; the app can't, and then says
+the leaderboards are offline (the server answers 401). On
+[app.netlify.com](https://app.netlify.com): the site → *Project configuration → Access & security
+→ Visitor access* (site protection): off for the deploys that aren't live. Anyone who knows the
+test address can then open it; their games only reach the test store.
+
 ## Step by step
 
 1. Bring the branches in (and set the version of the next release: *Version numbers* below):
