@@ -39,7 +39,12 @@ jobs:
       - name: Version from the tag
         if: github.event_name == 'release'
         run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
+      # A build of the `test` branch (run by hand from it, or a release made from it) talks to the
+      # test server, test--<site>: its games stay off the real leaderboards. Every other build: the
+      # live site (docs/developer/testing/test-branch.md)
       - run: npm run sync
+        env:
+          VITE_SERVER_URL: ${{ (github.ref_name == 'test' || github.event.release.target_commitish == 'test') && 'https://test--fliptilespuzzle.netlify.app' || '' }}
 
       - name: Signed app bundle
         env:
@@ -77,9 +82,13 @@ jobs:
           RESULT: ${{ steps.play.outputs.result }}
           REASON: ${{ steps.play.outputs.reason }}
           UNSENT: ${{ steps.play.outputs.unsent }}
+          TEST_SERVER: ${{ github.ref_name == 'test' || github.event.release.target_commitish == 'test' }}
         run: |
           {
             echo "## Android ${GITHUB_REF_NAME}"
+            if [ "$TEST_SERVER" = "true" ]; then
+              echo "A **test build**: its leaderboards are the test server's (https://test--fliptilespuzzle.netlify.app). Keep it to internal testing."
+            fi
             if [ "$RESULT" = "completed" ] && [ "$UNSENT" = "true" ]; then
               echo "Uploaded to Google Play, **internal testing**, but **not sent for review yet**: Play Console → Publishing overview → send the changes for review."
             elif [ "$RESULT" = "completed" ]; then

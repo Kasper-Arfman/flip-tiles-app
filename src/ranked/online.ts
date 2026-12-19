@@ -14,8 +14,10 @@ import type { BoardId } from "./rules";
 import { HIDDEN_NAME } from "./names";
 
 // Where the site is. On the web: the site the game came from. In the apps: this address, the
-// Netlify site (set it before a release: npm run release-check reminds you).
-export const SERVER_URL = "https://fliptilespuzzle.netlify.app";
+// Netlify site (set it before a release: npm run release-check reminds you). A build of the
+// `test` branch is pointed at the test server instead (VITE_SERVER_URL, set by the release
+// workflows: docs/developer/testing/test-branch.md), so its games stay off the real leaderboards.
+export const SERVER_URL = import.meta.env.VITE_SERVER_URL || "https://fliptilespuzzle.netlify.app";
 // (While developing: the server at the page's own address, which is the local one under
 // `npm run serve`, so tests never reach the live leaderboards; plain `npm run dev` has none.)
 const api = (path: string) => `${Capacitor.isNativePlatform() ? SERVER_URL : "."}/api/ranked${path}`;

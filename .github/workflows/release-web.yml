@@ -3,7 +3,8 @@
 # and iOS apps are built: the web version, its pages (support.html, privacy.html) and
 # the leaderboards' server (netlify/functions). Setup and the secrets it needs:
 # docs/developer/deploy/web.md.
-# A pre-release is not deployed: it is a test build, and the live site is for players.
+# A pre-release is not deployed: it is a test build, and the live site is for players. (Except one
+# from the `test` branch: that one goes to the test server, test--<site>.netlify.app.)
 name: Release website
 
 on:
@@ -13,7 +14,7 @@ on:
 
 jobs:
   web:
-    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.release.prerelease }}
+    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.release.prerelease || github.event.release.target_commitish == 'test' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -35,18 +36,28 @@ jobs:
       # Builds the site (netlify.toml says how) and puts it online as a *draft*: at an address of
       # its own, not the live site yet. Inspect it there, then publish it on Netlify (Deploys ->
       # this deploy -> "Publish deploy"). The live site doesn't change until then.
+      # From the `test` branch: always at the same address, test--<site>.netlify.app (the test
+      # server the test builds of the apps talk to; never to be published). Its "--" makes the
+      # server use the test store (netlify/blobStore.ts). docs/developer/testing/test-branch.md
       - name: Deploy to Netlify (draft, not live)
         id: deploy
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+          ALIAS: ${{ (github.ref_name == 'test' || github.event.release.target_commitish == 'test') && 'test' || '' }}
         run: |
-          npx --yes netlify-cli deploy --json --message "Release ${GITHUB_REF_NAME}" > deploy.json
+          npx --yes netlify-cli deploy --json --message "Release ${GITHUB_REF_NAME}" ${ALIAS:+--alias "$ALIAS"} > deploy.json
           echo "url=$(node -p "require('./deploy.json').deploy_url")" >> "$GITHUB_OUTPUT"
 
       - name: Summary
         if: success()
+        env:
+          ALIAS: ${{ (github.ref_name == 'test' || github.event.release.target_commitish == 'test') && 'test' || '' }}
         run: |
           echo "## Website ${GITHUB_REF_NAME}: draft deploy" >> "$GITHUB_STEP_SUMMARY"
           echo "Inspect it at ${{ steps.deploy.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "Not live yet: publish it on Netlify (Deploys -> this deploy -> Publish deploy)." >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$ALIAS" ]; then
+            echo "The **test server**: the test builds of the apps talk to it. Don't publish it." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Not live yet: publish it on Netlify (Deploys -> this deploy -> Publish deploy)." >> "$GITHUB_STEP_SUMMARY"
+          fi

@@ -11,6 +11,7 @@ is, see the [README](https://github.com/Kasper-Arfman/flip-tiles-app#readme).
   - [In the browser](developer/testing/web.md): day to day, the automated tests, the leaderboards locally
   - [On Android](developer/testing/android.md): the emulator, your own phone, live reload
   - [On iOS](developer/testing/ios.md)
+  - [The test branch](developer/testing/test-branch.md): a new version on your phone (internal testing), with its own test server, before players get it
 - **Deploying**
   - [The web version and the leaderboards](developer/deploy/web.md) (Netlify)
   - [Android](developer/deploy/android.md): a GitHub release builds, signs and uploads to Google Play

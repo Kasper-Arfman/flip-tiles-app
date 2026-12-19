@@ -1,0 +1,61 @@
+# Testing: the test branch
+
+A whole new version tried out on real phones before players get it, with its own leaderboards.
+Back to [the developer guide](../../index.md).
+
+## The idea
+
+The branch `test` is for big tests: merge the feature branches you want to try into it, put it
+on your phone through Google Play's internal testing (or TestFlight), and play. Nothing reaches
+the players:
+
+- **The apps.** Internal testing (Play) and TestFlight builds only go to the testers you added.
+- **The server.** A build of `test` talks to a server of its own,
+  `https://test--fliptilespuzzle.netlify.app`, not the live site. Every Netlify deploy is a frozen
+  copy with its own functions, and the live address only ever runs the deploy you published, so
+  this one can't change anything for the players.
+- **The leaderboards.** The data (Netlify Blobs) belongs to the whole site, but the server picks
+  its store by its address: one with `--` in it uses the store `ranked-test`
+  (`netlify/blobStore.ts`). The test leaderboards show the real players too (read from the live
+  store, never written there) plus the games played on the test server.
+
+When you're happy, merge `test` into `main`. The code has no setting to change back: a build is
+pointed at the test server only when it is made *from the branch `test`* (the release workflows
+set `VITE_SERVER_URL` then, `src/ranked/online.ts`). Built from `main`, the same code talks to the
+live site, and your game shows the real leaderboards.
+
+## Step by step
+
+1. Bring the branches in:
+   ```sh
+   git checkout test
+   git merge main              # first, so the test starts from the current version
+   git merge some-feature      # each branch to try
+   git push origin test
+   ```
+2. The test server: on GitHub, *Actions → Release website → Run workflow*, and pick the branch
+   `test`. It puts the site at `https://test--fliptilespuzzle.netlify.app` (the same address every
+   time; the run's summary says *test server*). **Never publish this deploy** on Netlify.
+3. The app: *Actions → Release Android → Run workflow* from `test` (and *Release iOS* the same
+   way). It goes to internal testing / TestFlight; the run's summary says it's a test build.
+   (Or make a GitHub release *from the branch `test`*, marked *Set as a pre-release*: then all
+   three run at once.)
+4. Play it on your phone. Check what changed, and also what didn't: an old game, the shop, offline
+   and back online.
+5. Happy: merge `test` into `main`, then make the real release from `main`
+   ([releasing](../deploy/web.md)).
+
+Server first, then the app: publish the website release (with the new server) before the apps
+reach players. Old apps keep working with a new server; a new app with the old server can't
+(new names, medals). For a change to how the server stores its data, save a copy of the live
+store first (`npm run blobs-copy -- save ranked <folder>`): the old server can't read the new
+layout, so that copy is the way back.
+
+## Good to know
+
+- After the test, `test` can stay as it is: next time, start again at step 1 (`git merge main`
+  first). Or start it fresh from `main`: `git checkout -B test main`.
+- The website workflow runs the release check on `test` too: keep `TEST_BUILD` off there (the
+  Android build of a pre-release skips that check).
+- The browser version needs none of this: on the web the game talks to the site it came from, so
+  opening the test address in a browser already plays against the test server.
