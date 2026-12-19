@@ -698,7 +698,9 @@ function showCompare(e: Entry, info: PlayerInfo | null) {
       if (better < 0) behind++;
       return `<tr>
         <td class="mine${better > 0 ? " best" : ""}">${a === undefined ? "–" : as(a)}</td>
-        <td class="stat">${better > 0 ? `<span class="arrow">◀</span>` : ""}${what}${better < 0 ? `<span class="arrow">▶</span>` : ""}</td>
+        <td class="arrow">${better > 0 ? "◀" : ""}</td>
+        <td class="stat">${what}</td>
+        <td class="arrow">${better < 0 ? "▶" : ""}</td>
         <td class="theirs${better < 0 ? " best" : ""}">${b === undefined ? "–" : as(b)}</td>
       </tr>`;
     }).join("");

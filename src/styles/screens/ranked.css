@@ -920,8 +920,10 @@ html:has(.tip-low) .lesson-tip {
   text-align: right;
 }
 
+/* (five columns: you, an arrow, the leaderboard, an arrow, them: each arrow in a column of its
+   own, so all the arrows on a side line up) */
 .compare-dialog .compare-table .stat {
-  width: 44%;
+  width: 34%;
   text-align: center;
   color: #556;
   font-size: 0.9rem;
@@ -933,7 +935,8 @@ html:has(.tip-low) .lesson-tip {
 }
 
 .compare-dialog .compare-table .arrow {
-  margin: 0 0.35rem;
+  width: 1.4rem;
+  text-align: center;
   color: #1f8a3a;
 }
 
