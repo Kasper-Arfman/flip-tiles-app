@@ -749,7 +749,7 @@ html:has(.tip-low) .lesson-tip {
    stars and the welcome: every bonus star, rules.ts ALL_BONUS_STARS; the server decides: rank): sapphire
    blue, brightening to azure, and now and then a glint running through. Deep enough to read on the
    white, the gold and your own pale gold row. The medals popup: the name, and why ("Master of
-   Zeta", .master-of). */
+   Zeta", .master-of); Compare's Bonus stars. */
 :is(.leaderboard-list .name, .welcome strong, .medals-dialog span).master {
   /* (three times as wide as the name; its first and last third are the same, so the loop is seamless) */
   background: linear-gradient(90deg, #0a4db0, #0a86dc 33.3%, #0a86dc 44%, #8fd6ff 50%, #0a4db0 56%, #0a4db0 66.7%, #0a86dc) 100% 0 / 300% 100%;
@@ -992,10 +992,6 @@ html:has(.tip-low) .lesson-tip {
   font-size: 0.85rem;
 }
 
-/* (Bonus stars in their blue, as on the home screen and the bonus levels) */
-.compare-dialog .compare-table .stat.bonus {
-  color: var(--bonus-blue);
-}
 
 
 .compare-dialog .compare-table .arrow {

@@ -701,7 +701,7 @@ function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
       return `<tr>
         <td class="mine${better > 0 ? " best" : ""}">${a === undefined ? "–" : as(a)}</td>
         <td class="arrow">${better > 0 ? `<i class="win-gem"></i>` : ""}</td>
-        <td class="stat${what === "Bonus stars" ? " bonus" : ""}">${what}</td>
+        <td class="stat">${what === "Bonus stars" ? `<span class="master">${what}</span>` : what}</td>
         <td class="arrow">${better < 0 ? `<i class="win-gem"></i>` : ""}</td>
         <td class="theirs${better < 0 ? " best" : ""}">${b === undefined ? "–" : as(b)}</td>
       </tr>`;
