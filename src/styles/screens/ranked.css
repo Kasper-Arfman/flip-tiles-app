@@ -1137,6 +1137,11 @@ html:has(.tip-low) .lesson-tip {
   letter-spacing: 0;
 }
 
+/* (bold on every row: the tappable ones are buttons, whose font comes from the row) */
+.leaderboard-list .medal-count {
+  font-weight: 700;
+}
+
 .leaderboard-list .medal-count.gold {
   color: #b07a0c;
 }
