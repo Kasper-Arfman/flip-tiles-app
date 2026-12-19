@@ -687,7 +687,8 @@ function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
     const me = myInfo();
     // [label, mine, theirs, shown as, lower is better]
     const stats: [string, number | undefined, number | undefined, (v: number) => string, boolean][] = [
-      ["Bonus stars", me.bonus || undefined, them.bonus, (v) => String(v), false],
+      // (as on the home screen: a blue star before the number, the number blue too)
+      ["Bonus stars", me.bonus || undefined, them.bonus, (v) => `<span class="bonus-value blue-stars">${star(true)}${v}</span>`, false],
       ...RANKED_MODES.flatMap((mode) => DIFFICULTIES[mode].map((d): [string, number | undefined, number | undefined, (v: number) => string, boolean] => {
         const id = boardId(mode, d);
         return [label(mode, d), me.scores[id], them.scores[id], formatScore, true];

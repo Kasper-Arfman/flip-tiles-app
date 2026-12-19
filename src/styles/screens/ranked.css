@@ -992,6 +992,20 @@ html:has(.tip-low) .lesson-tip {
   font-size: 0.85rem;
 }
 
+/* (the bonus stars: a blue star and a blue number, as on the home screen) */
+.compare-dialog .bonus-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: #1f6fd1;
+  font-weight: 600;
+}
+
+.compare-dialog .bonus-value .star {
+  width: 1em;
+  height: 1em;
+}
+
 
 
 .compare-dialog .compare-table .arrow {
