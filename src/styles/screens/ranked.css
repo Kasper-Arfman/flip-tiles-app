@@ -988,7 +988,7 @@ html:has(.tip-low) .lesson-tip {
   width: 34%;
   text-align: center;
   font-weight: 700;
-  color: var(--navy);
+  color: var(--ink);
   font-size: 0.85rem;
 }
 
