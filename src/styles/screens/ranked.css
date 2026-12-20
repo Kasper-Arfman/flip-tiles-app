@@ -49,16 +49,12 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--card) 48%, transparent);
-}
-
-/* (the title and each mode's name on a faint bar of the card's own color, from the card's left edge,
-   fading out to the right, so they stand out on dark skins too) */
-.ranked-card.mode-card :is(h2, h3) {
-  margin-left: -1rem;
-  padding: 0.1rem 0 0.1rem 1rem;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--card) 50%, transparent),
-    color-mix(in srgb, var(--card) 28%, transparent) 40%, transparent 75%);
+  /* (and over the wash, one faint fade of the card's color from its left edge to the right, so the
+     title, the mode names and the buttons on the left stand out on dark skins too) */
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--card) 50%, transparent),
+      color-mix(in srgb, var(--card) 28%, transparent) 40%, transparent 75%),
+    color-mix(in srgb, var(--card) 48%, transparent);
 }
 
 /* (each mode's name, above its difficulties: in the text's own color, not grey, on the colored art) */
