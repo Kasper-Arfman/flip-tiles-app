@@ -228,8 +228,9 @@ export function shopScreen(rerender: () => void) {
 
   // The content of each tab
   const panels: Record<Tab, () => string> = {
-    // (Special first, when there is anything in it to see; cursed: no mystery boxes)
-    skin: () => (cursed ? "" : box("skin")) + [...SKIN_GROUPS].sort((a, b) => Number(b.group === "special") - Number(a.group === "special"))
+    // (Special first, when there is anything in it to see; cursed: no mystery boxes, but the shop
+    // lesson's, for a player from before the lessons who is cursed already)
+    skin: () => (cursed && !lesson ? "" : box("skin")) + [...SKIN_GROUPS].sort((a, b) => Number(b.group === "special") - Number(a.group === "special"))
       .map(({ group, title }) => {
         const cards = shown("skin", SKINS.filter((s) => s.group === group));
         return cards.length ? section(`skin-${group}`, title.replace(/^Colors: (.)/, (_, c: string) => c.toUpperCase()),
@@ -239,7 +240,7 @@ export function shopScreen(rerender: () => void) {
       const specials = shown("shape", SHAPES.filter((s) => s.special));
       const special = specials.length ? section("shape-special", "Special", specials.map((s) => card("shape", s)).join("")) : "";
       const all = section("shape-all", "All styles", SHAPES.filter((s) => !s.special).map((s) => card("shape", s)).join(""));
-      return (cursed ? "" : box("shape")) + special + all;
+      return (cursed && !lesson ? "" : box("shape")) + special + all;
     },
     extras: () => `<section class="mystery-card unlock-all-card">
         ${PADLOCK}

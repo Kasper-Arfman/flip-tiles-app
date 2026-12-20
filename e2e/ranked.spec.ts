@@ -317,13 +317,16 @@ test("your record shows your position on the leaderboard, or offline", async ({ 
     deviceId: "test-device-1", name: "Kasper", joined: true, games, uploaded: games.map((g) => g.id), active: null,
     choice: { mode: "moves", difficulty: 4 }, cutOff: 0,
   })), games);
+  // (Across the Board too: the record's average points over all leaderboards)
   await page.route("**/api/ranked/leaderboard*", (route) => route.fulfill({
-    json: { board: "moves-4", players: 7, entries: [], me: { rank: 2, name: "Kasper", value: 300_000, games: 5, me: true } },
+    json: route.request().url().includes("board=overall")
+      ? { board: "overall", players: 7, entries: [], me: { rank: 3, name: "Kasper", value: 42.1, games: 5, me: true } }
+      : { board: "moves-4", players: 7, entries: [], me: { rank: 2, name: "Kasper", value: 300_000, games: 5, me: true } },
   }));
   await page.goto("about:blank");
   await page.goto("./#/ranked");
   await expect(page.locator(".ranked-position")).toHaveText("#2 of 7");
-  await expect(page.locator(".ranked-points")).toHaveText("47.4");
+  await expect(page.locator(".ranked-points")).toHaveText("47.4(Average: 42.1)");
   await page.evaluate(() => navigator.serviceWorker.ready); // (the game's files saved for offline)
   await page.reload(); // (and the service worker in charge of the page)
   await page.evaluate(() => navigator.serviceWorker.ready);
