@@ -28,6 +28,7 @@ import { isDifficultyOpen, unlockStage } from "../ranked/unlock";
 import { openCodex, pointAt, popup } from "./codex";
 import { codexOpen, coins, finishRankedLesson, hasMastered, rankedLessonDue, spend, starsToUnlock } from "../progress";
 import { BULB, LOCK, coin, plural, screen, star, topbar } from "./ui";
+import { cardArt } from "./homeArt";
 
 const MODE_NAMES: Record<RankedMode, string> = { moves: "Fewest moves", flips: "Flips only" };
 const unit = (mode: RankedMode) => (mode === "flips" ? "flip" : "move");
@@ -111,6 +112,7 @@ export function rankedLobby(rerender: () => void) {
     ${hasJoined() ? `<p class="welcome">Welcome <strong class="${look({ tester: hasReward("tester"), master: hasMastered() })}">${escape(playerName())}</strong>
       <button type="button" class="rename" aria-label="Change name">${PENCIL}</button></p>` : ""}
     <section class="ranked-card mode-card">
+      <div class="card-art" aria-hidden="true">${cardArt()}</div>
       <h2>Select game mode</h2>
       ${RANKED_MODES.map((m) => `<h3>${MODE_NAMES[m]}</h3>
       <div class="difficulty-picker" role="radiogroup" aria-label="${MODE_NAMES[m]}" data-mode="${m}">

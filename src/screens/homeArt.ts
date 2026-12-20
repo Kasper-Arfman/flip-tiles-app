@@ -5,7 +5,8 @@
 // The pluses: a plus is 5 cells (a center and its 4 neighbours), and pluses whose centers (x, y)
 // have x + 2y a multiple of 5 fit together without gaps.
 
-const W = 14; // the picture, in cells; it is scaled to cover the screen (cropping the sides)
+// The home screen's picture: 14 by 30 cells, scaled to cover the screen (cropping the sides)
+const W = 14;
 const H = 30;
 
 // The colors come from the skin (--skin-zero, --skin-one, see skins.ts): each plus gets a
@@ -42,10 +43,19 @@ const plusPoints = (cx: number, cy: number) =>
     [cx + 1, cy + 2], [cx, cy + 2], [cx, cy + 1], [cx - 1, cy + 1], [cx - 1, cy], [cx, cy],
   ].map((p) => p.join(",")).join(" ");
 
-let cached: string | undefined;
+const cached = new Map<string, string>();
 
-export function homeArt(): string {
-  if (cached) return cached;
+export const homeArt = () => plusArt(W, H, "home");
+
+// A wide version for a card (the ranked lobby's mode card): 64 by 22 cells, drawn at a fixed size
+// (ranked.css) and cropped to the card, so a wider card shows more of it, the gold bands too, not
+// a few cells blown up
+export const cardArt = () => plusArt(64, 22, "card");
+
+// The picture, w by h cells (id: its own names for its grain and light, so two can be on a page)
+function plusArt(W: number, H: number, id: string): string {
+  const done = cached.get(id);
+  if (done) return done;
   const rand = random(7);
   const pluses: string[] = [];
   for (let cy = -2; cy <= H + 1; cy++) {
@@ -58,16 +68,16 @@ export function homeArt(): string {
       pluses.push(`<polygon points="${plusPoints(cx, cy)}" style="fill: ${fill}" />`);
     }
   }
-  cached = `
+  const art = `
     <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>
         <!-- grain: fine grey noise, laid over the colors -->
-        <filter id="grain" x="0" y="0" width="100%" height="100%">
+        <filter id="${id}-grain" x="0" y="0" width="100%" height="100%">
           <feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="2" seed="3" stitchTiles="stitch" />
           <feColorMatrix type="saturate" values="0" />
         </filter>
         <!-- light from the top left, shade towards the bottom right -->
-        <linearGradient id="light" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id="${id}-light" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stop-color="#ffffff" stop-opacity="0.16" />
           <stop offset="0.5" stop-color="#ffffff" stop-opacity="0" />
           <stop offset="1" stop-color="#0b1a10" stop-opacity="0.35" />
@@ -76,8 +86,9 @@ export function homeArt(): string {
       <g class="art-pluses" stroke="#fff3c4" stroke-opacity="0.3" stroke-width="0.05" stroke-linejoin="round">
         ${pluses.join("")}
       </g>
-      <rect width="${W}" height="${H}" fill="url(#light)" />
-      <rect class="art-grain" width="${W}" height="${H}" filter="url(#grain)" />
+      <rect width="${W}" height="${H}" fill="url(#${id}-light)" />
+      <rect class="art-grain" width="${W}" height="${H}" filter="url(#${id}-grain)" />
     </svg>`;
-  return cached;
+  cached.set(id, art);
+  return art;
 }

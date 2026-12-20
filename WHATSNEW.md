@@ -24,6 +24,7 @@ at the top.
 - Master a stage (all its bonus stars) and your name turns blue on the leaderboards that stage
   unlocks. Tap a blue name to see what they mastered.
 - The leaderboards have a new look: a royal blue panel in a gold frame.
+- The ranked lobby's game mode card shows the home screen's tile pattern in your tile colors.
 - Undo now takes back your taps one by one, in order.
 - The phone's back button does what the back arrow on the screen does.
 - Stage pages with many finished levels scroll smoothly again.
@@ -53,6 +54,9 @@ Ranked mode
       (as the frame, the line under it and the glimmers)
 - [ ] On a mode's leaderboard and Bonus stars, the top three's medals line up in one column, just before the
       score (a long name is cut short before the medal)
+- [ ] The lobby's "Select game mode" card has the home screen's plus pattern behind it, softly, in your skin's
+      two colors (change skin: it follows), green and gold both showing, on a phone and on a tablet; text
+      and buttons easy to read
 - [ ] Across the Board: Peter Pathetic's points read 0.000
 - [ ] "Around me" opens the page your place is on, as paging would show it (place 103: 101–110)
 - [ ] Open the same player's medals a second time: it shows at once

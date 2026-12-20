@@ -14,6 +14,44 @@
   gap: 0.9rem;
 }
 
+/* Behind the mode card: the home screen's art (homeArt.ts: the solved board's pluses in the skin's
+   two colors), softened by a wash of the card's own color so the text and buttons stay easy to read.
+   (isolation: the art's z-index -1 stays inside the card, over its background) */
+.mode-card {
+  isolation: isolate;
+}
+
+.mode-card .card-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+/* (the wide picture, homeArt.ts cardArt: 64 by 22 cells at 24px a cell; the card's top left on its
+   cell (6, 3), where about a third of what a phone's or a tablet's card shows is gold; the card
+   shows as much of it as it is wide) */
+.mode-card .card-art svg {
+  position: absolute;
+  left: -144px;
+  top: -72px;
+  width: 1536px;
+  height: 528px;
+}
+
+.mode-card .card-art .art-grain {
+  opacity: 0.22;
+  mix-blend-mode: overlay;
+}
+
+.mode-card .card-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--card) 78%, transparent);
+}
+
 /* (each mode's name, above its difficulties) */
 .mode-card h3 {
   margin: 0 0 0.4rem;
