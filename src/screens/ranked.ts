@@ -733,7 +733,7 @@ function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
     // the count in blue (none: 0); then the table)
     const stars = (v: number | undefined) => `<span class="bonus-value blue-stars">${star(true)}${v ?? 0}</span>`;
     list.innerHTML = `<div class="compare-names">
-        <div class="mine"><span>You</span>${stars(me.bonus)}</div>
+        <div class="mine"><span${hasMastered() ? ` class="master"` : ""}>You</span>${stars(me.bonus)}</div>
         <div class="theirs"><span class="${look(e)}">${name}</span>${stars(them.bonus)}</div>
       </div>
       <div class="compare-head"><span>Time</span><span>Game mode</span><span>Time</span></div>
