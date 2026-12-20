@@ -1246,27 +1246,27 @@ html:has(.tip-low) .lesson-tip {
   color: inherit;
 }
 
-/* The #1's row: a bar of polished gold, light yellow at the top to a warm orange gold below, a
-   bright edge along its top and a darker one under it, as a gold plate catches the light; a slow
-   glint sweeps across it now and then. On the gold, dark colors again: navy text, the place and
-   crown in deep amber, a master's name in the deep sapphire made for gold, the medal counts in the
+/* The #1's row: a bar of antique gold, muted and deep (the frame's gold in the middle, darker
+   below), a soft light edge along its top and a dark bronze one under it, as a brushed gold plate;
+   a faint glint sweeps across it now and then. On the gold, dark colors again: a dark brown text,
+   the place and crown darker still, a master's name in the deep sapphire made for gold, the medal counts in the
    darker shades made for white. (Your own row too, when you are the #1.) */
 .leaderboard-list li.first {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(180deg, #ffe58a 0%, #f6c445 45%, #e49a1f 100%);
+  background: linear-gradient(180deg, #d6b76c 0%, #bf9a47 50%, #9c7731 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.65),
-    inset 0 -2px 0 #a8701a;
-  color: #13294d;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+    inset 0 1px 0 rgba(255, 244, 214, 0.45),
+    inset 0 -2px 0 #6e5019;
+  color: #2a1e08;
+  text-shadow: 0 1px 0 rgba(255, 240, 200, 0.2);
 }
 
 .leaderboard-list li.first::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%);
+  background: linear-gradient(100deg, transparent 35%, rgba(255, 246, 220, 0.28) 50%, transparent 65%);
   transform: translateX(-100%);
   animation: first-glint 7s ease-in-out infinite;
   pointer-events: none;
@@ -1285,15 +1285,15 @@ html:has(.tip-low) .lesson-tip {
 }
 
 .leaderboard-list li.first .rank {
-  color: #7a4a00;
+  color: #3f2c06;
 }
 
 .leaderboard-list li.first .first-crown {
-  fill: #8a5300;
+  fill: #3f2c06;
 }
 
 .leaderboard-list li.first .name.master {
-  background-image: linear-gradient(90deg, #0a4db0, #0a86dc 33.3%, #0a86dc 44%, #8fd6ff 50%, #0a4db0 56%, #0a4db0 66.7%, #0a86dc);
+  background-image: linear-gradient(90deg, #0b3f94, #0a5fb8 33.3%, #0a5fb8 44%, #5fb4f0 50%, #0b3f94 56%, #0b3f94 66.7%, #0a5fb8);
   text-shadow: none;
 }
 
@@ -1302,15 +1302,15 @@ html:has(.tip-low) .lesson-tip {
 }
 
 .leaderboard-list li.first .medal-count.gold {
-  color: #7a4a00;
+  color: #4a3000;
 }
 
 .leaderboard-list li.first .medal-count.silver {
-  color: #4f5763;
+  color: #353c46;
 }
 
 .leaderboard-list li.first .medal-count.bronze {
-  color: #8a3f14;
+  color: #6a2c0c;
 }
 
 /* The leaderboards' "Change name": plain underlined text */
