@@ -53,8 +53,8 @@
      title, the mode names and the buttons on the left stand out on dark skins too) */
   background:
     linear-gradient(90deg, color-mix(in srgb, var(--card) 50%, transparent),
-      color-mix(in srgb, var(--card) 22%, transparent) 25%, transparent 50%),
-    color-mix(in srgb, var(--card) 48%, transparent);
+      color-mix(in srgb, var(--card) 22%, transparent) 30%, transparent 60%),
+    color-mix(in srgb, var(--card) 38%, transparent);
 }
 
 /* (each mode's name, above its difficulties: in the text's own color, not grey, on the colored art) */
