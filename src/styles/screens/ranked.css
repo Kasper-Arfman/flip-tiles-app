@@ -1221,7 +1221,7 @@ html:has(.tip-low) .lesson-tip {
 
 .leaderboard-list li.first {
   background: linear-gradient(90deg, rgba(255, 217, 104, 0.28), rgba(255, 217, 104, 0) 65%);
-  box-shadow: inset 0 0 0 1.5px #ffd968; /* (a gold trim all round) */
+  box-shadow: inset 0 0 0 2px #c9a24a; /* (all round: the frame's own gold and width) */
 }
 
 /* (at the top of the panel: its top corners rounded as the frame's inside, 12px less 2px) */
