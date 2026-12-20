@@ -137,8 +137,8 @@ export function rankedLobby(rerender: () => void) {
         <dt>Position</dt><dd class="ranked-position">${!hasJoined()
           ? `<a href="#/ranked/leaderboard">Join the leaderboards</a>`
           : stats ? "…" : "not ranked"}</dd>
-        <dt>Points <button type="button" class="time-help points-help" aria-label="How your points work">?</button></dt><dd class="ranked-points">${
-          !hasJoined() ? "–" : stats ? "…" : "0"}</dd>
+        <dt>Points <button type="button" class="time-help points-help" aria-label="How your points work">?</button></dt><dd class="ranked-points"><span class="points-now">${
+          !hasJoined() ? "–" : stats ? "…" : "0"}</span><span class="best-value points-avg" hidden></span></dd>
       </dl>
       </div>
       <a class="leaderboard-button leaderboards-link" href="#/ranked/leaderboard" aria-label="Leaderboard of ${label(mode, difficulty)}">${HISCORES}</a>
@@ -240,7 +240,16 @@ export function rankedLobby(rerender: () => void) {
   // The position on this leaderboard, from the server (a joined player with enough games here)
   // and the points it earns
   const position = element.querySelector<HTMLElement>(".ranked-position")!;
-  const points = element.querySelector<HTMLElement>(".ranked-points")!;
+  const points = element.querySelector<HTMLElement>(".points-now")!;
+  // Your average points over all leaderboards (what Across the Board ranks), after the points
+  if (hasJoined()) {
+    const avg = element.querySelector<HTMLElement>(".points-avg")!;
+    fetchLeaderboard("overall").then((data) => {
+      if (!element.isConnected) return;
+      avg.textContent = `(Average: ${formatPoints(data.me?.value ?? 0)})`;
+      avg.hidden = false;
+    }, () => {});
+  }
   if (hasJoined() && stats && anyOpen) {
     const board = boardId(mode, difficulty);
     fetchLeaderboard(board).then(

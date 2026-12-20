@@ -25,6 +25,7 @@ at the top.
   unlocks. Tap a blue name to see what they mastered.
 - The leaderboards have a new look: a royal blue panel in a gold frame.
 - The ranked lobby's game mode card shows the home screen's tile pattern in your tile colors.
+- Your record card shows your average points over all leaderboards.
 - Undo now takes back your taps one by one, in order.
 - The phone's back button does what the back arrow on the screen does.
 - Stage pages with many finished levels scroll smoothly again.
@@ -59,6 +60,8 @@ Ranked mode
       and buttons easy to read
 - [ ] Across the Board: Peter Pathetic's points read 0.000
 - [ ] The lobby's record card: Solved shows only how many you solved ("Solved 399", no "of 400")
+- [ ] The record card's Points line ends with your average over all leaderboards, "(Average: 42.1)",
+      the same as your points Across the Board, lined up with "(Your best: …)" above it (joined players only)
 - [ ] Compare against a server without the compare data: it says "The server can't compare
       players yet" instead of Loading forever
 - [ ] Solve a ranked board with too many moves: no Solved! animation (no light wires either), the

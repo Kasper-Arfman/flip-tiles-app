@@ -284,8 +284,13 @@
   white-space: nowrap; /* ("1m 07s") */
 }
 
+.ranked-points {
+  white-space: nowrap; /* (the points, then "(Average: 42.1)", on one line) */
+}
+
 /* (the time in a fixed width, so the best after it always starts at the same place) */
-.ranked-stats .time-now {
+.ranked-stats .time-now,
+.ranked-stats .points-now {
   display: inline-block;
   min-width: 4.5em; /* ("10m 00s") */
 }
