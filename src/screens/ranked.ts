@@ -862,14 +862,14 @@ export function rankedLeaderboard(rerender: () => void) {
       // there your row is marked already)
       const mine = data.me
         ? data.me.rank <= PAGE || data.entries.some((e) => e.me) ? ""
-          : `<ol class="leaderboard-list mine">${row(data.me)}</ol>`
+          : `<ol class="leaderboard-list mine${bonus ? " bonus-board" : ""}">${row(data.me)}</ol>`
         : hasJoined() ? `<p class="ranked-label my-position">${bonus
           ? "Earn a bonus star to be on this leaderboard." : "You're not on this leaderboard yet."}</p>` : "";
       // (the columns' names above the list, in the rows' own columns)
       const head = `<div class="leaderboard-head" aria-hidden="true"><span>#</span><span>Name</span>${overall
         ? `<span class="medals">${MEDALS.map((m) => `<span class="medal-head">${m}</span>`).join("")}<span class="points">Avg. points</span></span>`
         : `<span>${bonus ? "Stars" : "Time"}</span>`}</div>`;
-      list.innerHTML = `<div class="leaderboard-table">${overall ? `<h2 class="leaderboard-title">Top Ranked Players</h2>` : ""}${head}<ol class="leaderboard-list">${data.entries.map(row).join("")}</ol></div>
+      list.innerHTML = `<div class="leaderboard-table">${overall ? `<h2 class="leaderboard-title">Top Ranked Players</h2>` : ""}${head}<ol class="leaderboard-list${bonus ? " bonus-board" : ""}">${data.entries.map(row).join("")}</ol></div>
         ${mine}
         <nav class="pager" aria-label="Pages">
           <button type="button" class="page-prev" aria-label="Higher places"${first > 1 ? "" : " disabled"}>‹</button>

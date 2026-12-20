@@ -49,6 +49,8 @@ Ranked mode
       speed, a faint glint now and then (no motion with reduced motion); the frame's corners clean (no dark pixels,
       the glimmers following the curve); blue names (masters) light blue and readable, testers' underline visible,
       medal counts bold in gold / silver / bronze, points and your row not bold; light and dark theme
+- [ ] Bonus stars: the #1's place, crown (and its glow), name and star count are ice blue, as a master's
+      (the frame, the line under it and the glimmers stay gold)
 - [ ] Across the Board: Peter Pathetic's points read 0.000
 - [ ] "Around me" opens the page your place is on, as paging would show it (place 103: 101–110)
 - [ ] Open the same player's medals a second time: it shows at once
