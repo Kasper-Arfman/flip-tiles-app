@@ -51,6 +51,8 @@ Ranked mode
       medal counts bold in gold / silver / bronze, points and your row not bold; light and dark theme
 - [ ] Bonus stars: the #1's place, crown (and its glow), name and star count are ice blue, as a master's
       (the frame, the line under it and the glimmers stay gold)
+- [ ] On a mode's leaderboard and Bonus stars, the top three's medals line up in one column, just before the
+      score (a long name is cut short before the medal)
 - [ ] Across the Board: Peter Pathetic's points read 0.000
 - [ ] "Around me" opens the page your place is on, as paging would show it (place 103: 101–110)
 - [ ] Open the same player's medals a second time: it shows at once

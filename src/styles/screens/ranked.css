@@ -1107,6 +1107,20 @@ html:has(.tip-low) .lesson-tip {
   min-width: 0;
 }
 
+/* (on a mode's leaderboard and Bonus stars, the medal in a column of its own: at the name cell's
+   right end, right before the score, whose column is as wide on every row (and in the heading), so
+   the three medals line up; a long name is cut short before it) */
+.leaderboard-list .name-cell:has(.place-medal) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.leaderboard-list .value:not(.medals),
+.leaderboard-head > span:nth-child(3):not(.medals) {
+  min-width: 4.4rem;
+  text-align: right;
+}
+
 .leaderboard-list .place-medal {
   flex: none;
   font-size: 0.95rem;
