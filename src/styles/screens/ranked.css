@@ -1310,9 +1310,10 @@ html:has(.tip-low) .lesson-tip {
   height: 360px;
   margin: -180px 0 0 -180px; /* (its middle on the point it is moved to) */
   border-radius: 50%;
+  /* (light yellow in the middle, warming to orange gold as it fades: never white) */
   background: radial-gradient(closest-side,
-    rgba(255, 248, 220, 0.75), rgba(255, 248, 220, 0.5) 25%, rgba(255, 248, 220, 0.2) 55%,
-    rgba(255, 248, 220, 0.05) 80%, transparent);
+    rgba(255, 226, 122, 0.8), rgba(255, 207, 90, 0.55) 25%, rgba(240, 168, 48, 0.25) 55%,
+    rgba(228, 140, 30, 0.06) 80%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
