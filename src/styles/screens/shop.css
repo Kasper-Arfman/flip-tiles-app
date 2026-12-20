@@ -187,8 +187,39 @@
   border-style: dashed;
 }
 
+/* (a wash of the card's own color over its board: still seen, but plainly not yours yet) */
+.skin-card.not-owned .skin-preview {
+  position: relative;
+}
+
+.skin-card.not-owned .skin-preview::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  background: var(--card);
+  opacity: 0.8;
+}
+
 .skin-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
   font-weight: 700;
+}
+
+/* (a locked one: the lock before its name, as on a locked stage; Unlock · 100 a shop button) */
+.skin-action.unlock {
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.skin-action.unlock .dot {
+  color: var(--muted);
+}
+
+/* (too few coins: the same look, it just doesn't press) */
+.skin-action.unlock:disabled {
+  opacity: 1;
 }
 
 .skin-action {

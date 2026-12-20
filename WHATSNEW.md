@@ -28,6 +28,7 @@ at the top.
 - Your record card shows your average points over all leaderboards.
 - The shop shows every color and shape, so you can see what's out there. Want a particular one?
   Unlock it for 100 coins, or try your luck with a mystery box.
+- The Flip Tiles title on the home screen comes in your tile colors.
 - Undo now takes back your taps one by one, in order.
 - The phone's back button does what the back arrow on the screen does.
 - Stage pages with many finished levels scroll smoothly again.
@@ -81,9 +82,15 @@ Ranked mode
       5000 bonus stars reads "Max Diamond · Flip Master" on Across the Board
 
 Shop
-- [ ] Colors and Shapes: every one you don't own shows its look and name (dashed edge) with
-      "Unlock 100"; tap it, confirm: 100 coins off, it's yours and put on at once; Cancel spends nothing
-- [ ] With fewer than 100 coins the Unlock buttons are grayed out; mystery boxes work as before
+- [ ] Colors and Shapes: every one you don't own shows its look, softly washed out, a lock before its
+      name (dashed edge) and "Unlock · 100", as a locked stage; tap it, confirm: 100 coins off, it's yours and put on at once; Cancel spends nothing
+- [ ] With fewer than 100 coins the Unlock buttons look the same (not faded) but do nothing; mystery
+      boxes work as before
+
+Title
+- [ ] The home screen's Flip Tiles title is in your skin's two colors (change skin in the shop: it
+      follows), each tile with a darker edge under it; tapping a letter flips it to the other color;
+      the letters readable on light and dark skins (Graphite, Ice, Bumblebee, Gold Rush)
 
 Names
 - [ ] Joining with a name someone already has is refused (capitals don't count)

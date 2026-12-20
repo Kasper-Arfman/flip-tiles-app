@@ -20,7 +20,7 @@ import { SHAPES, SKINS, SKIN_GROUPS, applySkin, findShape, findSkin, skinStyle, 
 import { go } from "../nav";
 import { onlyButtonsClose, popup } from "./codex";
 import { canTopUp, openTopUp } from "./topUp";
-import { coin, screen, topbar } from "./ui";
+import { LOCK, coin, screen, topbar } from "./ui";
 
 // The board in every preview: a 3 x 3 checkerboard of tiles, in the skin's colors and the
 // shape's outline (from the CSS variables of the card it is in)
@@ -108,9 +108,9 @@ export function shopScreen(rerender: () => void) {
     if (!k.owns(item.id)) {
       return `<li class="skin-card not-owned" style="${k.style(item.id)}">
           ${PREVIEW}
-          <span class="skin-name">${item.name}</span>
+          <span class="skin-name">${LOCK}${item.name}</span>
           <button type="button" class="skin-action unlock" data-kind="${kind}" data-unlock="${item.id}"
-            aria-label="Unlock ${item.name} for ${PICK_COST} coins"${coins() < PICK_COST ? " disabled" : ""}>Unlock ${coin()} ${PICK_COST}</button>
+            aria-label="Unlock ${item.name} for ${PICK_COST} coins"${coins() < PICK_COST ? " disabled" : ""}>Unlock <span class="dot">·</span> ${coin()} ${PICK_COST}</button>
         </li>`;
     }
     const inUse = k.inUse() === item.id;

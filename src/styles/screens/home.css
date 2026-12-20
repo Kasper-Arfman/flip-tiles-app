@@ -72,9 +72,11 @@
   gap: 0.4rem;
 }
 
+/* (in the skin's colors, as the board; the letters cream, with a soft outline in the tile's own
+   darker shade, so they read on a light color too) */
 .title-tile {
-  --face: var(--green);
-  --edge: #1d6e35; /* the tile's thickness, under it */
+  --face: var(--skin-zero, var(--green));
+  --edge: color-mix(in srgb, var(--face) 62%, #000); /* the tile's thickness, under it */
   display: grid;
   place-items: center;
   width: 3.5rem;
@@ -88,7 +90,10 @@
     0 0 14px rgba(0, 0, 0, 0.3);
   color: var(--cream-light);
   font-size: 2.5rem;
-  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
+  text-shadow:
+    0 3px 0 rgba(0, 0, 0, 0.28),
+    0 0 2px color-mix(in srgb, var(--face) 45%, #000),
+    0 0 6px color-mix(in srgb, var(--face) 55%, #000);
   transform: rotate(var(--tilt, 0deg));
   cursor: pointer;
   user-select: none;
@@ -96,8 +101,7 @@
 }
 
 .title-tile.gold {
-  --face: var(--gold);
-  --edge: var(--gold-edge);
+  --face: var(--skin-one, var(--gold));
 }
 
 /* Every tile leans its own way */
