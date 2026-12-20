@@ -1193,11 +1193,23 @@ html:has(.tip-low) .lesson-tip {
 }
 
 .leaderboard-list {
-  border: 2px solid #c9a24a;
+  position: relative;
   border-radius: 12px;
   background: linear-gradient(180deg, #23408f, #182f6e);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
   color: #f1ead6;
+}
+
+/* (the frame: drawn over the rows, not around them, so no row's own background or edge can show
+   over its rounded corners) */
+.leaderboard-list::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 2px solid #c9a24a;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
 }
 
 .leaderboard-list li {
@@ -1293,7 +1305,8 @@ html:has(.tip-low) .lesson-tip {
    the span around them shows them on its 2px rim alone, by a mask) */
 .leaderboard-list li.first .rim-glint {
   position: absolute;
-  inset: 0;
+  inset: 2px 2px 0; /* (just inside the frame, which is drawn over the rows' edges) */
+  border-radius: 10px 10px 0 0; /* (its top corners as the frame's inside) */
   padding: 2px;
   overflow: hidden;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
