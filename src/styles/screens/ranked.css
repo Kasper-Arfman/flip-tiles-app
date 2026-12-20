@@ -52,6 +52,15 @@
   background: color-mix(in srgb, var(--card) 60%, transparent);
 }
 
+/* (the title and each mode's name on a faint bar of the card's own color, from the card's left edge,
+   fading out to the right, so they stand out on dark skins too) */
+.ranked-card.mode-card :is(h2, h3) {
+  margin-left: -1rem;
+  padding: 0.1rem 0 0.1rem 1rem;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--card) 75%, transparent),
+    color-mix(in srgb, var(--card) 45%, transparent) 40%, transparent 75%);
+}
+
 /* (each mode's name, above its difficulties: in the text's own color, not grey, on the colored art) */
 .mode-card h3 {
   margin: 0 0 0.4rem;
