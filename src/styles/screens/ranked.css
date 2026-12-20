@@ -1184,6 +1184,77 @@ html:has(.tip-low) .lesson-tip {
   height: 0.95em;
 }
 
+/* The royal blue look (as Compare's table): a blue panel in a thin gold frame, cream text, the rows
+   in two blues in turn with thin lighter lines between them. On the blue, lighter colors for what
+   was made for white: the place, your row, the #1's row, a master's name, the medal counts.
+   (All of it here, so it is easy to take out again.) */
+.leaderboard-table {
+  border-radius: 12px;
+}
+
+.leaderboard-list {
+  border: 2px solid #c9a24a;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #23408f, #182f6e);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+  color: #f1ead6;
+}
+
+.leaderboard-list li {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.leaderboard-list li:nth-child(even) {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.leaderboard-list .rank {
+  color: rgba(241, 234, 214, 0.6);
+}
+
+/* (your row: a lighter blue, white text; the #1's: a gold glow from the left that fades out. A
+   gold wash over the whole row would mix to grey on the blue) */
+.leaderboard-list li.me {
+  background: rgba(111, 184, 255, 0.24);
+  color: #ffffff;
+}
+
+.leaderboard-list li.first {
+  background: linear-gradient(90deg, rgba(255, 217, 104, 0.28), rgba(255, 217, 104, 0) 65%);
+}
+
+.leaderboard-list li.first .rank {
+  color: #ffd968;
+}
+
+.leaderboard-list .name.master {
+  background-image: linear-gradient(90deg, #6fb8ff, #a8dcff 33.3%, #a8dcff 44%, #ffffff 50%, #6fb8ff 56%, #6fb8ff 66.7%, #a8dcff);
+}
+
+.leaderboard-list .name.tester::after {
+  background: linear-gradient(90deg, #6fb8ff, #bfe6ff);
+}
+
+.leaderboard-list .name.reported {
+  color: rgba(241, 234, 214, 0.55);
+}
+
+.leaderboard-list .medal-count.gold {
+  color: #ffd968;
+}
+
+.leaderboard-list .medal-count.silver {
+  color: #d3d9e2;
+}
+
+.leaderboard-list .medal-count.bronze {
+  color: #e8a272;
+}
+
+.leaderboard-list :is(.points, .value.bonus-count) {
+  color: inherit;
+}
+
 /* The leaderboards' "Change name": plain underlined text */
 /* A leaderboard's pages: ‹ 26–50 of 101 ›, then Top and Around me, then your own row */
 .pager {

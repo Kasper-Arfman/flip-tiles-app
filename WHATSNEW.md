@@ -23,6 +23,7 @@ at the top.
   every leaderboard.
 - Master a stage (all its bonus stars) and your name turns blue on the leaderboards that stage
   unlocks. Tap a blue name to see what they mastered.
+- The leaderboards have a new look: a royal blue panel in a gold frame.
 - Undo now takes back your taps one by one, in order.
 - The phone's back button does what the back arrow on the screen does.
 - Stage pages with many finished levels scroll smoothly again.
@@ -41,6 +42,9 @@ Ranked mode
 - [ ] The Codex button is in the title row (top right) and fits on your phone
 - [ ] Tap names on every leaderboard, including your own: the medals popup opens, with
       the medals in a table (leaderboard on the left, time lined up on the right); Report and Compare side by side at the bottom, only on other players
+- [ ] Every leaderboard (also your own row under it) is a royal blue panel in a gold frame, rows in two
+      blues: your row lighter blue, the #1 with a gold glow, blue names (masters) light blue and
+      readable, testers' underline visible, medal counts gold / silver / bronze; light and dark theme
 - [ ] Open the same player's medals a second time: it shows at once
 - [ ] Someone else's popup has Compare at the bottom (yours doesn't): "Compare players", You | leaderboard | them,
       every game mode listed (also ones neither of you played: "–"),
