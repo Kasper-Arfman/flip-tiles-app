@@ -26,6 +26,8 @@ at the top.
 - The leaderboards have a new look: a royal blue panel in a gold frame.
 - The ranked lobby's game mode card shows the home screen's tile pattern in your tile colors.
 - Your record card shows your average points over all leaderboards.
+- The shop shows every color and shape, so you can see what's out there. Want a particular one?
+  Unlock it for 100 coins, or try your luck with a mystery box.
 - Undo now takes back your taps one by one, in order.
 - The phone's back button does what the back arrow on the screen does.
 - Stage pages with many finished levels scroll smoothly again.
@@ -77,6 +79,11 @@ Ranked mode
       Bonus stars. (Stage → leaderboards: flips d is stage d, moves m is stage 2m − 4)
 - [ ] Tap that blue name: the popup says "Master of Zeta" next to the name; a player with all
       5000 bonus stars reads "Max Diamond · Flip Master" on Across the Board
+
+Shop
+- [ ] Colors and Shapes: every one you don't own shows its look and name (dashed edge) with
+      "Unlock 100"; tap it, confirm: 100 coins off, it's yours and put on at once; Cancel spends nothing
+- [ ] With fewer than 100 coins the Unlock buttons are grayed out; mystery boxes work as before
 
 Names
 - [ ] Joining with a name someone already has is refused (capitals don't count)

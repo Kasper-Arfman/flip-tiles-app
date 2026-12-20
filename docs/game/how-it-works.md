@@ -222,7 +222,9 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   tabs: **Skins** and **Shapes** (each with how many you have, its mystery box, and the collection
   below it) and **Extras** (Unlock all). A box is gone once there is nothing left to find, and
   the Extras tab once Unlock all has nothing left to give; the shop remembers the open tab. In a
-  collection, one you own can be put on at any time, the others are gray cards with a "?". A
+  collection, one you own can be put on at any time; the others show their look and name too, with
+  **Unlock** for 100 coins (`PICK_COST`, `buySkin`, `buyShape`): that one, put on at once (a box is
+  cheaper, but random). A
   skin's card shows it in your shape, a shape's card in your skin, so you see the combination.
   Both are listed in `src/skins.ts` (`SKINS` in three sections: rich & sweet, light & bright, and
   dark; `SHAPES`). A shape is a small SVG outline, used as a CSS mask on every tile

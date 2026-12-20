@@ -8,13 +8,12 @@
 // (a random one the player doesn't have yet; gone once there is none left), then the collection,
 // a card each with a small board: a skin's card shows it in the shape in use, a shape's card in
 // the skin in use, so the player sees the combination they would get. One owned can be put on at
-// any time; one not owned yet is a gray card with a question mark (its name and look are the
-// surprise; while building the game, DEV_MODE shows them). The Extras tab is gone once there is
+// any time; one not owned yet shows its look and name too, with Unlock (PICK_COST coins: that one,
+// put on at once; a mystery box is cheaper, but random). The Extras tab is gone once there is
 // nothing left in it.
-import { DEV_MODE } from "../dev";
 import {
-  BOX_BUNDLE, SKIN_COST, UNLOCK_ALL_COST, activeLook, activeShape, activeSkin, advanceShopLesson, buyMysteryShapes,
-  buyMysterySkins, buyUnlockAll, coins, coverLessonBox, ownsAll, ownsShape, ownsSkin, shapesLeft, shopLessonStep,
+  BOX_BUNDLE, PICK_COST, SKIN_COST, UNLOCK_ALL_COST, activeLook, activeShape, activeSkin, advanceShopLesson, buyMysteryShapes,
+  buyMysterySkins, buyShape, buySkin, buyUnlockAll, coins, coverLessonBox, ownsAll, ownsShape, ownsSkin, shapesLeft, shopLessonStep,
   skinsLeft, tutorialScreen, useShape, useSkin,
 } from "../progress";
 import { SHAPES, SKINS, SKIN_GROUPS, applySkin, findShape, findSkin, skinStyle, type Shape, type Skin } from "../skins";
@@ -62,6 +61,7 @@ const KINDS = {
     inUse: () => activeSkin(),
     left: () => skinsLeft().length,
     buy: (count: number): Found[] => buyMysterySkins(count),
+    unlock: buySkin,
     use: useSkin,
     // (a skin seen in the shape in use)
     style: (id: string) => skinStyle({ skin: id, shape: activeShape() }),
@@ -74,6 +74,7 @@ const KINDS = {
     inUse: () => activeShape(),
     left: () => shapesLeft().length,
     buy: (count: number): Found[] => buyMysteryShapes(count),
+    unlock: buyShape,
     use: useShape,
     // (a shape seen in the skin in use)
     style: (id: string) => skinStyle({ skin: activeSkin(), shape: id }),
@@ -105,17 +106,12 @@ export function shopScreen(rerender: () => void) {
   const card = (kind: Kind, item: Skin | Shape) => {
     const k = KINDS[kind];
     if (!k.owns(item.id)) {
-      // (while building the game: its look and name, marked as not found yet)
-      return DEV_MODE
-        ? `<li class="skin-card not-owned" style="${k.style(item.id)}">
-            ${PREVIEW}
-            <span class="skin-name">${item.name}</span>
-            <span class="skin-tag">Not found yet</span>
-          </li>`
-        : `<li class="skin-card unknown" aria-label="A ${k.noun} not found yet">
-            ${PREVIEW}
-            <span class="skin-name">?</span>
-          </li>`;
+      return `<li class="skin-card not-owned" style="${k.style(item.id)}">
+          ${PREVIEW}
+          <span class="skin-name">${item.name}</span>
+          <button type="button" class="skin-action unlock" data-kind="${kind}" data-unlock="${item.id}"
+            aria-label="Unlock ${item.name} for ${PICK_COST} coins"${coins() < PICK_COST ? " disabled" : ""}>Unlock ${coin()} ${PICK_COST}</button>
+        </li>`;
     }
     const inUse = k.inUse() === item.id;
     const button = inUse
@@ -248,6 +244,18 @@ export function shopScreen(rerender: () => void) {
       const kind = open.dataset.kind as Kind;
       const found = KINDS[kind].buy(Number(open.dataset.count));
       if (found.length) openBox(kind, found, rerender);
+      return;
+    }
+    const unlock = target.closest<HTMLButtonElement>("button[data-unlock]");
+    if (unlock) {
+      const k = KINDS[unlock.dataset.kind as Kind];
+      const name = k.all.find((i) => i.id === unlock.dataset.unlock)!.name;
+      if (!confirm(`Unlock the ${k.noun} ${name} for ${PICK_COST} coins?`)) return;
+      if (k.unlock(unlock.dataset.unlock!)) {
+        k.use(unlock.dataset.unlock!);
+        applySkin(activeLook());
+      }
+      rerender();
       return;
     }
     const button = target.closest<HTMLButtonElement>("button[data-use]");

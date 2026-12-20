@@ -182,14 +182,9 @@
   background-color: var(--skin-one);
 }
 
-/* While building the game (DEV_MODE in dev.ts): one not found yet, in its look, marked */
+/* One not owned yet: in its look, a dashed edge, Unlock (with a coin) */
 .skin-card.not-owned {
   border-style: dashed;
-}
-
-.skin-tag {
-  color: var(--muted);
-  font-size: 0.8rem;
 }
 
 .skin-name {
@@ -208,21 +203,6 @@
   border-color: var(--gold);
   color: var(--gold-text);
   opacity: 1;
-}
-
-/* A skin not found yet: gray, with a question mark for its name */
-.skin-card.unknown {
-  --skin-zero: var(--unknown-zero);
-  --skin-one: var(--unknown-one);
-  --skin-shape: none;
-  --skin-detail-zero: none;
-  --skin-detail-one: none;
-  border-style: dashed;
-  color: var(--muted);
-}
-
-.skin-card.unknown .skin-preview {
-  opacity: 0.6;
 }
 
 /* The mystery box: a gold gift box with a green ribbon and a question mark */

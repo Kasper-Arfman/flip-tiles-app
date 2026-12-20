@@ -55,6 +55,7 @@ export const GRADE_UNLOCK_COST = 50; // to open the next group of levels in a di
 // (what a hint costs, and everything else about money: monetization.ts)
 export { HINT_COST };
 export const SKIN_COST = 25; // a mystery box in the shop: a random new skin, or a new shape
+export const PICK_COST = 100; // a skin or shape of the player's choosing (the shop's Unlock)
 export const BOX_BUNDLE = 10; // at most this many boxes opened at once (Open 2 to Open 10: as many as the coins pay for)
 // Everything at once, in the shop: every stage, group of levels, skin and shape. Bought one by
 // one that is 11 stages x 100 + 25 skins and 12 shapes x 25 = 2,025 coins, plus the groups of
@@ -697,6 +698,18 @@ function buyMystery<T extends { id: string }>(left: T[], owned: string[], count:
 // BOX_BUNDLE at once, all different)
 export const buyMysterySkins = (count = 1): Skin[] => buyMystery(skinsLeft(), wallet.skins, count);
 export const buyMysteryShapes = (count = 1): Shape[] => buyMystery(shapesLeft(), wallet.shapes, count);
+
+// A chosen one (the shop's Unlock), for PICK_COST: false without the coins
+function buyChosen(all: { id: string }[], owned: string[], id: string): boolean {
+  if (!all.some((x) => x.id === id)) throw new Error(`No such skin or shape: ${id}`);
+  if (owned.includes(id)) throw new Error(`Already owned: ${id}`);
+  if (!spend(PICK_COST)) return false;
+  owned.push(id);
+  write(KEYS.wallet, wallet);
+  return true;
+}
+export const buySkin = (id: string) => buyChosen(SKINS, wallet.skins, id);
+export const buyShape = (id: string) => buyChosen(SHAPES, wallet.shapes, id);
 
 export function useSkin(id: string) {
   if (!ownsSkin(id)) return;
