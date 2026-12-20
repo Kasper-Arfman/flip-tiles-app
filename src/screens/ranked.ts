@@ -53,16 +53,28 @@ const PENCIL = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.2
 
 // The #1 of a leaderboard: a small crown just before the name (in the place's column, so the
 // names stay in line)
-// The #1's glimmers on its rim, as round a finished level's tile (ranked.css; fitRimGlint)
-const RIM_GLINT = `<span class="rim-glint" aria-hidden="true"></span>`;
+// The #1's glimmers on its rim: two soft round lights, half the rim apart (ranked.css; runRimGlint)
+const RIM_GLINT = `<span class="rim-glint" aria-hidden="true"><i></i><i></i></span>`;
+const RIM_SPEED = 110; // px a second along the rim
 
-// (the glimmers' light turns on a square that is then flattened to the row's shape, so it moves
-// round the long, low row as evenly as round a square, never narrowing to a dot: the flattening is
-// the row's height over its width, kept up to date when the row changes size)
-function fitRimGlint(root: HTMLElement) {
+// (the lights run clockwise round the rim at one speed everywhere, the long sides and the short
+// ends alike: each side takes its share of the loop's time by its length. Worked out from the
+// row's size, again when it changes. Not with reduced motion: ranked.css hides them)
+function runRimGlint(root: HTMLElement) {
   const glint = root.querySelector<HTMLElement>(".rim-glint");
-  if (!glint) return;
-  new ResizeObserver(() => glint.style.setProperty("--squash", String(glint.offsetHeight / glint.offsetWidth))).observe(glint);
+  if (!glint || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const lights = [...glint.querySelectorAll<HTMLElement>("i")];
+  new ResizeObserver(() => {
+    const w = glint.offsetWidth;
+    const h = glint.offsetHeight;
+    const rim = 2 * (w + h);
+    const at = (x: number, y: number, along: number) => ({ transform: `translate(${x}px, ${y}px)`, offset: along / rim });
+    const loop = [at(0, 0, 0), at(w, 0, w), at(w, h, w + h), at(0, h, 2 * w + h), at(0, 0, rim)];
+    lights.forEach((light, i) => {
+      light.getAnimations().forEach((a) => a.cancel());
+      light.animate(loop, { duration: (rim / RIM_SPEED) * 1000, iterations: Infinity, iterationStart: i / lights.length });
+    });
+  }).observe(glint);
 }
 const CROWN = `<svg class="first-crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" /></svg>`;
 
@@ -868,7 +880,7 @@ export function rankedLeaderboard(rerender: () => void) {
           <button type="button" class="page-top"${first > 1 ? "" : " disabled"}>Top</button>
           <button type="button" class="page-me">Around me</button>
         </div>` : ""}`;
-      fitRimGlint(list);
+      runRimGlint(list);
       list.querySelector(".page-prev")!.addEventListener("click", () => turnTo(Math.max(0, from - PAGE)));
       list.querySelector(".page-next")!.addEventListener("click", () => turnTo(from + PAGE));
       list.querySelector(".page-top")?.addEventListener("click", () => turnTo(0));

@@ -1288,10 +1288,9 @@ html:has(.tip-low) .lesson-tip {
   }
 }
 
-/* (the glimmers: tier.css's .level-tile .glint on the row's rim, its soft bell-shaped bumps of
-   light turning clockwise. The light turns on a square (150% of the row's width) that is then
-   flattened to the row's shape (--squash: its height over its width, fitRimGlint in ranked.ts), so
-   it runs round the long, low row as evenly as round a square, never narrowing to a dot) */
+/* (the glimmers: two soft round lights, bright in the middle and fading out like the glimmers on a
+   finished level's tile, running clockwise round the row at one speed (runRimGlint in ranked.ts);
+   the span around them shows them on its 2px rim alone, by a mask) */
 .leaderboard-list li.first .rim-glint {
   position: absolute;
   inset: 0;
@@ -1303,29 +1302,17 @@ html:has(.tip-low) .lesson-tip {
   pointer-events: none;
 }
 
-.leaderboard-list li.first .rim-glint::before {
-  content: "";
+.leaderboard-list li.first .rim-glint i {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 150%;
-  aspect-ratio: 1;
-  background: conic-gradient(
-    rgba(255, 248, 220, 0.7) 0deg, rgba(255, 248, 220, 0.5) 8deg, rgba(255, 248, 220, 0.2) 18deg,
-    rgba(255, 248, 220, 0.05) 28deg, transparent 36deg 144deg,
-    rgba(255, 248, 220, 0.05) 152deg, rgba(255, 248, 220, 0.2) 162deg, rgba(255, 248, 220, 0.5) 172deg,
-    rgba(255, 248, 220, 0.7) 180deg, rgba(255, 248, 220, 0.5) 188deg, rgba(255, 248, 220, 0.2) 198deg,
-    rgba(255, 248, 220, 0.05) 208deg, transparent 216deg 324deg,
-    rgba(255, 248, 220, 0.05) 332deg, rgba(255, 248, 220, 0.2) 342deg, rgba(255, 248, 220, 0.5) 352deg,
-    rgba(255, 248, 220, 0.7) 360deg);
-  transform: translate(-50%, -50%) scaleY(var(--squash, 0.12)) rotate(0deg);
-  animation: rim-glint 6s linear infinite;
-}
-
-/* (clockwise; the two glimmers are the same after half a turn, so half a turn is the whole loop) */
-@keyframes rim-glint {
-  from { transform: translate(-50%, -50%) scaleY(var(--squash, 0.12)) rotate(0deg); }
-  to { transform: translate(-50%, -50%) scaleY(var(--squash, 0.12)) rotate(180deg); }
+  left: 0;
+  top: 0;
+  width: 90px;
+  height: 90px;
+  margin: -45px 0 0 -45px; /* (its middle on the point it is moved to) */
+  border-radius: 50%;
+  background: radial-gradient(closest-side,
+    rgba(255, 248, 220, 0.75), rgba(255, 248, 220, 0.5) 25%, rgba(255, 248, 220, 0.2) 55%,
+    rgba(255, 248, 220, 0.05) 80%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
