@@ -1407,23 +1407,14 @@ html:has(.tip-low) .lesson-tip {
   }
 }
 
-/* Bonus stars' #1: the same row, but its text, crown and the glow behind it in the ice blue of a
-   master (the light blue shine of a master's name on the panel); the frame, the line under it and
-   the glimmers stay gold */
+/* Bonus stars' #1: the same row (the place, the crown and its glow in gold), but its name and star
+   count in the ice blue of a master (the light blue shine of a master's name on the panel) */
 .leaderboard-list.bonus-board li.first {
-  background:
-    radial-gradient(ellipse 55% 160% at 10% 50%, rgba(110, 184, 255, 0.16), rgba(110, 184, 255, 0) 70%),
-    linear-gradient(180deg, #0f1d4d, #0a1538);
   color: #a8dcff;
 }
 
-.leaderboard-list.bonus-board li.first :is(.rank, .value.bonus-count) {
+.leaderboard-list.bonus-board li.first .value.bonus-count {
   color: #8fd0ff;
-}
-
-.leaderboard-list.bonus-board li.first .first-crown {
-  fill: #8fd0ff;
-  filter: drop-shadow(0 0 1px rgba(110, 184, 255, 0.3));
 }
 
 .leaderboard-list.bonus-board li.first .name {

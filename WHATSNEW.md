@@ -49,8 +49,8 @@ Ranked mode
       speed, a faint glint now and then (no motion with reduced motion); the frame's corners clean (no dark pixels,
       the glimmers following the curve); blue names (masters) light blue and readable, testers' underline visible,
       medal counts bold in gold / silver / bronze, points and your row not bold; light and dark theme
-- [ ] Bonus stars: the #1's place, crown (and its glow), name and star count are ice blue, as a master's
-      (the frame, the line under it and the glimmers stay gold)
+- [ ] Bonus stars: the #1's name and star count are ice blue, as a master's; its place and crown gold
+      (as the frame, the line under it and the glimmers)
 - [ ] On a mode's leaderboard and Bonus stars, the top three's medals line up in one column, just before the
       score (a long name is cut short before the medal)
 - [ ] Across the Board: Peter Pathetic's points read 0.000
