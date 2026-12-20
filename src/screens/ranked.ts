@@ -884,8 +884,8 @@ export function rankedLeaderboard(rerender: () => void) {
       list.querySelector(".page-prev")!.addEventListener("click", () => turnTo(Math.max(0, from - PAGE)));
       list.querySelector(".page-next")!.addEventListener("click", () => turnTo(from + PAGE));
       list.querySelector(".page-top")?.addEventListener("click", () => turnTo(0));
-      // Around me: your place in the middle of the page
-      list.querySelector(".page-me")?.addEventListener("click", () => turnTo(Math.max(0, data.me!.rank - 1 - Math.floor(PAGE / 2))));
+      // Around me: the page your place is on, as paging there would show it (place 103: 101–110)
+      list.querySelector(".page-me")?.addEventListener("click", () => turnTo(Math.floor((data.me!.rank - 1) / PAGE) * PAGE));
       // (on every leaderboard: a name, and on Across the Board the medals too, open the player's
       // medals, with Report there; a name you hid: show it again)
       const shown = [...data.entries, ...(data.me ? [data.me] : [])];

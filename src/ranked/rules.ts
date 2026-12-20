@@ -90,9 +90,8 @@ export function pointsAt(place: number, players: number): number {
   return (Math.exp(-POINTS_CURVE * x) - low) / (1 - low);
 }
 // Points (0 to 100) as shown: 3 significant digits ("100", "99.8", "9.66", "0.641"), but never more
-// than 3 decimals ("0.076"); none, or too few to show: "0"
-export const formatPoints = (points: number) =>
-  points < 0.0005 ? "0" : points < 0.1 ? points.toFixed(3) : points.toPrecision(3);
+// than 3 decimals ("0.076"; none, as Peter Pathetic: "0.000")
+export const formatPoints = (points: number) => (points < 0.1 ? points.toFixed(3) : points.toPrecision(3));
 
 // A game as saved, sent and stored
 export interface GameRecord {

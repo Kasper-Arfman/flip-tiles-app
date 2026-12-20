@@ -43,8 +43,14 @@ Ranked mode
 - [ ] Tap names on every leaderboard, including your own: the medals popup opens, with
       the medals in a table (leaderboard on the left, time lined up on the right); Report and Compare side by side at the bottom, only on other players
 - [ ] Every leaderboard (also your own row under it) is a royal blue panel in a gold frame, rows in two
-      blues: your row lighter blue, the #1 a deep navy row with gold: a glow behind the gold crown, the name (gold shine; a master keeps blue), place and points in gold, a double gold rule under it, soft glimmers running clockwise round its rim, like a finished level tile, a faint glint now and then (no motion with reduced motion), blue names (masters) light blue and
-      readable, testers' underline visible, medal counts gold / silver / bronze; light and dark theme
+      blues: your row lighter blue (your own row under the page, further down: the darker blue), the #1 a deep navy row
+      with gold: a soft glow behind the gold crown, the name (gold shine; a master keeps blue), place and points in gold,
+      one gold line under it as wide as the frame, soft light-yellow glimmers running clockwise round its rim at one
+      speed, a faint glint now and then (no motion with reduced motion); the frame's corners clean (no dark pixels,
+      the glimmers following the curve); blue names (masters) light blue and readable, testers' underline visible,
+      medal counts bold in gold / silver / bronze, points and your row not bold; light and dark theme
+- [ ] Across the Board: Peter Pathetic's points read 0.000
+- [ ] "Around me" opens the page your place is on, as paging would show it (place 103: 101–110)
 - [ ] Open the same player's medals a second time: it shows at once
 - [ ] Someone else's popup has Compare at the bottom (yours doesn't): "Compare players", You | leaderboard | them,
       every game mode listed (also ones neither of you played: "–"),
