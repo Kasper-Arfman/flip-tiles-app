@@ -30,7 +30,7 @@ export const HINT_EVERY = 30_000; // ms: each hint after it
 // up to the solution's number of moves)
 export const hintsAt = (time: number, moves: number) =>
   time < HINT_AFTER ? 0 : Math.min(moves, 1 + Math.floor((time - HINT_AFTER) / HINT_EVERY));
-export const MIN_MS_PER_MOVE = 200; // faster than this is not a human (the server refuses it)
+export const MIN_MS_PER_MOVE = 100; // faster than this is not a human (the server refuses it)
 
 // score = (1 - rate) x score + rate x time, with the rate (0: slow to 1: fast) of the player's game
 // number on that leaderboard: SCORE_RATE_START for the first game, down in a straight line to

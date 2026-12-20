@@ -27,6 +27,9 @@ export interface FlipTilesControls {
   playMove(move: Move): void; // make a move, as if the tile was pressed
   resetGame(): void; // back to the start board
   setHistory(moves: Move[]): void; // these moves as the game's history, at its start (step with < >)
+  // A solve that doesn't count (ranked: too many moves): no Solved! animation, its wires
+  // included; the solved tiles stay and still take moves
+  hideSolved(): void;
   // Asked before a press of the player's own (tap, hold, click) is made: false ignores it. The
   // level screen uses it for the tutorial (only the move shown) and a solved board (no more moves
   // until Retry). Moves the page makes itself (playMove) aren't asked about.
@@ -39,6 +42,7 @@ class FlipTiles extends HTMLElement implements FlipTilesControls {
   playMove: (move: Move) => void = () => {};
   resetGame: () => void = () => {};
   setHistory: (moves: Move[]) => void = () => {};
+  hideSolved: () => void = () => {};
   canPress: (tile: number, force: boolean) => boolean = () => true;
 
   connectedCallback() {
@@ -369,6 +373,12 @@ class FlipTiles extends HTMLElement implements FlipTilesControls {
     }
 
     // For the page: marks, moves and Reset (see FlipTilesControls)
+    this.hideSolved = () => {
+      stopWires();
+      stopWires = () => {};
+      this.classList.remove("is-solved", "all-one");
+      solvedText.textContent = "";
+    };
     this.setMarks = (moves) => {
       pageMarks = moves;
       draw();

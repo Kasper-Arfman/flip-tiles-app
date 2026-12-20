@@ -20,8 +20,13 @@
 // keeps its games in the store ranked-test). Any other address is refused, so the live
 // leaderboards are never touched. The players are sent like any app sends its games (POST
 // /api/ranked/games), so the server checks every game as usual: real puzzles (made here with
-// the game's own code), solved by the rules. The players' scores are spread evenly from 0:05
-// to 4:55.
+// the game's own code), solved by the rules.
+//
+// The players are a made-up but lifelike sample (see profile below): an overall skill each, spread
+// so some are good everywhere and some slow everywhere; now and then a specialist, far better on one
+// leaderboard than on the rest; and some chance on top. The best score on each leaderboard is its
+// number times 1.5 s (Flips 4: 6.00s, Flips 12: 18.0s, Moves 8: 12.0s). Most players have some bonus
+// stars, few have many (an exponential spread); only Max Diamond has them all.
 //
 // Seeding again replaces the same players (the same device ids), it doesn't add more. Locally,
 // deleting the folder .netlify/blobs-serve (with the server stopped) removes all the local
@@ -36,8 +41,10 @@ const AT_ONCE = 8; // players sent at the same time
 // game with the solver, a few tenths of a second for the hardest "moves" games, so a thousand
 // players with all their games would take hours; the leaderboards only need the players.
 const MANY = 200;
-const FASTEST = 5_000; // ms: no game, and no score, faster than this
-const SLOWEST = 295_000; // ms: the slowest score (the scores are spread evenly between the two)
+const SLOWEST = 295_000; // ms: the slowest score
+const TOP_PER_MOVE = 1_500; // ms: a leaderboard's best score is its number times this
+const BONUS_SHARE = 0.7; // the players with bonus stars ...
+const BONUS_MEAN = 350; // ... and how many on average (an exponential spread: most a few, few many)
 
 const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(SERVER);
 const testDeploy = /^https:\/\/[a-z0-9-]+--[a-z0-9-]+\.netlify\.app$/.test(SERVER);
@@ -60,6 +67,8 @@ const LAST = ["Flip", "Tiles", "Ace", "Pro", "Fox", "Owl", "Star", "Moon", "Bolt
   "Bee", "Cat", "Elk", "Jay", "Ray", "Sky", "Sun", "Zap", "Gem", "Ink", "Oak"];
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const between = (a, b) => a + Math.random() * (b - a);
+// (a normally spread number: mean 0, spread 1)
+const normal = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
 const BOARDS = ["flips", "moves"].flatMap((mode) => DIFFICULTIES[mode].map((difficulty) => ({ mode, difficulty })));
 
 // A game: a fresh puzzle, won in a time that suits the player's skill (or, now and then, lost)
@@ -127,34 +136,55 @@ if (REMOVE) {
 
 // The two with a look of their own: near the top of the easiest leaderboards (a fixed device each, so
 // seeding again doesn't add them twice)
-const special = async (deviceId, name, score, more = {}) => {
+// (behind: how far behind each leaderboard's best score, 1.1: 10% slower)
+const special = async (deviceId, name, behind, more = {}) => {
   const boards = BOARDS.filter((b) => b.difficulty <= 5);
+  const scoreOf = (b) => Math.round(b.difficulty * TOP_PER_MOVE * behind);
   const games = boards.flatMap((b, n) => Array.from({ length: 5 }, (_, i) => {
     const g = game(name.split(" ")[0], n * 5 + i, b, Date.now() - (60 - n * 5 - i) * 60_000);
-    return g.won ? { ...g, time: score } : g;
+    return g.won ? { ...g, time: scoreOf(b) } : g;
   }));
-  const scores = Object.fromEntries(boards.map((b) => [`${b.mode}-${b.difficulty}`, score]));
-  await post({ deviceId, name, scores, games, ...more });
+  const bests = Object.fromEntries(boards.map((b) => [`${b.mode}-${b.difficulty}`, scoreOf(b)]));
+  await post({ deviceId, name, scores: bests, bests, games, ...more });
 };
-await special("seed-device-master", "Max Diamond", 6_000, { bonusStars: ALL_BONUS_STARS });
-await special("seed-device-tester", "Tsjonge Dapper", 7_000);
+await special("seed-device-master", "Max Diamond", 1.1, { bonusStars: ALL_BONUS_STARS });
+await special("seed-device-tester", "Tsjonge Dapper", 1.2);
 const code = await post({ deviceId: "seed-device-tester", code: "test1" }, "code");
 if (!code.ok) throw new Error(`Tsjonge Dapper's test code was refused: ${code.reason}`);
 console.log("Max Diamond (every bonus star) and Tsjonge Dapper (a tester) are on the leaderboards.");
+
+// A player, before their scores are scaled (below): the leaderboards they play, the easy ones more
+// often, and on each how slow they are, as a multiple of that leaderboard's best: an overall
+// skill (log-normally spread: most around the middle, some far better or worse), now and then a
+// favourite leaderboard far better than their usual (a specialist), and some chance on each
+function profile() {
+  const boards = BOARDS.filter((b) => Math.random() < 0.75 - (b.difficulty - 4) * 0.07);
+  const chosen = boards.length ? boards : [BOARDS[0]];
+  const skill = Math.exp(0.55 * normal());
+  const favourite = Math.random() < 0.15 ? pick(chosen) : undefined;
+  const slow = Object.fromEntries(chosen.map((b) => [`${b.mode}-${b.difficulty}`,
+    skill * (b === favourite ? between(0.3, 0.55) : 1) * Math.exp(0.25 * normal())]));
+  const bonusStars = Math.random() < BONUS_SHARE
+    ? Math.min(ALL_BONUS_STARS - 1, Math.max(1, Math.round(-BONUS_MEAN * Math.log(1 - Math.random())))) : 0;
+  return { name: `${pick(FIRST)} ${pick(LAST)}`.slice(0, NAME_MAX), chosen, slow, bonusStars };
+}
+const profiles = Array.from({ length: PLAYERS }, profile);
+// (each leaderboard scaled so its fastest player's best is its number times 1.5 s; the others
+// that many times slower, up to the slowest score)
+const fastest = {};
+for (const p of profiles) for (const [id, v] of Object.entries(p.slow)) fastest[id] = Math.min(fastest[id] ?? Infinity, v);
+const bestOf = (p, b) => {
+  const id = `${b.mode}-${b.difficulty}`;
+  return Math.round(Math.min(SLOWEST, b.difficulty * TOP_PER_MOVE * (p.slow[id] / fastest[id])));
+};
 
 let sent = 0;
 let refused = 0;
 let players = 0;
 const started = Date.now();
 await inParallel(Array.from({ length: PLAYERS }, (_, i) => i + 1), async (n) => {
-  const name = `${pick(FIRST)} ${pick(LAST)}`.slice(0, NAME_MAX);
-  // The player's score, the same on every leaderboard they're on: spread evenly from 0:05 to
-  // 4:55 over all players. It is sent as the score their app worked out (like a real app does),
-  // and their games take about that long.
-  const skill = Math.round(between(FASTEST, SLOWEST));
-  // A few leaderboards each, the easy ones more often
-  const boards = BOARDS.filter((b) => Math.random() < 0.75 - (b.difficulty - 4) * 0.07);
-  const chosen = boards.length ? boards : [BOARDS[0]];
+  const p = profiles[n - 1];
+  const { name, chosen } = p;
   const games = [];
   let when = Date.now() - between(1, 30) * 86_400_000;
   for (const board of chosen) {
@@ -162,14 +192,19 @@ await inParallel(Array.from({ length: PLAYERS }, (_, i) => i + 1), async (n) => 
     for (let i = 0; i < count; i++) {
       when += between(1, 60) * 60_000; // (minutes apart, oldest first)
       const g = game(n, games.length, board, Math.min(when, Date.now() - 60_000));
-      if (g.won) g.time = Math.round(Math.min(TIME_LIMIT - 1000, Math.max(FASTEST, skill * between(0.8, 1.2))));
+      // (their games: their best once, the others slower)
+      if (g.won) g.time = Math.round(Math.min(TIME_LIMIT - 1000, bestOf(p, board) * (i === 0 ? 1 : between(1, 1.8))));
       games.push(g);
     }
   }
-  const scores = Object.fromEntries(chosen.map((b) => [`${b.mode}-${b.difficulty}`, skill]));
+  // Sent as their app would: the best on each leaderboard, the current score (a bit slower), the
+  // bonus stars
+  const bests = Object.fromEntries(chosen.map((b) => [`${b.mode}-${b.difficulty}`, bestOf(p, b)]));
+  const scores = Object.fromEntries(chosen.map((b) => [`${b.mode}-${b.difficulty}`,
+    Math.round(Math.min(TIME_LIMIT - 1000, bestOf(p, b) * between(1.05, 1.5)))]));
   const deviceId = deviceOf(n);
-  for (let i = 0; i < games.length; i += 200) {
-    const result = await post({ deviceId, name, scores, games: games.slice(i, i + 200) });
+  for (let i = 0; i < games.length; i += 50) {
+    const result = await post({ deviceId, name, scores, bests, bonusStars: p.bonusStars, games: games.slice(i, i + 50) });
     sent += result.accepted.length;
     refused += result.rejected.length;
   }

@@ -275,14 +275,14 @@ test("a leaderboard in pages of 10, your position under it, and Around me", asyn
   await expect(page.locator(".leaderboard-list.mine .rank")).toHaveText("40");
   await page.locator(".page-next").click();
   await expect(page.locator(".page-range")).toHaveText("11–20 of 60");
-  // Around me: place 40 in the middle (35–44), and no extra row of yours under it
+  // Around me: the page place 40 is on, as paging shows it (31–40), and no extra row of yours under it
   await page.locator(".page-me").click();
-  await expect(page.locator(".page-range")).toHaveText("35–44 of 60");
-  await expect(rows.nth(5)).toHaveClass(/me/);
+  await expect(page.locator(".page-range")).toHaveText("31–40 of 60");
+  await expect(rows.nth(9)).toHaveClass(/me/);
   await expect(page.locator(".leaderboard-list.mine")).toHaveCount(0);
   await page.locator(".page-next").click();
   await page.locator(".page-next").click();
-  await expect(page.locator(".page-range")).toHaveText("55–60 of 60");
+  await expect(page.locator(".page-range")).toHaveText("51–60 of 60");
   await expect(page.locator(".page-next")).toBeDisabled();
   await page.locator(".page-top").click();
   await expect(page.locator(".page-range")).toHaveText("1–10 of 60");
@@ -357,14 +357,16 @@ test("Reset progress: only after typing reset, in any case; then the record is e
   })), games);
   await page.goto("about:blank");
   await page.goto("./#/ranked");
-  await expect(page.locator(".ranked-stats")).toContainText("0 of 5");
+  // (Solved: the games won, none of the 5)
+  const solved = page.locator(".ranked-stats dd").first();
+  await expect(solved).toHaveText("0");
   await page.locator(".reset-ranked").click();
   const confirm = page.locator(".reset-dialog [type=submit]");
   await page.locator(".reset-dialog input").fill("rese");
   await expect(confirm).toBeDisabled();
   await page.locator(".reset-dialog input").fill("Reset");
   await confirm.click();
-  await expect(page.locator(".ranked-stats")).not.toContainText("of 5");
+  await expect(solved).toHaveText("–");
   expect((await saved(page)).games).toEqual([]);
 });
 

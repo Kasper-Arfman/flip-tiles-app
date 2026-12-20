@@ -58,6 +58,12 @@ Ranked mode
       two colors (change skin: it follows), green and gold both showing, on a phone and on a tablet; text
       and buttons easy to read
 - [ ] Across the Board: Peter Pathetic's points read 0.000
+- [ ] The lobby's record card: Solved shows only how many you solved ("Solved 399", no "of 400")
+- [ ] Compare against a server without the compare data: it says "The server can't compare
+      players yet" instead of Loading forever
+- [ ] Solve a ranked board with too many moves: no Solved! animation (no light wires either), the
+      count shows e.g. (13/12); take moves back and solve within the limit: the full animation
+- [ ] A very fast game (about 0.1 s a move or slower) is accepted by the server
 - [ ] "Around me" opens the page your place is on, as paging would show it (place 103: 101–110)
 - [ ] Open the same player's medals a second time: it shows at once
 - [ ] Someone else's popup has Compare at the bottom (yours doesn't): "Compare players", You | leaderboard | them,

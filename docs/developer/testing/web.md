@@ -39,8 +39,10 @@ To see busy leaderboards, fill the local ones with made-up players: with `npm ru
 running, run `npm run seed` in a second terminal (100 players with about 11,000 real games, a few
 minutes; `npm run seed -- 30` for 30). The script (`scripts/seed-leaderboard.mjs`) only sends to
 localhost and refuses any other address, so the live leaderboards are safe. Its games are
-checked by the server like any others. The players' scores are spread evenly from 0:05 to 4:55
-(each one sends its score, as the app does, and plays games of about that time). Two players always come first, to see the looks a name can
+checked by the server like any others. The players are a lifelike mix: an overall skill each (a
+few good everywhere, a few slow everywhere), now and then a specialist who is far better on one
+leaderboard, and some chance on top. Each leaderboard's best score is its number times 1.5 s
+(Flips 12: 18.0s); most players have a few bonus stars and few have many. Two players always come first, to see the looks a name can
 have: *Max Diamond* (every bonus star) and *Tsjonge Dapper* (a tester); `npm run seed -- 0` adds only
 these, in a few seconds. To get those looks yourself: the promo code `test1`, and *Master the game*
 under the debug screen's test tools. To start over, stop

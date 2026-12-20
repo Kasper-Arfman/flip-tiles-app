@@ -68,6 +68,7 @@ function runRimGlint(root: HTMLElement) {
   new ResizeObserver(() => {
     const w = glint.offsetWidth;
     const h = glint.offsetHeight;
+    if (!w || !h) return; // (not shown: taken off the page, or a page being drawn again)
     const rim = 2 * (w + h);
     const at = (x: number, y: number, along: number) => ({ transform: `translate(${x}px, ${y}px)`, offset: along / rim });
     const loop = [at(0, 0, 0), at(w, 0, w), at(w, h, w + h), at(0, h, 2 * w + h), at(0, 0, rim)];
@@ -129,7 +130,7 @@ export function rankedLobby(rerender: () => void) {
       <div class="record-text">
       <h2>Your record</h2>
       <dl class="ranked-stats">
-        <dt>Solved</dt><dd>${stats ? `${stats.wins} of ${stats.games}` : "–"}</dd>
+        <dt>Solved</dt><dd>${stats ? stats.wins : "–"}</dd>
         <dt class="time-name">Time <button type="button" class="time-help" aria-label="How your time works">?</button></dt><dd class="time-value"><span class="time-now">${formatScore(stats?.score ?? TIME_LIMIT)}</span>${
           stats ? `<span class="best-value">(Your best: ${formatScore(stats.best)})</span>` : ""}</dd>
         <div class="time-row" aria-hidden="true"></div>
@@ -451,7 +452,7 @@ export function rankedPlay(rerender: () => void) {
   // animation plays then.
   const setSolvedLook = (on: boolean) => {
     if (!on) {
-      widget.classList.remove("is-solved", "all-one");
+      widget.hideSolved(); // (the classes and the wires: these are drawn by script)
       return;
     }
     let state = game.board;
@@ -709,6 +710,11 @@ function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
     back();
   });
   const show = (them: PlayerInfo) => {
+    // (a server from before Compare sends no scores: said, not stuck on Loading)
+    if (!them.scores) {
+      list.innerHTML = `<p class="ranked-label">The server can't compare players yet.</p>`;
+      return;
+    }
     const me = myInfo();
     // [label, mine, theirs, shown as, lower is better, the first of its group (a little air above)]
     type Stat = [string, number | undefined, number | undefined, (v: number) => string, boolean, boolean];
