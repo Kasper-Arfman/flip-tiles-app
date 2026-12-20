@@ -43,7 +43,7 @@ Ranked mode
 - [ ] Tap names on every leaderboard, including your own: the medals popup opens, with
       the medals in a table (leaderboard on the left, time lined up on the right); Report and Compare side by side at the bottom, only on other players
 - [ ] Every leaderboard (also your own row under it) is a royal blue panel in a gold frame, rows in two
-      blues: your row lighter blue, the #1 a deep navy row with gold: a glow behind the gold crown, the name (gold shine; a master keeps blue), place and points in gold, a double gold rule under it, a faint glint now and then (none with reduced motion), blue names (masters) light blue and
+      blues: your row lighter blue, the #1 a deep navy row with gold: a glow behind the gold crown, the name (gold shine; a master keeps blue), place and points in gold, a double gold rule under it, glimmers running round its rim like a finished level tile, a faint glint now and then (no motion with reduced motion), blue names (masters) light blue and
       readable, testers' underline visible, medal counts gold / silver / bronze; light and dark theme
 - [ ] Open the same player's medals a second time: it shows at once
 - [ ] Someone else's popup has Compare at the bottom (yours doesn't): "Compare players", You | leaderboard | them,

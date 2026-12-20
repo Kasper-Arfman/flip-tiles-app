@@ -826,7 +826,8 @@ export function rankedLeaderboard(rerender: () => void) {
               : `<span class="name">${escape(e.name)}</span>`;
       const row = (e: Entry) =>
         `<li class="${[e.me ? "me" : "", e.rank === 1 ? "first" : ""].join(" ").trim()}"><span class="rank">${place(e)}</span><span class="name-cell">${name(e)}${medal(e)}</span>` +
-        `${value(e)}</li>`;
+        // (the #1: glimmers running round the row's rim, as round a finished level's tile)
+        `${value(e)}${e.rank === 1 ? `<span class="glint" aria-hidden="true"></span>` : ""}</li>`;
       if (!data.entries.length) {
         list.innerHTML = `<p class="ranked-label">${bonus ? "No one has bonus stars yet." : "No one is ranked here yet."}</p>`;
         return;
