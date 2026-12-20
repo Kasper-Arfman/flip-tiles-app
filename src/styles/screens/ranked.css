@@ -1292,7 +1292,7 @@ html:has(.tip-low) .lesson-tip {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 55% 160% at 10% 50%, rgba(255, 200, 90, 0.24), rgba(255, 200, 90, 0) 70%),
+    radial-gradient(ellipse 55% 160% at 10% 50%, rgba(255, 200, 90, 0.16), rgba(255, 200, 90, 0) 70%),
     linear-gradient(180deg, #0f1d4d, #0a1538);
   box-shadow: inset 0 -2px 0 #c9a24a; /* (as the frame: its gold and width) */
   color: #f3dc9a;
@@ -1360,9 +1360,14 @@ html:has(.tip-low) .lesson-tip {
   color: #f0c24b;
 }
 
+/* (the #1's points bold, as its time on the other leaderboards: the row is bold) */
+.leaderboard-list li.first .points {
+  font-weight: 700;
+}
+
 .leaderboard-list li.first .first-crown {
   fill: #f0c24b;
-  filter: drop-shadow(0 0 2px rgba(255, 205, 96, 0.4));
+  filter: drop-shadow(0 0 1px rgba(255, 205, 96, 0.3));
 }
 
 .leaderboard-list li.first .name:not(.master) {
@@ -1384,7 +1389,7 @@ html:has(.tip-low) .lesson-tip {
    the glimmers stay gold */
 .leaderboard-list.bonus-board li.first {
   background:
-    radial-gradient(ellipse 55% 160% at 10% 50%, rgba(110, 184, 255, 0.24), rgba(110, 184, 255, 0) 70%),
+    radial-gradient(ellipse 55% 160% at 10% 50%, rgba(110, 184, 255, 0.16), rgba(110, 184, 255, 0) 70%),
     linear-gradient(180deg, #0f1d4d, #0a1538);
   color: #a8dcff;
 }
@@ -1395,7 +1400,7 @@ html:has(.tip-low) .lesson-tip {
 
 .leaderboard-list.bonus-board li.first .first-crown {
   fill: #8fd0ff;
-  filter: drop-shadow(0 0 2px rgba(110, 184, 255, 0.45));
+  filter: drop-shadow(0 0 1px rgba(110, 184, 255, 0.3));
 }
 
 .leaderboard-list.bonus-board li.first .name {
