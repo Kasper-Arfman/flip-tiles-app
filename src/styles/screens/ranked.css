@@ -57,8 +57,8 @@
 .ranked-card.mode-card :is(h2, h3) {
   margin-left: -1rem;
   padding: 0.1rem 0 0.1rem 1rem;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--card) 75%, transparent),
-    color-mix(in srgb, var(--card) 45%, transparent) 40%, transparent 75%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--card) 50%, transparent),
+    color-mix(in srgb, var(--card) 28%, transparent) 40%, transparent 75%);
 }
 
 /* (each mode's name, above its difficulties: in the text's own color, not grey, on the colored art) */
