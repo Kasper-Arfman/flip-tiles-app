@@ -960,7 +960,8 @@ html:has(.tip-low) .lesson-tip {
   font-weight: 400;
 }
 
-.compare-dialog .compare-names .mine span:where(:not(.bonus-value)) {
+/* (both names bold: You, and the player compared with, a master or not) */
+.compare-dialog .compare-names :is(.mine, .theirs) span:where(:not(.bonus-value)) {
   font-weight: 700;
 }
 
