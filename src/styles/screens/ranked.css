@@ -52,9 +52,9 @@
   /* (and over the wash, one faint fade of the card's color from its left edge to the right, so the
      title, the mode names and the buttons on the left stand out on dark skins too) */
   background:
-    linear-gradient(90deg, color-mix(in srgb, var(--card) 50%, transparent),
-      color-mix(in srgb, var(--card) 22%, transparent) 30%, transparent 60%),
-    color-mix(in srgb, var(--card) 38%, transparent);
+    linear-gradient(90deg, color-mix(in srgb, var(--card) 78%, transparent),
+      color-mix(in srgb, var(--card) 48%, transparent) 40%, transparent 80%),
+    color-mix(in srgb, var(--card) 24%, transparent);
 }
 
 /* (each mode's name, above its difficulties: in the text's own color, not grey, on the colored art) */
