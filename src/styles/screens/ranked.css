@@ -1212,22 +1212,10 @@ html:has(.tip-low) .lesson-tip {
   color: rgba(241, 234, 214, 0.6);
 }
 
-/* (your row: a lighter blue, white text; the #1's: a gold glow from the left that fades out. A
-   gold wash over the whole row would mix to grey on the blue) */
+/* (your row: a lighter blue, white text) */
 .leaderboard-list li.me {
   background: rgba(111, 184, 255, 0.24);
   color: #ffffff;
-}
-
-.leaderboard-list li.first {
-  background: linear-gradient(90deg, rgba(255, 217, 104, 0.28), rgba(255, 217, 104, 0) 65%);
-  /* (a line under it in the frame's own gold and width: the #1 is the top row, so the frame
-     itself is its trim on the other three sides) */
-  box-shadow: inset 0 -2px 0 #c9a24a;
-}
-
-.leaderboard-list li.first .rank {
-  color: #ffd968;
 }
 
 .leaderboard-list .name.master {
@@ -1256,6 +1244,73 @@ html:has(.tip-low) .lesson-tip {
 
 .leaderboard-list :is(.points, .value.bonus-count) {
   color: inherit;
+}
+
+/* The #1's row: a bar of polished gold, light yellow at the top to a warm orange gold below, a
+   bright edge along its top and a darker one under it, as a gold plate catches the light; a slow
+   glint sweeps across it now and then. On the gold, dark colors again: navy text, the place and
+   crown in deep amber, a master's name in the deep sapphire made for gold, the medal counts in the
+   darker shades made for white. (Your own row too, when you are the #1.) */
+.leaderboard-list li.first {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #ffe58a 0%, #f6c445 45%, #e49a1f 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -2px 0 #a8701a;
+  color: #13294d;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.leaderboard-list li.first::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: first-glint 7s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes first-glint {
+  0%, 70% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaderboard-list li.first::after {
+    animation: none;
+    display: none;
+  }
+}
+
+.leaderboard-list li.first .rank {
+  color: #7a4a00;
+}
+
+.leaderboard-list li.first .first-crown {
+  fill: #8a5300;
+}
+
+.leaderboard-list li.first .name.master {
+  background-image: linear-gradient(90deg, #0a4db0, #0a86dc 33.3%, #0a86dc 44%, #8fd6ff 50%, #0a4db0 56%, #0a4db0 66.7%, #0a86dc);
+  text-shadow: none;
+}
+
+.leaderboard-list li.first .name.tester::after {
+  background: linear-gradient(90deg, #0a4db0, #3fb0ff);
+}
+
+.leaderboard-list li.first .medal-count.gold {
+  color: #7a4a00;
+}
+
+.leaderboard-list li.first .medal-count.silver {
+  color: #4f5763;
+}
+
+.leaderboard-list li.first .medal-count.bronze {
+  color: #8a3f14;
 }
 
 /* The leaderboards' "Change name": plain underlined text */
