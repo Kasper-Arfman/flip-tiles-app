@@ -1113,6 +1113,7 @@ html:has(.tip-low) .lesson-tip {
 .leaderboard-list .name-cell:has(.place-medal) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  margin-right: -0.25rem; /* (the medal near the score, as the bronze medals near the points on Across the Board) */
 }
 
 /* (the name only as wide as its text, so a tester's underline spans just that; a long one still cut
@@ -1124,7 +1125,7 @@ html:has(.tip-low) .lesson-tip {
 
 .leaderboard-list .value:not(.medals),
 .leaderboard-head > span:nth-child(3):not(.medals) {
-  min-width: 3.8rem;
+  min-width: 3.35rem; /* (the longest score, "4m 59s") */
   text-align: right;
 }
 
