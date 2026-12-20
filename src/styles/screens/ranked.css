@@ -1247,7 +1247,8 @@ html:has(.tip-low) .lesson-tip {
 }
 
 /* The #1's row: the panel's deepest navy, with gold worked into it: a warm glow behind the crown
-   fading out to the right, a fine gold line along its top, a double gold rule under it (a line, a gap, a fainter line), the place,
+   fading out to the right (no line along its top: the frame is that, and a straight line there
+   was cut off where the frame's corners curve), a double gold rule under it (a line, a gap, a fainter line), the place,
    the crown (glowing softly), the name and the points in gold, the name with the gold shine of
    Compare's labels (a master's keeps its blue), two glimmers running round its rim
    clockwise (the frame is its trim on three sides, the gold rule on the fourth, so the glimmers
@@ -1260,7 +1261,6 @@ html:has(.tip-low) .lesson-tip {
     radial-gradient(ellipse 55% 160% at 10% 50%, rgba(255, 200, 90, 0.24), rgba(255, 200, 90, 0) 70%),
     linear-gradient(180deg, #0f1d4d, #0a1538);
   box-shadow:
-    inset 0 1px 0 rgba(255, 222, 140, 0.35),
     inset 0 -1px 0 #c9a24a,
     inset 0 -4px 0 rgba(201, 162, 74, 0.35);
   color: #f3dc9a;
