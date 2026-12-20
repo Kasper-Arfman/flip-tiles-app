@@ -1115,9 +1115,16 @@ html:has(.tip-low) .lesson-tip {
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
+/* (the name only as wide as its text, so a tester's underline spans just that; a long one still cut
+   short) */
+.leaderboard-list .name-cell:has(.place-medal) .name {
+  justify-self: start;
+  max-width: 100%;
+}
+
 .leaderboard-list .value:not(.medals),
 .leaderboard-head > span:nth-child(3):not(.medals) {
-  min-width: 4.4rem;
+  min-width: 3.8rem;
   text-align: right;
 }
 
