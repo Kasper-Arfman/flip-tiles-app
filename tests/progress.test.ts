@@ -616,13 +616,13 @@ describe("the Codex", () => {
 });
 
 describe("the game mastered", () => {
-  it("every bonus star and the final challenge's two: told once", async () => {
+  it("every bonus star and the final challenge's five blue ones: told once", async () => {
     let app = await startApp();
     app.giveAllStars();
-    expect(app.hasMastered()).toBe(false); // (the final challenge's two are missing)
-    app.awardFinalStar("flips");
+    expect(app.hasMastered()).toBe(false); // (the final challenge's blue ones are missing)
+    for (const goal of ["flips", "moves", "solve7", "flips7"] as const) app.awardFinalStar(goal);
     expect(app.masteryDue()).toBe(false);
-    app.awardFinalStar("moves");
+    app.awardFinalStar("moves7");
     expect(app.masteryDue()).toBe(true);
     app.markMasteryShown();
     app = await restartApp();

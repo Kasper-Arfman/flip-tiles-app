@@ -291,7 +291,7 @@ describe("a player who mastered the game", () => {
 
   it("the number of bonus stars is that of the levels in the game", () => {
     const levels = BONUS_TIERS.reduce((n, t) => n + 3 * t.levels.length, 0);
-    expect(levels + 2).toBe(ALL_BONUS_STARS); // (2: the final challenge's)
+    expect(levels + 5).toBe(ALL_BONUS_STARS); // (5: the final challenge's blue ones, Digamma's five levels after Solve it)
   });
 });
 
