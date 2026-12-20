@@ -49,13 +49,13 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--card) 78%, transparent);
+  background: color-mix(in srgb, var(--card) 60%, transparent);
 }
 
-/* (each mode's name, above its difficulties) */
+/* (each mode's name, above its difficulties: in the text's own color, not grey, on the colored art) */
 .mode-card h3 {
   margin: 0 0 0.4rem;
-  color: var(--muted);
+  color: var(--ink);
   font-size: 0.95rem;
 }
 
