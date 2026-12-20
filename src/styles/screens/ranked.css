@@ -1260,7 +1260,7 @@ html:has(.tip-low) .lesson-tip {
 }
 
 .leaderboard-list .rank {
-  color: rgba(241, 234, 214, 0.78);
+  color: rgba(241, 234, 214, 0.88);
 }
 
 /* (your row: a lighter blue, white text) */
