@@ -16,7 +16,7 @@ Flip Tiles is a puzzle of 25 tiles, two colors and one goal: make them all the s
   difficulty and a list of the best players overall.
 - **The Codex**: draw any pattern on a solved board and the game shows you how to make it, a
   growing guide for the harder stages.
-- **Your own look**: dozens of tile colors and shapes to collect, from hearts and paws to a
+- **Your own look**: dozens of tile colors and styles to collect, from hearts and paws to a
   strawberry.
 - **Hints when you're stuck**, one move at a time, and a replay of your best solves.
 - Plays offline, with sounds, on phones and in the browser.

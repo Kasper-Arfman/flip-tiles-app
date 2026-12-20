@@ -15,9 +15,10 @@
 //   ft.status()             what is saved now
 //   ft.reveal()             the final challenge's reveal, on the home screen, now (any progress)
 //   ft.mastered("gamma")    a stage's turning Mastered (its stars and bonus stars given if needed)
+//   ft.digamma("flips7")    a Digamma level won (its star; none: all six), as if played
 // The screen is drawn again after each command, so the change shows at once.
 import { ALL_TIERS, BONUS_TIERS, TIERS, bonusOf, type Tier } from "./levels/levels";
-import { ALL_STARS, coins, devClearPurchases, devForgetMasteredShown, devOpen, devSetCoins, devSetStars, saveSummary } from "./progress";
+import { ALL_STARS, FINAL_GOALS, awardFinalStar, coins, devClearPurchases, devForgetMasteredShown, devOpen, devSetCoins, devSetStars, saveSummary } from "./progress";
 import { revealFinal } from "./screens/finalReveal";
 
 export function installDevConsole(render: () => void) {
@@ -52,6 +53,7 @@ export function installDevConsole(render: () => void) {
         "  ft.status()             what is saved now",
         "  ft.reveal()             replay the final challenge's reveal (on the home screen)",
         "  ft.mastered(stage)      replay a stage's turning Mastered (\"gamma\" or 3)",
+        "  ft.digamma(\"flips7\")    a Digamma level won (solve, flips, moves, solve7, flips7, moves7; none: all)",
         "(Completed stages pay their coin reward on the home screen, as in the game.)",
       ].join("\n"));
     },
@@ -117,6 +119,14 @@ export function installDevConsole(render: () => void) {
       if (location.hash !== "#/" && location.hash !== "") location.hash = "#/";
       else render();
       return `${tier.name} turns Mastered in a moment.`;
+    },
+    // (its star, and what comes with it: the Digamma prizes with Solve it's; every one: on the home
+    // screen, with every bonus star, WELL DONE!)
+    digamma(goal?: string) {
+      const goals = goal === undefined ? FINAL_GOALS : FINAL_GOALS.filter((g) => g === goal);
+      if (!goals.length) throw new Error(`No Digamma level "${goal}". Levels: ${FINAL_GOALS.join(", ")}`);
+      goals.forEach(awardFinalStar);
+      return done(`Won: ${goals.join(", ")}.`);
     },
     status() {
       const summary = saveSummary();

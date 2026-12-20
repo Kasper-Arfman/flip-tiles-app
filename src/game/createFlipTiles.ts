@@ -65,7 +65,7 @@ export function createFlipTiles(options: FlipTilesOptions = {}): HTMLElement {
     return `<button type="button" class="tile${one ? " one" : ""}" style="--wave-delay: ${waveDelay(k)}ms"
       data-tile="${k}" aria-label="Tile ${Math.floor(k / 5) + 1}, ${(k % 5) + 1}">
       <span class="force-mark"></span><span class="flip-mark"></span>
-      <span class="made-flip"></span><span class="made-force"></span><span class="glint"></span></button>`;
+      <span class="made-flip"></span><span class="made-force"></span><span class="glint"></span><span class="rim"></span><span class="face"></span><span class="sheen"></span><span class="drift"></span></button>`;
   }).join("");
 
   const solverHtml = solver ? `

@@ -26,15 +26,65 @@ at the top.
 - The leaderboards have a new look: a royal blue panel in a gold frame.
 - The ranked lobby's game mode card shows the home screen's tile pattern in your tile colors.
 - Your record card shows your average points over all leaderboards.
-- The shop shows every color and shape, so you can see what's out there. Want a particular one?
+- The shop shows every color and style, so you can see what's out there. Want a particular one?
   Unlock it for 100 coins, or try your luck with a mystery box.
 - The Flip Tiles title on the home screen comes in your tile colors.
+- Beat Digamma and win its look: the Digamma color and the Digamma pattern, and the Cursed color
+  and Cursed style: a different one at random on every screen. Until you beat it, Digamma colors
+  your home screen.
+- Beat Digamma and become a Flip Hero: your name glows gold on the leaderboards, and you can buy
+  the Completed color (black and shiny gold, the old Gold Rush) for 100 coins.
+- Testers' names have a silver underline, gold for a Flip Hero and blue for a Flip God.
+- Collect every bonus star and become a Flip God: the logo spells WELL DONE!, your home screen
+  turns to ice, your name turns blue, and you can buy the Mastered color (blue-black, and flowing
+  blue) for 100 coins.
+- A flipped tile now really turns over: its back is the mirror image of its front, pattern and
+  style included.
+- In the shop, the Shapes tab is now called Styles; Your look and the Colors / Styles switch stay at the top while you
+  scroll; fold any section shut with its little triangle, and it stays that way.
+- The shop has a secret Special section for the colors and styles you can only win. It shows up
+  once Digamma has risen.
+- Digamma has five more levels, opened by bonus stars: each its own board, the last three bigger.
+- Every Digamma level starts with warm-ups, harder level by level (the big board's on a bigger
+  board), and gives you 5 minutes.
+  Beaten a level? Play it again without warm-ups or a clock.
 - Undo now takes back your taps one by one, in order.
 - The phone's back button does what the back arrow on the screen does.
 - Stage pages with many finished levels scroll smoothly again.
 - Small fixes and a faster leaderboard.
+- Bonus levels now come after you clear Kappa.
+- Every leaderboard has its own title.
+- Once Digamma has risen, you are cursed: its red and black creep over your home screen, and
+  your tiles turn Cursed, a different color and style on every screen, until you beat it.
 
 ### To test
+
+New in this round
+- [ ] Bonus levels: none offered until Kappa is cleared, then the bonus popup (Beta's strip)
+- [ ] Every leaderboard shows a title: "Top Ranked Players", "Bonus Stars", "Flips only · 4 flips";
+      in the ranked lesson the lit box includes the title and the column names
+- [ ] Ranked lesson: "Increasing difficulty" and its arrow in navy, like the text around them
+- [ ] Reaching 666 stars: the home screen keeps your colors until the reveal; after "Not yet" the
+      red and black fade in (about 2 s); after "Face it", back home they fade in. Later visits in
+      the same run: there at once; after restarting the app: fades in once again
+- [ ] The cursed title tiles show Digamma's cobblestones, a bit stronger than on its board, with
+      "Defeat Digamma to end the curse!" in gold under them (fading in after the colors)
+- [ ] Cursed: the tiles change look on every screen; in the shop Special comes first, Cursed color
+      and style owned and "In use", no mystery boxes, every other card under a black splash saying
+      "You are cursed" and nothing on it can be tapped
+- [ ] Beating Digamma's Solve it ends the curse: your own color and style come back
+- [ ] Then on the home screen the popup "The end of Digamma!?": the Digamma and Cursed looks, every
+      star, "golden glow" shining gold, the Completed color for 100 coins; To the shop / Later
+- [ ] Shop: the Completed color is a "?" saying "Beat Digamma" until then; after, Unlock · 100
+      buys it. The Mastered color a "?" saying "All bonus stars" until then; after, Unlock · 100
+- [ ] Every popup: its buttons side by side, as wide as each other (one alone: centered, half the
+      width); e.g. "The end of Digamma!?", the bonus levels' popups, Practice first / Yes, play
+- [ ] A tester's name tapped: "Tester of Flip Tiles" under the name in the popup, the name
+      underlined there too, and in Compare (theirs, and "You" for a tester)
+- [ ] A tester's underline: silver; gold for a Flip Hero, blue for a master (Flip God, Master of a stage)
+- [ ] Leaderboards (app and server together): a player who beat Digamma has a gold shining name on
+      every leaderboard and in Welcome; tapping it says "· Flip Hero" in gold. A master's blue wins
+      over gold (Master of a stage, Flip God)
 
 Ranked mode
 - [ ] The record card in the lobby reads "Time 3m 02 (Your best: 22s)", and the leaderboards
@@ -82,7 +132,7 @@ Ranked mode
       5000 bonus stars reads "Max Diamond · Flip Master" on Across the Board
 
 Shop
-- [ ] Colors and Shapes: every one you don't own shows its look, softly washed out, a lock before its
+- [ ] Colors and Styles: every one you don't own shows its look, softly washed out, a lock before its
       name (dashed edge) and "Unlock · 100", as a locked stage; tap it, confirm: 100 coins off, it's yours and put on at once; Cancel spends nothing
 - [ ] With fewer than 100 coins the Unlock buttons look the same (not faded) but do nothing; mystery
       boxes work as before
@@ -91,6 +141,81 @@ Title
 - [ ] The home screen's Flip Tiles title is in your skin's two colors (change skin in the shop: it
       follows), each tile with a darker edge under it; tapping a letter flips it to the other color;
       the letters readable on light and dark skins (Graphite, Ice, Bumblebee, Gold Rush)
+
+Digamma look
+- [ ] Shop: scroll down a long list: the bar, Your look and the tabs stay put, the cards scroll
+      under them
+- [ ] Shop: a Special section at the top of the colors and of the styles (under the mystery box),
+      in this order: Cursed, Digamma, Completed (the color: the old Gold Rush), Mastered. Before
+      Digamma's reveal: not there at all (only the specials you already have), and not in the tab
+      counts; after: every one, those not won yet a gray dashed card with "?" for name and look
+      with what wins it (the Completed color, once Digamma is beaten: Unlock · 100), no Unlock, never from a box; who bought Gold
+      Rush before keeps it (now Completed); the names Completed and Mastered in a slow shine, gold and blue
+- [ ] Completed color: black tiles, and gold tiles in polished gold, as the gold rim of a finished
+      level (light at the top left, deep further on), its shades of gold slowly flowing, with two soft lights drifting across them (each its own way,
+      never in step).
+      Flipping stays smooth (try fast taps on an older phone, against Classic)
+- [ ] Every style and color: a flipped tile's other side is its mirror image (a Leaf points the other
+      way, Digamma's cobbles mirrored),
+      changing halfway through the turn, never before or after; a solved board still turns square
+- [ ] Mastered color: the same as Completed's, in blue: blue-black tiles, and blue tiles whose
+      blues (the mastered name's) slowly flow, with two cool lights drifting across them
+- [ ] No Completed or Mastered style anywhere (shop, prizes); a save wearing one shows square tiles
+- [ ] Beat Digamma's Solve it: Digamma color and pattern, Cursed color and style are yours (the popup
+      says so); a save that beat it already gets Cursed on start
+- [ ] Cursed color / style: its shop card shows nine different colors / nine different styles (no
+      pattern of the style you wear on them); put
+      on, every screen you open (a level, the next level, home, the shop) has another color / style
+      at random, never a special one; Cursed color with a chosen style keeps that style, and the
+      other way round
+- [ ] Digamma open, not beaten: the home screen's logo and background in red and black, whatever
+      color is on (the boards keep it); beaten: back to your own color
+- [ ] Every bonus star: on the home screen the logo's letters turn over one by one into WELL DONE!
+      in blue glass, the Ranked card, the trophy and Digamma's card pop
+      into ice blue (Digamma's card: "ϝ · Digamma · The final challenge", a crown and Mastered, six
+      stars), then the popup ("Flip God" in the blue shine, the Mastered look for sale; Later / To the shop); it stays so after
+- [ ] Mastered home screen, Digamma's card: as a mastered stage's (ice, sparkles), "ϝ · Digamma",
+      THE FINAL CHALLENGE on the right, a crown and Mastered, and six ice stars, centered, glowing
+- [ ] Mastered home screen: the title's tiles in faceted blues (not a color in the shop), dark and light in
+      turn; the leaderboard button faceted dark blue in an ice rim, its trophy white; the Ranked
+      card's stopwatch blue, as a mastered stage's Greek letter; the #1 player shining as a Flip God's name
+- [ ] Leaderboards: "Flip God" (not Flip Master) behind the name of a player with every bonus star
+- [ ] Digamma's page: every won level shows its board as Solve it's does (a picture of the board,
+      cobblestones and all), in a rim with glimmers and a sheen: gold for Solve it, ice blue for the
+      bonus stars
+- [ ] Compare: no gold line between the Flips and Moves leaderboards
+- [ ] Before beating the final's Solve it: the shop lists Digamma last under Dark colors and last
+      under Styles, locked, saying "Beat Digamma" (no Unlock); mystery boxes never give them
+- [ ] Beat it, then back on the home screen: a popup "Digamma's look is yours!" (once; Later
+      closes it, To the shop opens the shop); both are yours there; Digamma color = blood red and black, Digamma pattern = square tiles
+      with the final's faint cobblestones
+- [ ] Beaten (any Digamma level): tap its board on the final's page: a popup "Play again", "Do you want to include the warm-up stage?",
+      Full run and Skip side by side (Skip: straight to the board, with no clock and no time limit); Try again keeps the choice
+- [ ] A player who beat it before this version has both as soon as the app opens (and the popup)
+- [ ] Continue after a solve: 6x6 Solve it and 7x7 Fewest moves (the last bonus star) go to the home
+      screen, the other four back to the final's page
+- [ ] After a solve on the final's Solve it, Continue goes to the home screen; the final's page then has no
+      "Are you ready? One last board..." and its first level has no "Solve it" above it, but a row of three: on the left the board, a third of the screen wide, in a gold rim with glimmers,
+      "Solved ★" under it; beside it two gray question marks, each with the blue bonus star and
+      "1000" / "2000" at its foot, and a lock and "Locked" under it (Flips-only and Fewest moves open at 1000 and 2000 bonus stars); under that
+      row a second one, the 7x7 levels, at 3000, 4000 and "All"; the names under the squares one short
+      word each, fitting a narrow phone: Solved (or Solve), Flips, Moves; above each row a line with "6×6" or "7×7" in it,
+      as above a stage's groups
+- [ ] Mu's bonus levels: 333 (one fewer); every bonus star together, the final's five included, is
+      still 5000 (Flip Master, the leaderboard's look, the mastery popup only then)
+- [ ] Each of the six levels has its own board: 6x6 Solve it as before (12 moves, 2 forces), 6x6
+      Flips-only (18 flips) and Fewest moves new boards, then the three 7x7 ones; the hints work on
+      each; a won one (but Solve it) shows its board drawn small; the blue ones count as bonus stars
+      (the home card shows them too)
+- [ ] The home screen's final card ("Are you ready?") always shows six stars, one gold and five
+      blue, however many bonus stars you have; each fills in when won
+- [ ] The clock starts at 5:00 on every level (no clock after Skip)
+- [ ] Every level starts with warm-ups (the line of circles above, Digamma's letter at its end):
+      the 6x6 levels' on 5x5 boards: Solve it 11 of 3 flips (stars fly into the counter, as before),
+      Flips-only 10 of 4, Fewest moves 10 of 5; the 7x7 levels' on 6x6 boards, new every time: Solve
+      it 10 of 5 flips, Flips-only 10 of 5, Fewest moves 10 of 6 (tap flips, hold forces, Undo and
+      Reset under it); the 5x5 warm-ups each in a random color and style (never Digamma's), the 6x6 ones looking like
+      Digamma's board (red and black, faint cobblestones, the black tiles' red rims, the glow round it)
 
 Names
 - [ ] Joining with a name someone already has is refused (capitals don't count)

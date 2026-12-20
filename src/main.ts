@@ -22,14 +22,22 @@ import { levelScreen } from "./screens/level";
 import { LEAVE_GAME, rankedLeaderboard, rankedLobby, rankedPlay } from "./screens/ranked";
 import { shopScreen } from "./screens/shop";
 import { tierScreen } from "./screens/tier";
-import { applySkin } from "./skins";
+import { applySkin, isCursed } from "./skins";
 import { loadSound, sound, tapSounds } from "./sound";
 import type { Move } from "./game/flipTiles";
 
 const app = document.querySelector<HTMLElement>("#app")!;
 
+// The look last put on the page (applySkin)
+let shownLook = "";
+
 function render() {
   const route = currentRoute();
+  // (a Cursed color or shape on: another one at random, every screen: skins.ts, resolveLook; and
+  // the look changed meanwhile: the curse begun or ended, progress.ts, curseActive)
+  const look = activeLook();
+  if (isCursed(look) || `${look.skin}/${look.shape}` !== shownLook) applySkin(look);
+  shownLook = `${look.skin}/${look.shape}`;
 
   // A ranked game on, and the player went elsewhere (the back arrow, Android's back button, a
   // link): that ends the game as a loss, so ask first; staying goes back to the game, whose

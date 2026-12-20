@@ -26,12 +26,19 @@ import {
 } from "../ranked/rules";
 import { isDifficultyOpen, unlockStage } from "../ranked/unlock";
 import { openCodex, pointAt, popup } from "./codex";
-import { codexOpen, coins, finishRankedLesson, hasMastered, rankedLessonDue, spend, starsToUnlock } from "../progress";
+import { codexOpen, coins, finishRankedLesson, hasMastered, isHero, rankedLessonDue, spend, starsToUnlock } from "../progress";
 import { BULB, LOCK, coin, plural, screen, star, topbar } from "./ui";
 import { cardArt } from "./homeArt";
 
 const MODE_NAMES: Record<RankedMode, string> = { moves: "Fewest moves", flips: "Flips only" };
 const unit = (mode: RankedMode) => (mode === "flips" ? "flip" : "move");
+// A leaderboard's title, over its table: "Flips only · 4 flips"
+function boardTitle(board: BoardId) {
+  if (board === "overall") return "Top Ranked Players";
+  if (board === "bonus") return "Bonus Stars";
+  const [m, d] = board.split("-") as [RankedMode, string];
+  return `${MODE_NAMES[m]} · ${plural(Number(d), unit(m))}`;
+}
 // "5 moves", "4 flips" (a difficulty is just its number: no stage names)
 const label = (mode: RankedMode, d: number) => plural(d, unit(mode));
 
@@ -94,8 +101,9 @@ let mode: RankedMode | undefined;
 let difficulty: number | undefined;
 
 // The looks a name can have (ranked.css): a master's, with every bonus star, and a tester's
-const look = (player: { tester?: boolean; master?: boolean }) =>
-  [player.master ? "master" : "", player.tester ? "tester" : ""].join(" ").trim();
+// (a master's blue overrules a Flip Hero's gold)
+const look = (player: { tester?: boolean; master?: boolean; hero?: boolean }) =>
+  [player.master ? "master" : player.hero ? "hero" : "", player.tester ? "tester" : ""].join(" ").trim();
 
 export function rankedLobby(rerender: () => void) {
   mode ??= lastChoice().mode;
@@ -110,7 +118,7 @@ export function rankedLobby(rerender: () => void) {
   const element = screen("ranked-screen", `
     ${topbar("Play Ranked", "#/", `<button type="button" class="rules-button" aria-label="How ranked works">?</button>`)}
     ${cutOff ? `<p class="ranked-notice">${plural(cutOff, "ranked game")} ended when the app closed: counted as ${cutOff === 1 ? "a loss" : "losses"}.</p>` : ""}
-    ${hasJoined() ? `<p class="welcome">Welcome <strong class="${look({ tester: hasReward("tester"), master: hasMastered() })}">${escape(playerName())}</strong>
+    ${hasJoined() ? `<p class="welcome">Welcome <strong class="${look({ tester: hasReward("tester"), master: hasMastered(), hero: isHero() })}">${escape(playerName())}</strong>
       <button type="button" class="rename" aria-label="Change name">${PENCIL}</button></p>` : ""}
     <section class="ranked-card mode-card">
       <div class="card-art" aria-hidden="true">${cardArt()}</div>
@@ -649,18 +657,20 @@ const NAME_OFFLINE = "Couldn't reach the server. Check your connection and try a
 // A player's medals (a tap on their name on any leaderboard, or their medals): each 1st, 2nd and 3rd
 // place, by kind ("4 moves · 2.34s"), and Report for someone else's name. A blue name (master)
 // says why, for the leaderboard it was tapped on (board): "Master of Zeta" (the stage that opens
-// it), or overall and bonus stars "Flip Master" (every bonus star). Someone else's:
+// it), or overall and bonus stars "Flip God" (every bonus star). Someone else's:
 // Compare, at the bottom (showCompare).
 function showMedals(e: Entry, board: BoardId, refresh: () => void) {
   const others = !e.me && e.id !== PETER_ID;
   const [mode, d] = board.split("-");
   const stage = d === undefined ? undefined : unlockStage(mode as RankedMode, Number(d));
   // (a blue name's why: in the title, right after the name)
+  // (a gold name: "Flip Hero", Digamma beaten)
   const master = e.master
-    ? `<span class="master-of">· <span class="master">${stage ? `Master of ${stage.name}` : "Flip Master"}</span></span>`
-    : "";
+    ? `<span class="master-of">· <span class="master">${stage ? `Master of ${stage.name}` : "Flip God"}</span></span>`
+    : e.hero ? `<span class="master-of">· <span class="hero">Flip Hero</span></span>` : "";
   // (Report and Compare: side by side at the bottom, someone else's only)
-  const dialog = popup("report-dialog medals-dialog", `<h2 class="medals-title"><span class="${look(e)}">${escape(e.name)}</span>${master}</h2>`, `
+  const dialog = popup("report-dialog medals-dialog", `<h2 class="medals-title"><span class="${look(e)}">${escape(e.name)}</span>${master}${
+    e.tester ? `<span class="tester-of">Tester of Flip Tiles</span>` : ""}</h2>`, `
     <div class="medal-list"><p class="ranked-label">Loading…</p></div>
     ${others ? `<div class="dialog-buttons"><button type="button" class="report-name">Report</button>
       <button type="button" class="primary compare">Compare</button></div>` : ""}`);
@@ -725,20 +735,20 @@ function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
       return;
     }
     const me = myInfo();
-    // [label, mine, theirs, shown as, lower is better, the first of its group (a little air above)]
-    type Stat = [string, number | undefined, number | undefined, (v: number) => string, boolean, boolean];
+    // [label, mine, theirs, shown as, lower is better]
+    type Stat = [string, number | undefined, number | undefined, (v: number) => string, boolean];
     const stats: Stat[] = [
-      ...RANKED_MODES.flatMap((mode) => DIFFICULTIES[mode].map((d, i): Stat => {
+      ...RANKED_MODES.flatMap((mode) => DIFFICULTIES[mode].map((d): Stat => {
         const id = boardId(mode, d);
-        return [label(mode, d), me.scores[id], them.scores[id], formatScore, true, i === 0];
+        return [label(mode, d), me.scores[id], them.scores[id], formatScore, true];
       })),
     ];
     // (every leaderboard, also the ones neither of you is on: "–" on both sides, no arrow)
-    const rows = stats.map(([what, a, b, as, lower, first]) => {
+    const rows = stats.map(([what, a, b, as, lower]) => {
       // (who is better: 1 you, -1 them, 0 the same or neither there)
       const better = a === undefined && b === undefined ? 0
         : a === undefined ? -1 : b === undefined ? 1 : a === b ? 0 : (a < b) === lower ? 1 : -1;
-      return `<tr${first ? ` class="group-start"` : ""}>
+      return `<tr>
         <td class="mine">${a === undefined ? "–" : as(a)}</td>
         <td class="arrow">${better > 0 ? `<i class="win-gem"></i>` : ""}</td>
         <td class="stat"><span class="gold-shine">${what}</span></td>
@@ -750,7 +760,7 @@ function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
     // the count in blue (none: 0); then the table)
     const stars = (v: number | undefined) => `<span class="bonus-value blue-stars">${star(true)}${v ?? 0}</span>`;
     list.innerHTML = `<div class="compare-names">
-        <div class="mine"><span${hasMastered() ? ` class="master"` : ""}>You</span>${stars(me.bonus)}</div>
+        <div class="mine"><span class="${look({ tester: hasReward("tester"), master: hasMastered(), hero: isHero() })}">You</span>${stars(me.bonus)}</div>
         <div class="theirs"><span class="${look(e)}">${name}</span>${stars(them.bonus)}</div>
       </div>
       <div class="compare-head"><span>Time</span><span>Game mode</span><span>Time</span></div>
@@ -886,7 +896,7 @@ export function rankedLeaderboard(rerender: () => void) {
       const head = `<div class="leaderboard-head" aria-hidden="true"><span>#</span><span>Name</span>${overall
         ? `<span class="medals">${MEDALS.map((m) => `<span class="medal-head">${m}</span>`).join("")}<span class="points">Avg. points</span></span>`
         : `<span>${bonus ? "Stars" : "Time"}</span>`}</div>`;
-      list.innerHTML = `<div class="leaderboard-table">${overall ? `<h2 class="leaderboard-title">Top Ranked Players</h2>` : ""}${head}<ol class="leaderboard-list${bonus ? " bonus-board" : ""}">${data.entries.map(row).join("")}</ol></div>
+      list.innerHTML = `<div class="leaderboard-table"><h2 class="leaderboard-title">${boardTitle(board)}</h2>${head}<ol class="leaderboard-list${bonus ? " bonus-board" : ""}">${data.entries.map(row).join("")}</ol></div>
         ${mine}
         <nav class="pager" aria-label="Pages">
           <button type="button" class="page-prev" aria-label="Higher places"${first > 1 ? "" : " disabled"}>‹</button>

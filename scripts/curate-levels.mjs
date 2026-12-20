@@ -504,11 +504,11 @@ const output = {
 //   Beta    33: from the 2-flip boards the rules find (not Beta's own levels, which are hand-made)
 //   Gamma, Delta, Epsilon 66 each (Epsilon has only 68 new boards)
 //   Zeta   100
-//   Mu     334: the last stage, the most
-// so the bonus levels give 4998 stars in all (1666 levels: 1 + 33 + 3 x 66 + 100 + 5 x 200 + 334):
-// with the final challenge's two, 5000.
+//   Mu     333: the last stage, the most (334 before: one gave way to Digamma's 7x7 board)
+// so the bonus levels give 4995 stars in all (1665 levels: 1 + 33 + 3 x 66 + 100 + 5 x 200 + 333):
+// with the final challenge's five blue ones, 5000.
 const BONUS_PER_STAGE = 200;
-const BONUS_COUNT = { 1: 1, 2: 33, 3: 66, 4: 66, 5: 66, 6: 100, 12: 334 };
+const BONUS_COUNT = { 1: 1, 2: 33, 3: 66, 4: 66, 5: 66, 6: 100, 12: 333 };
 const ROW = 4;
 const inGame = new Set(output.tiers.flatMap((t) => t.levels.map((l) => representative(fromBoardString(l.board)))));
 
@@ -587,20 +587,32 @@ mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, JSON.stringify(output, null, 2) + "\n");
 
 // --- the final challenge's warm-ups -----------------------------------------------------------
-// The final challenge's run starts with quick boards: WARMUP_COUNT Gamma boards (3 flips) that are
-// not in the game (not levels, so they earn nothing), picked like bonus levels; final.ts draws its
-// warm-ups from them at random. Their own file (warmups.json), read only by the final challenge.
-// Picked anew on every run: nothing is saved about them.
-const WARMUP_DIFFICULTY = 3;
+// Digamma's 6x6 levels start with quick 5x5 boards: each level its own run of warm-ups, of 3 flips
+// (as Gamma's), 4 and 5 (final.ts says which level takes which; the 7x7 levels' are 6x6, made there). WARMUP_COUNT boards per difficulty (they
+// earn nothing): of 3 flips, boards not in the game, picked like bonus levels; of 4 and 5 (their
+// stages have few boards to spare), any of the tier's at random, levels too (final.ts turns, mirrors
+// and swaps the colors of each, so they aren't recognized). final.ts draws its warm-ups from them
+// at random. Their own file (warmups.json), read only by the final challenge. Picked anew
+// on every run: nothing is saved about them.
+const WARMUP_DIFFICULTIES = [3, 4, 5];
 const WARMUP_COUNT = 200;
 const WARMUPS_OUT = join(ROOT, "src", "levels", "warmups.json");
-const warmups = pickBonus(tiers.get(WARMUP_DIFFICULTY), random(SEED * 1000 + 900), new Map(), WARMUP_COUNT);
+// (3 flips: the seed it always had, so those boards stay the same)
+const warmupPools = Object.fromEntries(WARMUP_DIFFICULTIES.map((d) => {
+  if (d === 3) return [d, pickBonus(tiers.get(d), random(SEED * 1000 + 900), new Map(), WARMUP_COUNT).map((b) => toBoardString(b.state))];
+  const rand = random(SEED * 1000 + 900 + d), pool = tiers.get(d).slice();
+  const picked = Array.from({ length: Math.min(WARMUP_COUNT, pool.length) }, () => pool.splice(Math.floor(rand() * pool.length), 1)[0]);
+  return [d, picked.map((b) => toBoardString(b.state))];
+}));
+for (const [d, boards] of Object.entries(warmupPools)) {
+  // (a run takes 10 or 11, all different: 5 flips has only 87 boards in all)
+  if (boards.length < 30) throw new Error(`Warm-ups ${d}: ${boards.length} boards, too few`);
+}
 writeFileSync(WARMUPS_OUT, JSON.stringify({
-  _comment: "Made by scripts/curate-levels.mjs (npm run curate): the final challenge's warm-up boards. Don't edit by hand.",
-  difficulty: WARMUP_DIFFICULTY,
-  boards: warmups.map((b) => toBoardString(b.state)),
+  _comment: "Made by scripts/curate-levels.mjs (npm run curate): the final challenge's warm-up boards, by their flips. Don't edit by hand.",
+  boards: warmupPools,
 }, null, 2) + "\n");
-console.log(`\nWrote ${warmups.length} warm-up boards (${WARMUP_DIFFICULTY} flips, not in the game) to ${WARMUPS_OUT}`);
+console.log(`\nWrote warm-up boards (${Object.entries(warmupPools).map(([d, b]) => `${b.length} of ${d} flips`).join(", ")}) to ${WARMUPS_OUT}`);
 
 const fmt = (n) => n.toLocaleString("en-US").padStart(12);
 console.log(`

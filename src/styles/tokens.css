@@ -54,6 +54,7 @@
   /* The tiles' shape, as a mask (none: the square), and a two-color shape's detail, per tile
      color (drawn in the other color; none for a one-color shape) */
   --skin-shape: none;
+  --skin-shape-one: none;
   --skin-detail-zero: none;
   --skin-detail-one: none;
 }

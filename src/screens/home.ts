@@ -2,24 +2,24 @@
 // progress. A tier that is still locked says what opens it: more stars in all, or coins.
 import { BONUS_TIERS, TIERS, bonusOf, findTier, type Tier } from "../levels/levels";
 import {
-  UNLOCK_COST, activeLook, markMasteryShown, masteryDue, bonusCostOf, hasFinalStar, isFinalGoalOpen, isFinalOpen, bonusStars, buyTier, canBuyBonus, codexOpen, coins, entriesToClaim, isTierOpen, maxStars, payStageRewards, resetProgress,
+  FINAL_GOALS, UNLOCK_COST, activeLook, hasMastered, markMasteryShown, masteryDue, devilLookDue, markDevilLookShown, bonusCostOf, hasFinalStar, isFinalOpen, bonusStars, buyTier, canBuyBonus, codexOpen, coins, entriesToClaim, isTierOpen, maxStars, payStageRewards, resetProgress,
   isRankedOpen, shopLessonStep, tutorialScreen, tutorialStep, openTutorialStage, hintLessonDue, bonusIntroDue, markBonusIntroduced, bonusLessonTier, coverLessonCost, buyBonus, nextLesson, rankedStage, finalRevealDue, markMasteredShown, newlyMastered,
-  rewardOf, stageStars, starsToUnlock, tierSolved, tierStars, totalStars,
+  rewardOf, stageStars, starsToUnlock, tierSolved, tierStars, totalStars, curseActive, PICK_COST,
 } from "../progress";
 import { TEST_BUILD } from "../dev";
 import { adsAvailable, privacyOptionsRequired, showPrivacyOptions } from "../ads";
 import { adOffer } from "../adRewards";
 import { CLAPPER, canTopUp, openAdOffer, openTopUp } from "./topUp";
 import { go } from "../nav";
-import { applySkin } from "../skins";
+import { applySkin, masteredFaces } from "../skins";
 import { setSoundOn, sound, soundOn } from "../sound";
 import { homeArt } from "./homeArt";
 import { fetchTopPlayer, knownTopPlayer, sendGames } from "../ranked/online";
-import { hasJoined } from "../ranked/ranked";
 import { ALL_BONUS_STARS } from "../ranked/rules";
 import { STOPWATCH, TROPHY, showLeaderboard } from "./ranked";
 import { BULB, LOCK, coin, difficultyMarks, plural, screen, stageTitle, star } from "./ui";
 import { offerBonus } from "./tier";
+import { DIGAMMA } from "./final";
 import { onlyButtonsClose, pointAt, popup } from "./codex";
 import { revealFinal } from "./finalReveal";
 import { turnMastered } from "./masterAnim";
@@ -33,6 +33,14 @@ const titleTiles = (word: string, first: number) =>
     const k = first + i;
     return `<span class="title-tile flip-in${k % 2 ? " gold" : ""}" style="--i: ${k}" aria-hidden="true">${letter}</span>`;
   }).join("");
+
+// The Mastered color's faceted faces, dark and light (skins.ts), for the title's tiles once the game
+// is mastered (home.css, .mastered-home .title-tile), and the leaderboard button's: on them, as
+// variables of their own
+const gemFaces = () => {
+  const faces = masteredFaces();
+  return `--gem-zero: ${faces.zero}; --gem-one: ${faces.one}`.replace(/"/g, "&quot;");
+};
 
 // The shop's button: a shopping bag
 const BAG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z" />` +
@@ -51,6 +59,34 @@ const CROWN = `<svg class="crown" viewBox="0 0 24 24" aria-hidden="true">` +
 
 const escapeText =(text: string) =>
   text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+// The final challenge's card: "Are you ready?" and its six stars, open or not (Solve it's gold, a
+// blue one for each bonus goal)
+const finalCardInner = () => {
+  const blue = FINAL_GOALS.filter((g) => g !== "solve");
+  const stars = `<span class="final-card-stars" aria-label="${FINAL_GOALS.filter(hasFinalStar).length} of ${FINAL_GOALS.length} stars">${
+    star(hasFinalStar("solve"))}<span class="blue-stars">${blue.map((g) => star(hasFinalStar(g))).join("")}</span></span>`;
+  return `<span class="final-card-eyebrow">The final challenge</span>
+      <span class="final-card-title">Are you ready?</span>${stars}`;
+};
+
+// Once the game is mastered, a mastered stage's card (home.css, .tier-card.mastered): its name, and
+// in place of the difficulty marks, THE FINAL CHALLENGE; a crown and Mastered; and in place of the
+// bars its six stars, all alike, in ice (home.css, .digamma-mastered)
+const finalCardMastered = () => `<a class="tier-card mastered digamma-mastered" href="#/final">
+    <span class="tier-title">${stageTitle(DIGAMMA)}</span>
+    <span class="final-phrase">The final challenge</span>
+    <span class="tier-meta complete-badge mastered-badge">${CROWN} Mastered</span>
+    <span class="ice-stars" aria-label="${FINAL_GOALS.length} of ${FINAL_GOALS.length} stars">
+      <svg class="ice-defs" aria-hidden="true"><defs><linearGradient id="ice-star" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#b8e6ff"/><stop offset="1" stop-color="#3f9be8"/>
+      </linearGradient></defs></svg>
+      ${FINAL_GOALS.map(() => star(true, "ice-star")).join("")}</span>
+  </a>`;
+
+// Digamma's red and black on the home screen already shown in this run of the app (it fades in
+// only the first time: .curse-in)
+let curseShown = false;
 
 export function homeScreen(rerender: () => void) {
   const total = totalStars();
@@ -127,7 +163,15 @@ export function homeScreen(rerender: () => void) {
   // The final challenge just opened (666 stars): its reveal, once (finalReveal.ts); its card
   // hidden until then
   const revealing = finalRevealDue();
-  const element = screen("home-screen", `
+  // Digamma there and not beaten yet: the title and the art locked in its blood red and black, a
+  // reminder (the tiles keep the player's look); only once its reveal has played (finalReveal.ts
+  // turns it on there), fading in the first time in a run of the app. Every bonus star (and the home screen has shown
+  // it, announceMastery): the home screen Mastered, the title saying WELL DONE!
+  const locked = curseActive();
+  const fadeCurse = locked && !curseShown;
+  if (locked) curseShown = true;
+  const masteredHome = hasMastered() && !masteryDue();
+  const element = screen(`home-screen${locked ? " digamma-lock" : ""}${fadeCurse ? " curse-in" : ""}${masteredHome ? " mastered-home" : ""}`, `
     <div class="home-art">${homeArt()}</div>
     <a class="round-button shop-button" href="#/shop" aria-label="Shop">${BAG}</a>
     ${codexOpen() ? `<a class="round-button codex-button" href="#/codex"
@@ -143,10 +187,11 @@ export function homeScreen(rerender: () => void) {
       aria-label="Sound">${speaker(soundOn())}</button>
     <a class="round-button help-button${total === 0 ? " first-time" : ""}" href="#/how-to-play" aria-label="How to play">?</a>
     <header class="home-header">
-      <h1 class="game-title" aria-label="Flip Tiles">
-        <span class="title-row">${titleTiles("FLIP", 0)}</span>
-        <span class="title-row">${titleTiles("TILES", 4)}</span>
+      <h1 class="game-title" aria-label="Flip Tiles" style="${gemFaces()}">
+        <span class="title-row">${titleTiles(masteredHome ? "WELL" : "FLIP", 0)}</span>
+        <span class="title-row">${titleTiles(masteredHome ? "DONE!" : "TILES", 4)}</span>
       </h1>
+      <p class="curse-note">Defeat Digamma to end the curse!</p>
       <p class="wealth">
         <span class="pill star-pill" aria-label="${stageStars()} stars">${star(true)} <span class="star-count">${stageStars()}</span></span>
         ${bonusOpen ? `<a class="pill bonus-pill blue-stars" href="#/ranked/leaderboard" aria-label="${bonusStars()} bonus stars: the leaderboard">${star(true)} ${bonusStars()}</a>` : ""}
@@ -171,21 +216,12 @@ export function homeScreen(rerender: () => void) {
           ${open ? "" : `<span class="tier-meta ranked-opens">${LOCK} Unlock stage ${rankedStage().name} to open</span>`}
         </${open ? "a" : "div"}>`;
         })()}
-        <a class="leaderboard-button" href="#/ranked/leaderboard" aria-label="Leaderboards">${TROPHY}</a>
+        <a class="leaderboard-button" href="#/ranked/leaderboard" aria-label="Leaderboards" style="${gemFaces()}">${TROPHY}</a>
       </li>
       ${cards}
     </ul>
-    ${isFinalOpen() ? `<a class="final-card${revealing ? " awaiting" : ""}" href="#/final">
-      <span class="final-card-eyebrow">The final challenge</span>
-      <span class="final-card-title">Are you ready?</span>
-      ${(() => {
-        // (its stars: Solve it's, gold; and once every bonus star is earned, the two blue ones)
-        const goals = isFinalGoalOpen("flips") ? (["solve", "flips", "moves"] as const) : (["solve"] as const);
-        return `<span class="final-card-stars" aria-label="${goals.filter(hasFinalStar).length} of ${goals.length} stars">${
-          star(hasFinalStar("solve"))}${goals.length > 1
-          ? `<span class="blue-stars">${star(hasFinalStar("flips"))}${star(hasFinalStar("moves"))}</span>` : ""}</span>`;
-      })()}
-    </a>` : ""}
+    ${!isFinalOpen() ? "" : masteredHome ? finalCardMastered()
+      : `<a class="final-card${revealing ? " awaiting" : ""}" href="#/final">${finalCardInner()}</a>`}
     <footer class="home-footer">
       <button type="button" class="reset-progress">Reset progress</button>
       ${privacyOptionsRequired() ? `<button type="button" class="reset-progress privacy-settings">Privacy settings</button>` : ""}
@@ -314,10 +350,17 @@ export function homeScreen(rerender: () => void) {
   if (lesson === "bonus") {
     start(() => isTierOpen(bonusLessonTier()) ? showBonusStars(element) : announceBonus(element, rerender), 1400 + coinsFly);
   }
-  if (lesson === "final") start(() => revealFinal(element), 1500 + coinsFly + (rewarded.length ? 1200 : 0));
+  if (lesson === "final") start(() => revealFinal(element, () => {
+    // ("Not yet": the player stays here, and Digamma's red and black fade in)
+    curseShown = true;
+    element.classList.add("digamma-lock", "curse-in");
+    applySkin(activeLook()); // (the tiles cursed too)
+  }), 1500 + coinsFly + (rewarded.length ? 1200 : 0));
 
+  // (the devil beaten: its look is the player's; after all lessons, before the mastery popup)
+  if (!lesson && devilLookDue()) start(announceDevilLook, 1400 + coinsFly);
   // (every bonus star: after all lessons)
-  if (!lesson && masteryDue()) start(announceMastery, 1400 + coinsFly);
+  else if (!lesson && masteryDue()) start(() => void announceMastery(element), 1400 + coinsFly);
   // (stage Zeta completed: an honest review, once; after all lessons, never with the mastery popup)
   else if (!lesson) void reviewDue().then((due) => due && start(askForReview, 1600 + coinsFly));
 
@@ -331,17 +374,67 @@ export function homeScreen(rerender: () => void) {
   return element;
 }
 
-// The game mastered (progress.ts, masteryDue): a popup, once
-function announceMastery() {
+// The game mastered (progress.ts, masteryDue), once: the title's tiles turn over one after the
+// other, in the Mastered blue, spelling WELL DONE!; the Mastered color for sale (progress.ts,
+// isSkinForSale); the Ranked card, the trophy and Digamma's card pop into Mastered; then a popup
+async function announceMastery(element: HTMLElement) {
   markMasteryShown();
+  const tiles = [...element.querySelectorAll<HTMLElement>(".title-tile")];
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  [..."WELLDONE!"].forEach((letter, i) => window.setTimeout(() => {
+    const tile = tiles[i];
+    tile.classList.remove("flip-in", "flipping");
+    void tile.offsetWidth; // (restart the animation)
+    tile.classList.add("flipping");
+    sound.flip();
+    // (the letter and the color change halfway, when the tile is edge-on)
+    window.setTimeout(() => {
+      tile.textContent = letter;
+      tile.classList.add("mastered-tile");
+    }, 200);
+  }, reduced ? 0 : i * 140));
+  await new Promise((done) => window.setTimeout(done, reduced ? 300 : 9 * 140 + 500));
+  if (!element.isConnected) return;
+  applySkin(activeLook());
+  element.classList.add("mastered-home", "mastering");
+  const card = element.querySelector<HTMLElement>(".final-card");
+  if (card) card.outerHTML = finalCardMastered();
+  sound.fanfare(0);
+  await new Promise((done) => window.setTimeout(done, reduced ? 0 : 900));
   void sendGames(); // (the new number of bonus stars, so the name gets its look)
   const dialog = popup("reward-dialog", "<h2>You mastered Flip Tiles!</h2>", `
-    <p class="hint-dialog-text">You collected all ${ALL_BONUS_STARS} bonus stars. An insane achievement!</p>
-    <p class="hint-dialog-text">${hasJoined()
-      ? "Your name now shines on the leaderboards! This may take a minute or two to update."
-      : "Join the leaderboards in Ranked, and your name will shine there."}</p>
-    <div class="dialog-buttons"><button type="button" class="primary got-it">Got it</button></div>`);
-  dialog.querySelector(".got-it")!.addEventListener("click", () => dialog.close());
+    <p class="hint-dialog-text">You collected all ${ALL_BONUS_STARS} bonus stars. To honor this insane
+      achievement, the leaderboard now acknowledges that you are a <span class="god-glow">Flip God</span>!</p>
+    <p class="hint-dialog-text">Additionally, the prestigious <b>Mastered</b> look is now available for
+      purchase in the shop <span style="white-space: nowrap">(${coin()} ${PICK_COST})</span>.</p>
+    <div class="dialog-buttons"><button type="button" class="not-now">Later</button>
+      <button type="button" class="primary to-shop">To the shop</button></div>`);
+  dialog.querySelector(".not-now")!.addEventListener("click", () => dialog.close());
+  dialog.querySelector(".to-shop")!.addEventListener("click", () => {
+    dialog.close();
+    go("#/shop");
+  });
+}
+
+// The devil beaten (progress.ts, devilLookDue): its looks are the player's, in the shop; and with
+// it every star of the stages and of Digamma: a Flip Hero (progress.ts, isHero), the name gold on
+// the leaderboards and the Completed color for sale. A popup, once, the next time on the home screen.
+function announceDevilLook() {
+  markDevilLookShown();
+  void sendGames(); // (the name's gold look)
+  const dialog = popup("reward-dialog", "<h2>The end of Digamma!?</h2>", `
+    <p class="hint-dialog-text">You did it, you defeated Digamma! As a prize, you unlocked the
+      <b>Digamma</b> and <b>Cursed</b> looks. Put them on in the shop.</p>
+    <p class="hint-dialog-text">You also collected every star in the game, congratulations! On the
+      leaderboards, your name now appears with a <span class="hero-glow">golden glow</span>. In addition, you can
+      now buy the <b>Completed</b> color in the shop <span style="white-space: nowrap">(${coin()} ${PICK_COST})</span>.</p>
+    <div class="dialog-buttons"><button type="button" class="not-now">Later</button>
+      <button type="button" class="primary to-shop">To the shop</button></div>`);
+  dialog.querySelector(".not-now")!.addEventListener("click", () => dialog.close());
+  dialog.querySelector(".to-shop")!.addEventListener("click", () => {
+    dialog.close();
+    go("#/shop");
+  });
 }
 
 // Stage Zeta completed (review.ts, reviewDue): an honest review in the store? Asked once, with no
@@ -462,11 +555,11 @@ function announceCodex() {
 // button goes to the shop
 function announceShop() {
   lessonPopup(".shop-button", "Time to go shopping!", `
-    <p class="hint-dialog-text">Spend your coins in the shop on new colors and tile shapes, to give
+    <p class="hint-dialog-text">Spend your coins in the shop on new colors and tile styles, to give
       the game your own look.</p>`, "To the shop", () => go("#/shop"));
 }
 
-// Bonus levels, once Theta is cleared (progress.ts, bonusIntroDue), in two steps:
+// Bonus levels, once Kappa is cleared (progress.ts, bonusIntroDue), in two steps:
 //   1. Beta's card at the top of the screen, its bonus strip spotlit, with a popup that says
 //      what bonus levels are; then a tip points at the strip, the only thing to tap: that buys
 //      them (the coins made up if short), and the home screen is drawn again, now with the

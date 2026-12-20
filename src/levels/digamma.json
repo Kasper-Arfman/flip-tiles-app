@@ -1,0 +1,222 @@
+{
+  "_about": "Digamma's six levels (src/screens/final.ts), each its own board: 6x6 Solve it, Flips-only, Fewest moves, then the same on 7x7. target: the moves the star takes (at most); forces: the forces given; solution: one for the hints (flips and forces, tile k = row * size + column from the top left). Board rows: 1 = yellow, 0 = green, the first digit the left tile. Solve it (6x6) was found by scripts/final-puzzle-three.mjs, the others by scripts/digamma-puzzles.mjs (see there what each asks).",
+  "levels": {
+    "solve": {
+      "size": 6,
+      "board": [
+        "100101",
+        "100010",
+        "111011",
+        "000100",
+        "100111",
+        "010101"
+      ],
+      "target": 12,
+      "forces": 2,
+      "note": "10 flips + 2 forces, the only way; fewest moves 11",
+      "solution": {
+        "flips": [
+          0,
+          2,
+          8,
+          13,
+          15,
+          16,
+          22,
+          25,
+          27,
+          29
+        ],
+        "forces": [
+          5,
+          25
+        ]
+      }
+    },
+    "flips": {
+      "size": 6,
+      "board": [
+        "111110",
+        "001100",
+        "000000",
+        "100100",
+        "010011",
+        "111011"
+      ],
+      "target": 18,
+      "forces": 0,
+      "note": "the other color 20 flips",
+      "solution": {
+        "flips": [
+          1,
+          5,
+          9,
+          11,
+          13,
+          18,
+          19,
+          20,
+          21,
+          23,
+          24,
+          26,
+          27,
+          29,
+          32,
+          33,
+          34,
+          35
+        ],
+        "forces": []
+      }
+    },
+    "moves": {
+      "size": 6,
+      "board": [
+        "010010",
+        "011001",
+        "000010",
+        "101111",
+        "100101",
+        "100101"
+      ],
+      "target": 11,
+      "forces": 6,
+      "note": "5 flips + 6 forces",
+      "solution": {
+        "flips": [
+          9,
+          10,
+          21,
+          24,
+          29
+        ],
+        "forces": [
+          1,
+          3,
+          7,
+          25,
+          28,
+          33
+        ]
+      }
+    },
+    "solve7": {
+      "size": 7,
+      "board": [
+        "0100101",
+        "1100110",
+        "1110101",
+        "0110010",
+        "0100110",
+        "1101000",
+        "0111111"
+      ],
+      "target": 17,
+      "forces": 2,
+      "note": "15 flips + 2 forces; fewest moves 14",
+      "solution": {
+        "flips": [
+          5,
+          8,
+          16,
+          18,
+          21,
+          22,
+          26,
+          27,
+          29,
+          33,
+          36,
+          37,
+          40,
+          46,
+          48
+        ],
+        "forces": [
+          5,
+          23
+        ]
+      }
+    },
+    "flips7": {
+      "size": 7,
+      "board": [
+        "0001001",
+        "1110111",
+        "0000010",
+        "1110101",
+        "1110010",
+        "0111010",
+        "1110011"
+      ],
+      "target": 24,
+      "forces": 0,
+      "note": "the other color 29 flips",
+      "solution": {
+        "flips": [
+          1,
+          4,
+          5,
+          10,
+          11,
+          12,
+          13,
+          15,
+          16,
+          17,
+          22,
+          25,
+          26,
+          28,
+          31,
+          33,
+          34,
+          35,
+          37,
+          40,
+          41,
+          42,
+          44,
+          47
+        ],
+        "forces": []
+      }
+    },
+    "moves7": {
+      "size": 7,
+      "board": [
+        "0001001",
+        "1100100",
+        "0001111",
+        "0001001",
+        "1001101",
+        "0011001",
+        "1000001"
+      ],
+      "target": 14,
+      "forces": 8,
+      "note": "6 flips + 8 forces",
+      "solution": {
+        "flips": [
+          18,
+          25,
+          27,
+          38,
+          46,
+          48
+        ],
+        "forces": [
+          3,
+          6,
+          7,
+          8,
+          18,
+          28,
+          42,
+          46
+        ]
+      }
+    }
+  }
+}

@@ -8,7 +8,8 @@
 //   #/tier/4            the levels of the tier with id 4 (a stage: its difficulty; a bonus
 //                       stage: 100 + its difficulty, see Tier.id)
 //   #/level/4/7         level 7 of tier 4
-//   #/final             the final puzzle (7x7): its two stars; #/final/moves, #/final/flips a try
+//   #/final             the final challenge, Digamma: its levels; #/final/solve, #/final/flips,
+//                       #/final/moves a try on the 6x6 board, #/final/solve7 ... on the 7x7 one
 // Going to a screen adds it to the browser's history, so the browser's back button goes back a
 // screen. Android's back button in the app is handled in main.ts: it closes a popup, else does
 // what the screen's back arrow does (up), else goes back; on the home screen it closes the app.
@@ -17,6 +18,8 @@
 // When the screen above is the one we came from, that is the same as going back in the history;
 // otherwise (after a reload, or after Next level) the current entry is replaced, so the history
 // doesn't grow a loop.
+
+import type { FinalGoal } from "./progress";
 
 export type Route =
   | { screen: "home" }
@@ -30,7 +33,7 @@ export type Route =
   | { screen: "tier"; tier: number }
   | { screen: "level"; tier: number; number: number }
   | { screen: "final" }
-  | { screen: "final-play"; goal: "solve" | "flips" | "moves" };
+  | { screen: "final-play"; goal: FinalGoal };
 
 export function currentRoute(): Route {
   const parts = location.hash.replace(/^#\/?/, "").split("/");
@@ -42,7 +45,7 @@ export function currentRoute(): Route {
   if (parts[0] === "ranked" && parts[1] === "play") return { screen: "ranked-play" };
   if (parts[0] === "ranked" && parts[1] === "leaderboard") return { screen: "ranked-leaderboard" };
   if (parts[0] === "ranked") return { screen: "ranked" };
-  if (parts[0] === "final" && (parts[1] === "solve" || parts[1] === "flips" || parts[1] === "moves")) return { screen: "final-play", goal: parts[1] };
+  if (parts[0] === "final" && /^(solve|flips|moves)7?$/.test(parts[1] ?? "")) return { screen: "final-play", goal: parts[1] as FinalGoal };
   if (parts[0] === "final") return { screen: "final" };
   if (parts[0] === "tier" && a) return { screen: "tier", tier: a };
   if (parts[0] === "level" && a && b) return { screen: "level", tier: a, number: b };

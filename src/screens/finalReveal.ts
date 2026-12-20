@@ -68,7 +68,7 @@ function bolt(x: number, y: number) {
   return svg;
 }
 
-export function revealFinal(home: HTMLElement) {
+export function revealFinal(home: HTMLElement, onNotYet?: () => void) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const pill = home.querySelector<HTMLElement>(".star-pill");
   const count = pill?.querySelector<HTMLElement>(".star-count");
@@ -126,6 +126,7 @@ export function revealFinal(home: HTMLElement) {
       // (its card, at the bottom of the home screen: shown, glowing a while)
       // (none before the challenge is open: the reveal replayed from the dev console, ft.reveal)
       if (!card) return;
+      onNotYet?.();
       card.classList.remove("awaiting");
       card.classList.add("just-revealed");
       card.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });

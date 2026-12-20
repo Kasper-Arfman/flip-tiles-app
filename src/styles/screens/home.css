@@ -581,7 +581,7 @@ a.tier-card:active {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 62% 22%, #fff 0 1px, transparent 2.5px),
+    radial-gradient(circle at 62% 13%, #fff 0 1px, transparent 2.5px), /* (above a title on the right: Digamma's THE FINAL CHALLENGE) */
     radial-gradient(circle at 78% 70%, #cdeeff 0 1px, transparent 2.5px),
     radial-gradient(circle at 44% 58%, #fff 0 0.8px, transparent 2px),
     radial-gradient(circle at 90% 38%, #fff 0 1.2px, transparent 3px),
@@ -1025,4 +1025,287 @@ a.tier-card:active {
 @keyframes sparkles-in {
   from { opacity: 0; transform: scale(1.3); }
   to { opacity: 1; }
+}
+
+/* --- Digamma there, not beaten yet (home.ts, .digamma-lock): the title and the art locked in its
+   blood red and black, whatever the player's look (the tiles of the boards keep it) ------------- */
+.home-screen.digamma-lock :is(.home-art, .game-title) {
+  --skin-zero: #161013;
+  --skin-one: #b3121f;
+}
+
+/* (the title's tiles also in Digamma's pattern, the cobblestones of its board (final.css): there
+   only just visible, here twice over, a bit stronger) */
+.home-screen.digamma-lock .title-tile {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 55%),
+    url("./final-texture-black.svg") center / 100% 100%,
+    url("./final-texture-black.svg") center / 100% 100%,
+    var(--face);
+}
+
+.home-screen.digamma-lock .title-tile.gold {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 55%),
+    url("./final-texture-red.svg") center / 100% 100%,
+    url("./final-texture-red.svg") center / 100% 100%,
+    var(--face);
+}
+
+/* (under the title, only then: what ends it, in the gold of ranked's "New personal best!") */
+.curse-note {
+  display: none;
+  position: relative; /* (over the title's dark glow) */
+  z-index: 1;
+  margin: 0.2rem 0 0;
+  color: #ffd24a;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.home-screen.digamma-lock .curse-note {
+  display: block;
+}
+
+.home-screen.digamma-lock.curse-in .curse-note {
+  animation: curse-note-in 1s ease-out 1.6s both;
+}
+
+@keyframes curse-note-in {
+  from { opacity: 0; }
+}
+
+/* (the first time: fading in from the player's look over 1.8 s, a registered --curse going from 0%
+   to 100% of the red and black mixed in) */
+@property --curse {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 100%;
+}
+
+.home-screen.digamma-lock.curse-in {
+  --base-zero: var(--skin-zero);
+  --base-one: var(--skin-one);
+}
+
+.home-screen.digamma-lock.curse-in :is(.home-art, .game-title) {
+  --skin-zero: color-mix(in srgb, #161013 var(--curse), var(--base-zero));
+  --skin-one: color-mix(in srgb, #b3121f var(--curse), var(--base-one));
+  animation: curse-in 1.8s ease-in-out 0.3s both;
+}
+
+@keyframes curse-in {
+  from { --curse: 0%; }
+  to { --curse: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-screen.digamma-lock.curse-in :is(.home-art, .game-title) { animation: none; }
+}
+
+/* --- the game mastered (home.ts, .mastered-home; announceMastery turns it on) -------------------
+   The title's tiles ice and glass, in the mastered name's blues (ranked.css, .master), its letters
+   spelling WELL DONE!; the Ranked card and Digamma's card turned to ice as a mastered stage's
+   card; the trophy blue. Turning Mastered (.mastering): they pop. */
+.mastered-home .title-tile,
+.title-tile.mastered-tile {
+  --face: #0a4db0;
+  --edge: #062b66;
+  border-color: #cdeeff;
+  /* (the Mastered color's faceted faces, dark and light in turn as the board's tiles: home.ts,
+     gemFaces; a gloss over them) */
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.06) 45%, rgba(255, 255, 255, 0) 55%),
+    var(--gem-zero) center / 100% 100% no-repeat,
+    var(--face);
+  box-shadow:
+    0 5px 0 var(--edge),
+    0 12px 22px rgba(0, 0, 0, 0.5),
+    0 0 16px rgba(90, 180, 255, 0.55);
+  color: #f2fbff;
+  text-shadow: 0 3px 0 rgba(0, 20, 60, 0.35), 0 0 8px rgba(143, 214, 255, 0.9);
+}
+
+.mastered-home .title-tile.gold,
+.title-tile.mastered-tile.gold {
+  --face: #8fd6ff;
+  --edge: #2a7cc0;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.06) 45%, rgba(255, 255, 255, 0) 55%),
+    var(--gem-one) center / 100% 100% no-repeat,
+    var(--face);
+  text-shadow: 0 3px 0 rgba(0, 20, 60, 0.45), 0 0 8px rgba(10, 77, 176, 0.9);
+}
+
+.home-screen.mastered-home .ranked-row .ranked-entry:not(.locked),
+.home-screen.mastered-home .final-card {
+  border-color: #9fdcff;
+  background:
+    radial-gradient(120% 100% at 100% 0%, rgba(110, 190, 255, 0.3), transparent 60%),
+    repeating-linear-gradient(45deg, rgba(160, 215, 255, 0.09) 0 1px, transparent 1px 15px),
+    repeating-linear-gradient(-45deg, rgba(160, 215, 255, 0.09) 0 1px, transparent 1px 15px),
+    linear-gradient(160deg, #13295a, #0a1631 55%, #173571);
+  box-shadow: 0 0 0 1px #7cc8ff, 0 0 16px rgba(90, 180, 255, 0.5), var(--lift-shadow);
+  color: #eaf6ff;
+  animation: none;
+}
+
+.home-screen.mastered-home .final-card-eyebrow {
+  color: #9fd4ff;
+}
+
+.home-screen.mastered-home .final-card-eyebrow .stage-symbol {
+  color: #5cb8ff;
+  text-shadow: 0 0 8px rgba(90, 180, 255, 0.9);
+}
+
+.home-screen.mastered-home .final-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.home-screen.mastered-home .final-card-title .crown {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+/* (the leaderboard button: the dark blue faceted face of the title's tiles, home.ts gemFaces, a
+   gloss over it, and the trophy white; the Ranked card's stopwatch in the blue of a mastered
+   stage's Greek letter, .tier-card.mastered .stage-symbol) */
+.home-screen.mastered-home .leaderboard-button {
+  --trophy-ink: #ffffff;
+  /* (its edge: a finished bonus level's ice rim, tier.css .blue-stars .level-tile.perfect) */
+  border-color: transparent;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.05) 45%, rgba(255, 255, 255, 0) 55%) padding-box,
+    var(--gem-zero) center / 100% 100% no-repeat padding-box,
+    linear-gradient(#0a4db0, #0a4db0) padding-box,
+    linear-gradient(135deg, #e3f6ff, #8fd3ff 20%, #4aa8f0 45%, #1f63c4 70%, #8fd3ff 90%, #4aa8f0) border-box;
+  box-shadow: inset 0 0 0 1px rgba(31, 99, 196, 0.6), 0 0 12px rgba(90, 180, 255, 0.55), var(--round-shadow);
+}
+
+.home-screen.mastered-home .leaderboard-button svg {
+  filter: drop-shadow(0 0 4px rgba(143, 214, 255, 0.8));
+}
+
+.home-screen.mastered-home .ranked-entry .stopwatch {
+  stroke: #5cb8ff;
+  filter: drop-shadow(0 0 4px rgba(90, 180, 255, 0.9));
+}
+
+/* (the world's #1 on the Ranked card: in a Flip God's name's shine, ranked.css .master, the light
+   blues of the leaderboards' dark rows) */
+.home-screen.mastered-home .top-player {
+  background: linear-gradient(90deg, #6fb8ff, #a8dcff 33.3%, #a8dcff 44%, #ffffff 50%, #6fb8ff 56%, #6fb8ff 66.7%, #a8dcff) 100% 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  animation: master-shine 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-screen.mastered-home .top-player {
+    animation: none;
+  }
+}
+
+.home-screen.mastering :is(.ranked-entry, .digamma-mastered, .leaderboard-button) {
+  animation: mastered-pop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes mastered-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-screen.mastering :is(.ranked-entry, .digamma-mastered, .leaderboard-button) {
+    animation: none;
+  }
+}
+
+/* --- Digamma mastered (home.ts, finalCardMastered): a mastered stage's card, under the stages.
+   THE FINAL CHALLENGE where the difficulty marks are, in their glowing blue; and in place of the
+   bars, its six stars: all alike, cut from ice (white at the top left, ice blue, a deeper blue at
+   the bottom right; a bright edge, a blue glow that breathes). ----------------------------------- */
+.home-screen .tier-card.digamma-mastered {
+  position: relative;
+  overflow: hidden;
+  margin-top: 0.75rem; /* (the gap between the stages: .tiers) */
+  color: #eaf6ff;
+}
+
+.digamma-mastered .final-phrase {
+  justify-self: end;
+  color: #5cb8ff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-shadow: 0 0 8px rgba(90, 180, 255, 0.9);
+}
+
+.digamma-mastered .ice-stars {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.15rem;
+}
+
+.digamma-mastered .ice-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.digamma-mastered .ice-stars .star {
+  width: 1.35rem;
+  height: 1.35rem;
+  fill: url(#ice-star);
+  stroke: #e3f6ff;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  animation: ice-star-glow 2.6s ease-in-out infinite alternate;
+}
+
+@keyframes ice-star-glow {
+  from { filter: drop-shadow(0 0 2px rgba(90, 180, 255, 0.6)); }
+  to { filter: drop-shadow(0 0 6px rgba(120, 200, 255, 1)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .digamma-mastered .ice-stars .star {
+    animation: none;
+    filter: drop-shadow(0 0 4px rgba(120, 200, 255, 0.9));
+  }
+}
+
+/* (every bonus star, its popup: "Flip God" in the blue shine of a master's name, ranked.css) */
+.god-glow {
+  background: linear-gradient(90deg, #0a4db0, #0a86dc 33.3%, #0a86dc 44%, #8fd6ff 50%, #0a4db0 56%, #0a4db0 66.7%, #0a86dc) 100% 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 700;
+  animation: master-shine 6s ease-in-out infinite;
+}
+
+/* (Digamma beaten, its popup: "golden glow" in the gold shine of a Flip Hero's name, ranked.css) */
+.hero-glow {
+  background: linear-gradient(90deg, #a86f00, #d99a12 33.3%, #d99a12 44%, #ffe38a 50%, #a86f00 56%, #a86f00 66.7%, #d99a12) 100% 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 700;
+  animation: master-shine 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.hero-glow, .god-glow) { animation: none; }
 }

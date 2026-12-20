@@ -40,6 +40,17 @@
   color: var(--muted);
 }
 
+/* The top of the shop stays put: the bar, Your look and the tabs (shop.ts, .shop-pinned); the
+   colors and shapes scroll under it */
+.shop-pinned {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 -16px;
+  padding: 0 16px 1px;
+  background: var(--paper);
+}
+
 /* The tabs: one segmented bar, the open tab raised in white */
 .shop-tabs {
   display: flex;
@@ -135,6 +146,38 @@
   font-size: 1.05rem;
 }
 
+/* (its title a button: tapped, the section folds shut or opens; a small triangle before it,
+   pointing down when open, right when shut) */
+.section-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.section-toggle .caret {
+  width: 0;
+  height: 0;
+  border-top: 0.32rem solid transparent;
+  border-bottom: 0.32rem solid transparent;
+  border-left: 0.45rem solid currentColor;
+  transform: rotate(90deg);
+  transition: transform 0.15s ease;
+}
+
+.section-toggle[aria-expanded="false"] .caret {
+  transform: rotate(0deg);
+}
+
+.skin-grid[hidden] {
+  display: none;
+}
+
 .shop-panel > .shop-section:first-child,
 .shop-panel > .mystery-card + .shop-section {
   margin-top: 0;
@@ -183,6 +226,22 @@
 }
 
 /* One not owned yet: in its look, a dashed edge, Unlock (with a coin) */
+/* A special one not won yet (shop.ts): gray square tiles, a dashed rim, a question mark for its name */
+.skin-card.unknown {
+  --skin-zero: var(--unknown-zero);
+  --skin-one: var(--unknown-one);
+  --skin-shape: none;
+  --skin-shape-one: none;
+  --skin-detail-zero: none;
+  --skin-detail-one: none;
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.skin-card.unknown .skin-preview {
+  opacity: 0.6;
+}
+
 .skin-card.not-owned {
   border-style: dashed;
 }
@@ -215,6 +274,14 @@
 
 .skin-action.unlock .dot {
   color: var(--muted);
+}
+
+/* A special color or shape, not won yet: what wins it, in place of Unlock */
+.skin-tag {
+  padding: 0.35rem 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
 /* (too few coins: the same look, it just doesn't press) */
@@ -587,3 +654,66 @@
   }
 }
 
+
+/* The names of the Completed and Mastered cards in a shine of their own, as in Ranked
+   (ranked.css: .master, the Flip God's name, and .gold-shine), in deeper shades for the white card */
+.skin-name .name-shine {
+  background: linear-gradient(90deg, #b77d0c, #dca21e 33.3%, #dca21e 44%, #ffe38a 50%, #b77d0c 56%, #b77d0c 66.7%, #dca21e) 100% 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: master-shine 6s ease-in-out infinite;
+}
+
+.skin-name .name-shine.blue {
+  background-image: linear-gradient(90deg, #0a4db0, #0a86dc 33.3%, #0a86dc 44%, #8fd6ff 50%, #0a4db0 56%, #0a4db0 66.7%, #0a86dc);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skin-name .name-shine {
+    animation: none;
+  }
+}
+
+/* --- the curse on (shop.ts, .curse-covered): every card but Cursed under a splash of Digamma's
+   black, "Cursed!" across it in its red; the card itself dimmed under it */
+.skin-card.curse-covered {
+  position: relative;
+  overflow: hidden;
+}
+
+.skin-card.curse-covered > .skin-preview {
+  opacity: 0.55;
+}
+
+.curse-splat {
+  position: absolute;
+  inset: 0 0 1.6rem; /* (over the picture: the name under it stays readable) */
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.curse-splat svg {
+  position: absolute;
+  inset: 2% 6%;
+  width: 88%;
+  height: 96%;
+  fill: #161013;
+  opacity: 0.92;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+}
+
+.curse-splat b {
+  position: relative;
+  color: #b3121f;
+  max-width: 6.5em;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+  text-shadow: 0 0 6px rgba(179, 18, 31, 0.7);
+}

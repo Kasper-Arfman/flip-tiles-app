@@ -8,7 +8,7 @@
 // (when the app starts, after each game, when the connection comes back).
 import { Capacitor } from "@capacitor/core";
 import { log } from "../log";
-import { bonusStars, masteredStages } from "../progress";
+import { bonusStars, isHero, masteredStages } from "../progress";
 import type { Entry, Reward } from "../../netlify/leaderboard";
 import { clearGames, clearRewards, codesToSend, deviceId, forgetCode, hasJoined, join, keepReward, leave, markUploaded, myStats, pendingGames, playerName, syncRewards } from "./ranked";
 import type { BoardId } from "./rules";
@@ -46,28 +46,31 @@ const BATCH = 50;
 // The number of bonus stars the server last got (in this session; -1: none yet): sent again when
 // it changed, also with no games waiting
 let sentBonus = -1;
+let sentHero = false; // (the Flip Hero last sent: a change is sent too)
 
 // Send the games the server doesn't have yet (one send at a time); quietly does nothing offline.
 // At most BATCH games a request: more are sent in more requests, one after the
 // other, until none are left. `always`: also with no games waiting (to send a new name).
 export function sendGames(always = false): Promise<void> {
-  if (!hasJoined() || (!always && !pendingGames().length && bonusStars() === sentBonus)) return sending ?? Promise.resolve();
+  if (!hasJoined() || (!always && !pendingGames().length && bonusStars() === sentBonus && isHero() === sentHero)) return sending ?? Promise.resolve();
   sending ??= (async () => {
     try {
       for (;;) {
         const waiting = pendingGames().length;
         const games = pendingGames().slice(0, BATCH);
         const bonus = bonusStars();
+        const hero = isHero();
         const result = await call("/games", {
           method: "POST",
           // (with the scores and numbers of games shown in the game, which the leaderboards show too,
           // and the bonus stars)
           body: JSON.stringify({
             deviceId: deviceId(), name: playerName(), games, scores: myScores(), bests: myBests(), counts: myCounts(),
-            bonusStars: bonus, mastered: masteredStages(),
+            bonusStars: bonus, mastered: masteredStages(), hero,
           }),
         });
         sentBonus = bonus;
+        sentHero = hero;
         // (a refused game is never accepted later: it isn't sent again)
         markUploaded(result.accepted, result.rejected.map((r: { id: string }) => r.id));
         for (const r of result.rejected) log("warn", `Ranked: the server refused game ${r.id}: ${r.reason}`);
@@ -281,6 +284,7 @@ export async function leaveLeaderboards() {
   await call("/leave", { method: "POST", body: JSON.stringify({ deviceId: deviceId() }) });
   leave();
   sentBonus = -1;
+  sentHero = false;
   try {
     localStorage.removeItem(TOP_KEY);
   } catch {

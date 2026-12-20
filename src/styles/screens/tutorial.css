@@ -290,11 +290,6 @@ html:has(.toggling-hint) .lesson-tip:not(.centered) {
   bottom: calc(env(safe-area-inset-bottom) + 16px) !important;
 }
 
-.practice-dialog .dialog-buttons {
-  grid-template-columns: minmax(8rem, 50%);
-  justify-content: center;
-}
-
 /* Gamma 1 (level.ts, explainStars): the three ways to earn a star, a line each */
 .star-ways {
   display: grid;

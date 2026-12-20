@@ -274,11 +274,6 @@
   text-align: left;
 }
 
-:is(.entry-new-dialog, .reward-dialog) .dialog-buttons {
-  grid-template-columns: minmax(8rem, 50%);
-  justify-content: center;
-}
-
 /* What a promo code gave (screens/debug.ts): the gifts in a list */
 .code-dialog :is(p, ul) {
   margin: 0.25rem 0 0.75rem;

@@ -4,11 +4,7 @@
 
 == VISUALS ==
 
-
 == MECHANICS / BUG FIXES ==
-
-
-
 
 == TESTING
 

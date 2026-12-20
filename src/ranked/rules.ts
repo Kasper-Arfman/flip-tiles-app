@@ -17,7 +17,7 @@
 import { MASKS, N, isSolved, solveFlips, solveMoves } from "../game/flipTiles";
 import { DIFFICULTIES, fewestForces, type RankedMode } from "./puzzles";
 
-// Every bonus star in the game (4998 from the bonus levels, 2 from the final challenge): who has them
+// Every bonus star in the game (4995 from the bonus levels, 5 from the final challenge): who has them
 // all has mastered the game, and their name has a look of its own on the leaderboards
 export const ALL_BONUS_STARS = 5000;
 

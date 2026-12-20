@@ -308,7 +308,7 @@
   align-items: center;
   gap: 0.6rem;
   margin: 0 3.7rem 0.6rem 0; /* (clear of the trophy in the corner) */
-  color: #b07a00;
+  color: var(--ink); /* (the navy of the text around it) */
   font-size: 0.9rem;
   font-weight: 600;
 }
@@ -807,6 +807,17 @@ html:has(.tip-low) .lesson-tip {
   animation: master-shine 6s ease-in-out infinite;
 }
 
+/* A Flip Hero's name (Digamma beaten; a master's blue overrules it: ranked.ts, look): the same
+   shine in gold, deep on the white; the medals popup's "Flip Hero" too */
+:is(.leaderboard-list .name, .welcome strong, .medals-dialog span).hero {
+  background: linear-gradient(90deg, #a86f00, #d99a12 33.3%, #d99a12 44%, #ffe38a 50%, #a86f00 56%, #a86f00 66.7%, #d99a12) 100% 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 700;
+  animation: master-shine 6s ease-in-out infinite;
+}
+
 /* Compare's leaderboards ("4 flips"): the same shine, in gold (and Bonus stars in the sapphire
    above) */
 .compare-dialog .gold-shine {
@@ -825,7 +836,7 @@ html:has(.tip-low) .lesson-tip {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.leaderboard-list .name, .welcome strong, .medals-dialog span).master {
+  :is(.leaderboard-list .name, .welcome strong, .medals-dialog span):is(.master, .hero) {
     animation: none;
   }
 
@@ -841,19 +852,27 @@ html:has(.tip-low) .lesson-tip {
   color: #556;
 }
 
-/* A tester's name (the reward of a promo code: ranked/online.ts, enterCode): a thin line under it, in
-   the same blues. (A master who is a tester too has both.) */
-:is(.leaderboard-list .name, .welcome strong).tester {
+/* A tester's name (the reward of a promo code: ranked/online.ts, enterCode), also in the title of
+   their medals popup and in Compare: a thin line under it, silver; a Flip Hero's gold, a master's blue, in their name's colors. */
+:is(.leaderboard-list .name, .welcome strong, .medals-dialog span).tester {
   position: relative;
   padding-bottom: 3px;
 }
 
-:is(.leaderboard-list .name, .welcome strong).tester::after {
+:is(.leaderboard-list .name, .welcome strong, .medals-dialog span).tester::after {
   content: "";
   position: absolute;
   inset: auto 0 3px;
   height: 1.4px; /* (not 1: between two pixels, a scaled screen would draw that thinner) */
   border-radius: 1px;
+  background: linear-gradient(90deg, #8a929c, #c9cfd6);
+}
+
+:is(.leaderboard-list .name, .welcome strong, .medals-dialog span).tester.hero::after {
+  background: linear-gradient(90deg, #a86f00, #e0a823);
+}
+
+:is(.leaderboard-list .name, .welcome strong, .medals-dialog span).tester.master::after {
   background: linear-gradient(90deg, #0a4db0, #3fb0ff);
 }
 
@@ -904,6 +923,14 @@ html:has(.tip-low) .lesson-tip {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.1rem 0.6rem;
+}
+
+/* (a tester's: "Tester of Flip Tiles", on a line of its own under the name) */
+.medals-dialog .tester-of {
+  flex-basis: 100%;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--muted);
 }
 
 .medals-dialog .medal-list {
@@ -991,6 +1018,11 @@ html:has(.tip-low) .lesson-tip {
   min-width: 0;
 }
 
+/* (each name only as wide as its text, so a tester's underline spans just that) */
+.compare-dialog .compare-names .mine {
+  align-items: flex-start;
+}
+
 .compare-dialog .compare-names .theirs {
   align-items: flex-end;
   text-align: right;
@@ -1075,11 +1107,6 @@ html:has(.tip-low) .lesson-tip {
 .compare-dialog .compare-table tr:last-child td:first-child { border-bottom-left-radius: 10px; }
 .compare-dialog .compare-table tr:last-child td:last-child { border-bottom-right-radius: 10px; }
 
-/* (between the groups, Flips | Moves: a thin line in the frame's gold) */
-.compare-dialog .compare-table .group-start td {
-  border-top: 2px solid #c9a24a; /* (as the frame) */
-}
-
 .compare-dialog .compare-table .mine {
   padding-left: 0.5rem;
   text-align: left;
@@ -1134,7 +1161,8 @@ html:has(.tip-low) .lesson-tip {
 
 /* (Back: the whole width, under the table) */
 .compare-dialog .dialog-buttons {
-  grid-template-columns: 1fr;
+  grid-auto-columns: 1fr;
+  justify-content: stretch;
 }
 
 /* Medals: on a leaderboard, the first three places have theirs right after the name; on Across the
@@ -1327,7 +1355,21 @@ html:has(.tip-low) .lesson-tip {
   background-image: linear-gradient(90deg, #6fb8ff, #a8dcff 33.3%, #a8dcff 44%, #ffffff 50%, #6fb8ff 56%, #6fb8ff 66.7%, #a8dcff);
 }
 
+/* (a Flip Hero's on the royal blue panel: the light golds of the #1) */
+.leaderboard-list .name.hero {
+  background-image: linear-gradient(90deg, #f0c24b, #ffd968 33.3%, #ffd968 44%, #fff6d1 50%, #f0c24b 56%, #f0c24b 66.7%, #ffd968);
+}
+
+/* (on the royal blue panel: lighter silver, gold and blue) */
 .leaderboard-list .name.tester::after {
+  background: linear-gradient(90deg, #b8c0ca, #eef1f4);
+}
+
+.leaderboard-list .name.tester.hero::after {
+  background: linear-gradient(90deg, #f0c24b, #fff1b8);
+}
+
+.leaderboard-list .name.tester.master::after {
   background: linear-gradient(90deg, #6fb8ff, #bfe6ff);
 }
 

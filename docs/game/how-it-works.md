@@ -95,7 +95,7 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
     *Across the Board* and *Bonus stars*, and next to "Welcome" in the lobby, only a player with
     all 5000 bonus stars is blue, and so on every leaderboard (a popup on the home screen tells
     them, once). A blue name's medals popup says why, for the leaderboard it was tapped on:
-    "Name · Master of Zeta", or "Name · Flip Master" (every bonus star) (`showMedals` in
+    "Name · Master of Zeta", or "Name · Flip God" (every bonus star) (`showMedals` in
     `screens/ranked.ts`); a tester who entered their promo code (debug screen) gets 500 coins, once, and has a line in the
     same blue under it (and who is both, both);
   - one more leaderboard, *Bonus stars*, isn't ranked games: the stars a player earned on the
@@ -219,13 +219,16 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   (`--skin-detail-zero`, `--skin-detail-one`), which switches with the color halfway through a
   tile's turn. The shop shows one thing at a
   time: at the top your look as it is now (a small board, with the skin's and shape's names), then
-  tabs: **Skins** and **Shapes** (each with how many you have, its mystery box, and the collection
+  tabs: **Colors** and **Styles** (skins and shapes in the code) (each with how many you have, its mystery box, and the collection
   below it) and **Extras** (Unlock all). A box is gone once there is nothing left to find, and
   the Extras tab once Unlock all has nothing left to give; the shop remembers the open tab. In a
   collection, one you own can be put on at any time; the others show their look and name too, with
   **Unlock** for 100 coins (`PICK_COST`, `buySkin`, `buyShape`): that one, put on at once (a box is
   cheaper, but random). A
   skin's card shows it in your shape, a shape's card in your skin, so you see the combination.
+  The **Digamma** color and pattern (`devil` in `SKINS` and `SHAPES`: the final challenge's red and
+  black, and its cobblestones) are not sold: beating the final's Solve it gives them
+  (`giveDevilLook` in `progress.ts`); until then their cards say "Beat Digamma".
   Both are listed in `src/skins.ts` (`SKINS` in three sections: rich & sweet, light & bright, and
   dark; `SHAPES`). A shape is a small SVG outline, used as a CSS mask on every tile
   (`--skin-shape`): what is outside it is cut away, and the page's background shows there (the
@@ -330,7 +333,7 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   then "That's the shop!". Until it is done only the home screen and the shop open, also after the
   app is closed (`shopLessonStep` in `progress.ts`, saved as `shop-lesson-v1`; a player short of
   coins for the box gets what is missing; one who already found a color or shape skips it).
-  Theta: **bonus levels**. Before it is cleared none are offered anywhere (a cleared stage just
+  Kappa: **bonus levels**. Before it is cleared none are offered anywhere (a cleared stage just
   looks Completed: `bonusesShown`; a player who met them earlier, when they came with Epsilon, keeps them). Then, on the home screen (the page held still): Beta's card (every player completes Beta, in the tutorial)
   at the top, its bonus strip spotlit, with a popup that says what bonus levels are; then a tip points at the
   strip, the only thing to tap, which buys Beta's bonus levels (coins made up if short); then the bonus stars' count appears (0), spotlit with a tip under it, and

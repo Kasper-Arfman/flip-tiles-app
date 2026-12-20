@@ -14,7 +14,8 @@
 }
 
 /* The tiles in their shape: a heart, a paw, ... (what is outside the shape is cut away, and the
-   page shows there). It turns over with the tile. */
+   page shows there). It turns over with the tile: the "gold" side mirrored, as a card's back is,
+   changing when the tile is edge-on, with its color. */
 .board .tile,
 .skin-preview span {
   -webkit-mask-image: var(--skin-shape);
@@ -25,6 +26,12 @@
   mask-repeat: no-repeat;
   -webkit-mask-position: center;
   mask-position: center;
+}
+
+.board .tile.one,
+.skin-preview span.one {
+  -webkit-mask-image: var(--skin-shape-one);
+  mask-image: var(--skin-shape-one);
 }
 
 /* A two-color shape's detail (a daisy's core, a strawberry's leaves, ...): drawn over the tile
@@ -52,6 +59,8 @@
   transition:
     background-color 0s linear calc(var(--flip-delay) + var(--flash-time) + var(--flip-time) / 2),
     background-image 0s linear calc(var(--flip-delay) + var(--flash-time) + var(--flip-time) / 2),
+    -webkit-mask-image 0s linear calc(var(--flip-delay) + var(--flash-time) + var(--flip-time) / 2),
+    mask-image 0s linear calc(var(--flip-delay) + var(--flash-time) + var(--flip-time) / 2),
     transform 0.45s ease;
   transition-behavior: allow-discrete;
 }
@@ -94,4 +103,233 @@
   background-image: linear-gradient(90deg, var(--zero), var(--zero));
   background-image: linear-gradient(90deg,
     oklch(from var(--zero) l c calc(h - 5)), var(--zero), oklch(from var(--zero) l c calc(h + 5)));
+}
+
+/* A shape with a rim (skins.ts, rim: the Mastered shape, in any color; applySkin puts .skin-rim on
+   the page, the shop on a card; and for the Completed shape, .rim-gold too: the same in a regular
+   level's gold, tier.css .level-tile.perfect): each tile in a finished bonus level's rim, copied from tier.css (.blue-stars
+   .level-tile.perfect and its .glint): a 2px border in the ice gradient at 135 degrees, a 1px line
+   of deep blue just inside it, and two soft glimmers of light circling it, counterclockwise, the
+   same after half a turn, so half a turn every 3 s. (The tile's .rim and .face spans,
+   createFlipTiles.ts: the tile's own ::before and ::after are taken. Not on Digamma's board, nor on
+   its warm-ups, in looks of their own.)
+   Fast, as the board must stay: no mask (a mask makes the phone draw each tile apart, every frame,
+   while its glimmers turn). The rim lies under the tile's face instead, both behind everything else
+   on the tile (z-index -1, in the tile's own stacking context): the rim fills the tile, its
+   glimmers turning in it (clipped to the tile: a plain square, cheap), and the face covers all but
+   its outer 2px. The face is the tile's own background, inherited, so it changes color exactly as
+   the tile does (on a flip, edge-on; when solved; pressed). Nothing here repaints: the glimmers
+   only turn, so the phone's graphics chip moves them on every tile at once. */
+.skin-rim :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile {
+  isolation: isolate;
+}
+
+.skin-rim :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile .rim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: linear-gradient(135deg, #e3f6ff, #8fd3ff 20%, #4aa8f0 45%, #1f63c4 70%, #8fd3ff 90%, #4aa8f0);
+  pointer-events: none;
+}
+
+.board .tile .face {
+  display: none;
+}
+
+.skin-rim :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile .face {
+  display: block;
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  background: inherit;
+  box-shadow: inset 0 0 0 1px rgba(31, 99, 196, 0.6);
+  pointer-events: none;
+}
+
+.skin-rim :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile .rim::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 200%;
+  aspect-ratio: 1;
+  background: conic-gradient(
+    rgba(255, 248, 220, 0.7) 0deg, rgba(255, 248, 220, 0.5) 8deg, rgba(255, 248, 220, 0.2) 18deg,
+    rgba(255, 248, 220, 0.05) 28deg, transparent 36deg 144deg,
+    rgba(255, 248, 220, 0.05) 152deg, rgba(255, 248, 220, 0.2) 162deg, rgba(255, 248, 220, 0.5) 172deg,
+    rgba(255, 248, 220, 0.7) 180deg, rgba(255, 248, 220, 0.5) 188deg, rgba(255, 248, 220, 0.2) 198deg,
+    rgba(255, 248, 220, 0.05) 208deg, transparent 216deg 324deg,
+    rgba(255, 248, 220, 0.05) 332deg, rgba(255, 248, 220, 0.2) 342deg, rgba(255, 248, 220, 0.5) 352deg,
+    rgba(255, 248, 220, 0.7) 360deg);
+  transform: translate(-50%, -50%);
+  animation: glint 3s linear infinite;
+}
+
+/* (square corners: rounded ones make spots appear in the gaps of the grid) */
+.skin-rim :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile {
+  border-radius: 0;
+}
+
+/* And now and then a sheen of light sweeping over the tile, as over a finished level (tier.css,
+   .sheen: the same band and timing). Only slid, never repainted, so the phone's graphics chip moves
+   every tile's at once; the tile's picture under it stays still (skins.ts, raster). Other looks:
+   the span is not drawn at all. */
+.board .tile .sheen {
+  display: none;
+}
+
+.skin-rim :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile .sheen,
+.skin-shine :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile.one .sheen {
+  display: block;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.skin-rim :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile .sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* (tier.css's band, on a layer one tile wide, not three: a third of the drawing to move. The
+     same band: its stops spaced for this width, slid from just before the tile to just past it) */
+  background: linear-gradient(105deg, transparent 29.4%, rgba(255, 255, 255, 0.5) 50%, transparent 70.6%);
+  transform: translateX(-100%);
+  animation: gem-sheen 5s ease-in-out 1s infinite;
+}
+
+@keyframes gem-sheen {
+  0% { transform: translateX(-100%); }
+  30%, 100% { transform: translateX(100%); }
+}
+
+/* A skin whose gold tiles shine (skins.ts, shine: Completed; Mastered in blue, below): not the sheen above (too strong
+   there), but a broad, soft glow of warm light drifting slowly across the tile, from the top left
+   to the bottom right and back, as light moves over polished metal. Only slid, never repainted: a layer three tiles wide
+   and high, its glow on the diagonal through its middle. */
+.skin-shine :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile.one .sheen::after {
+  content: "";
+  position: absolute;
+  inset: -100%;
+  background: linear-gradient(135deg, transparent 36%, rgba(255, 248, 220, 0.14) 44%,
+    rgba(255, 248, 220, 0.34) 50%, rgba(255, 248, 220, 0.14) 56%, transparent 64%);
+  animation: gold-drift 7s ease-in-out infinite alternate;
+}
+
+@keyframes gold-drift {
+  from { transform: translate(-20%, -20%); }
+  to { transform: translate(20%, 20%); }
+}
+
+/* Under them, the gold itself flowing: the tile's gold gradient (skins.ts, GOLD), repeated on a
+   layer three tiles wide and high, slid slowly along its diagonal by one repeat, over and over, so
+   it flows on without a seam. Behind everything else on the tile (z-index -1, in the tile's own
+   stacking context: the marks and the flash stay on top), inside a rim if the shape has one. And a
+   second glow, fainter, across the other diagonal (from the top right to the bottom left),
+   wandering: back and forth by uneven steps, over 13 s, against the first's 7, so the two never
+   fall into step. (The tile's .drift span: the .sheen's ::before and ::after are taken.) */
+.board .tile .drift {
+  display: none;
+}
+
+.skin-shine :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile.one {
+  isolation: isolate;
+}
+
+.skin-shine :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile.one .drift {
+  display: block;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.skin-shine.skin-rim :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile.one .drift {
+  inset: 2px;
+}
+
+.skin-shine :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile.one .drift::before {
+  content: "";
+  position: absolute;
+  inset: -100%;
+  /* (one repeat: a third of the layer's diagonal, one tile's. Gentle: golds close together, no
+     dark band, only a slow, soft change of color) */
+  background: repeating-linear-gradient(135deg, #f3c23f 0%, #f8cf55 8%, #edb630 17%, #e6ab28 25%,
+    #f3c23f 33.333%);
+  animation: gold-flow 14s linear infinite;
+}
+
+@keyframes gold-flow {
+  from { transform: translate(0, 0); }
+  to { transform: translate(-33.333%, -33.333%); }
+}
+
+.skin-shine :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile.one .drift::after {
+  content: "";
+  position: absolute;
+  inset: -100%;
+  background: linear-gradient(45deg, transparent 38%, rgba(255, 248, 220, 0.1) 45%,
+    rgba(255, 248, 220, 0.24) 50%, rgba(255, 248, 220, 0.1) 55%, transparent 62%);
+  animation: gold-wander 13s ease-in-out infinite;
+}
+
+@keyframes gold-wander {
+  0% { transform: translate(19%, -19%); }
+  23% { transform: translate(-4%, 4%); }
+  37% { transform: translate(3%, -3%); }
+  61% { transform: translate(-20%, 20%); }
+  78% { transform: translate(-9%, 9%); }
+  100% { transform: translate(19%, -19%); }
+}
+
+/* The same in blue (skins.ts, shine "blue": Mastered): the mastered name's blues flowing (ranked.css,
+   .master), close together as the golds are, and the lights cool white */
+.skin-shine.shine-blue :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile.one .drift::before {
+  background: repeating-linear-gradient(135deg, #0a7fd6 0%, #2a9be8 8%, #0a6fcf 17%, #0a5cbf 25%,
+    #0a7fd6 33.333%);
+}
+
+.skin-shine.shine-blue :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile.one .sheen::after {
+  background: linear-gradient(135deg, transparent 36%, rgba(225, 244, 255, 0.14) 44%,
+    rgba(225, 244, 255, 0.34) 50%, rgba(225, 244, 255, 0.14) 56%, transparent 64%);
+}
+
+.skin-shine.shine-blue :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile.one .drift::after {
+  background: linear-gradient(45deg, transparent 38%, rgba(225, 244, 255, 0.1) 45%,
+    rgba(225, 244, 255, 0.24) 50%, rgba(225, 244, 255, 0.1) 55%, transparent 62%);
+}
+
+/* The Completed shape: the rim in gold, its inner line deep gold */
+.skin-rim.rim-gold :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile .rim {
+  background: linear-gradient(135deg, #ffe27a, var(--gold-bright) 20%, var(--gold) 45%, var(--gold-deep) 70%,
+    var(--gold-bright) 90%, var(--gold));
+}
+
+.skin-rim.rim-gold :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile .face {
+  box-shadow: inset 0 0 0 1px rgba(201, 138, 18, 0.7);
+}
+
+/* (the shop's preview: its small tiles in the rim, without the glimmers) */
+.skin-card.skin-rim .skin-preview span {
+  box-shadow: inset 0 0 0 2px #8fd3ff, inset 0 0 0 3px rgba(31, 99, 196, 0.6);
+}
+
+.skin-card.skin-rim.rim-gold .skin-preview span {
+  box-shadow: inset 0 0 0 2px var(--gold-bright), inset 0 0 0 3px rgba(201, 138, 18, 0.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skin-rim :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile .rim::before {
+    animation: none;
+  }
+
+  .skin-rim :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile .sheen,
+  .skin-shine :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile.one .sheen,
+  .skin-shine :not(.run-slot) > .flip-tiles:not(.final-tiles) .board .tile.one .drift {
+    display: none;
+  }
 }

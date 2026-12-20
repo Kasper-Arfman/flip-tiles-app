@@ -91,8 +91,8 @@ a grade that runs out of boards leaves its share to the others. Some have anothe
 (`BONUS_COUNT`; where that isn't whole rows, the last row is short): Alpha's is its third
 tutorial board, Beta's come from the 2-flip boards the rules find (not its hand-made levels),
 Gamma, Delta and Epsilon have 66 each (Epsilon has just 68 new boards), Zeta 100, and Mu, the
-last stage, 334. So the bonus levels give 4998 stars in all, 1666 levels; with the final
-challenge's two, 5000:
+last stage, 333 (334 until one made room for Digamma's 7x7 board). So the bonus levels give 4995
+stars in all, 1665 levels; with the final challenge's five blue stars, 5000:
 
 | Stage | Bonus levels | Per grade (moves: levels) |
 |---|---|---|
@@ -107,7 +107,7 @@ challenge's two, 5000:
 | ι Iota | 200 | 2: 4, 3: 36, then 32 each (4–8) |
 | κ Kappa | 200 | 32 each (3–7), 8: 28, 9: 12 |
 | λ Lambda | 200 | 3: 4, 40 each (4–7), 8: 36 |
-| μ Mu | 334 | 5: 68, 6: 88, 7: 88, 8: 90 |
+| μ Mu | 333 | 5: 68, 6: 88, 7: 88, 8: 89 |
 
 The **final challenge** (Digamma, ϝ: `src/screens/final.ts`) opens once every stage is complete,
 at 666 stars. The first time the home screen shows after that, a short scene plays that can't be
@@ -118,10 +118,15 @@ falling away; Digamma comes out of it as a shape of white light, flies to the mi
 then a dark popup leads to the challenge (*Face it*) or shows its card at the bottom of the home
 screen (*Not yet*). Its *Solve it* run, 11 warm-ups and the board, adds 34 stars: 700 in all.
 
-Gamma also gets 200 more such boards, not as levels: they are the final challenge's **warm-ups**
-(`src/levels/warmups.json`, `WARMUP_COUNT` in the script). Each run of the final challenge draws
-its 11 warm-ups from them at random, each turned, mirrored and maybe color-swapped; they earn
-nothing and nothing is saved about them.
+The script also picks the final challenge's **warm-ups** (`src/levels/warmups.json`), not as
+levels: 200 more Gamma boards (3 flips, not in the game), and boards of 4 and 5 flips from those
+tiers (any of them, levels too: there are only 87 of 5 flips). Each of Digamma's six levels is a
+run of warm-ups, then its board (`WARMUPS` in `src/screens/final.ts`): the 6x6 levels' on 5x5
+boards, Solve it 11 of 3 flips (their stars count), Flips-only 10 of 4, Fewest moves 10 of 5; the
+7x7 levels' on 6x6 boards, made in the app (a few random tiles flipped: on 6x6 that many flips is
+the only way), 10 each of 5, 5 and 6 flips. The 5x5 ones are drawn at random, each turned,
+mirrored and maybe color-swapped, each in a random look (never Digamma's); the 6x6 ones in the
+board's own look; nothing is saved about them.
 
 In the game:
 - **They are bought with coins, once their stage is complete** (every star), and Theta too (that introduces them): 150 coins; the

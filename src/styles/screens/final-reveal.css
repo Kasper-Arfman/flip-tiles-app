@@ -508,10 +508,6 @@ html.revealing main {
 }
 
 /* Its buttons: Not yet, a dim outline; Face it, red hot */
-.final-reveal-dialog .dialog-buttons {
-  grid-template-columns: 1fr 1fr;
-}
-
 .final-reveal-dialog .not-yet {
   border: 1px solid rgba(232, 138, 130, 0.45);
   background: transparent;
@@ -549,8 +545,7 @@ html.revealing main {
 }
 
 .reveal-omen .dialog-buttons {
-  grid-template-columns: minmax(8rem, 60%);
-  justify-content: center;
+  grid-auto-columns: minmax(8rem, 60%); /* (its one button: a bit wider than elsewhere) */
 }
 
 @media (prefers-reduced-motion: reduce) {

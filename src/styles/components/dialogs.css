@@ -69,9 +69,16 @@
   color: var(--ink);
 }
 
-/* Two buttons side by side at the bottom of a popup (Practice first / Yes, play; Cancel / Report) */
+/* The buttons at the bottom of a popup, in every popup of the game: side by side, as wide as each
+   other (Later / To the shop; Cancel / Report); one alone: in the middle, half the width */
 .dialog-buttons {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 0.6rem;
+}
+
+.dialog-buttons:has(> :only-child) {
+  grid-auto-columns: minmax(8rem, 50%);
+  justify-content: center;
 }

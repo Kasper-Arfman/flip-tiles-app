@@ -82,7 +82,8 @@
    square twice the tile's width around its middle (so it covers the tile at any turn), turned;
    the span around it cuts it out to the rim alone by a mask. A conic gradient turned around its
    middle looks the same as one with its starting angle changed. */
-.level-tile .glint {
+.level-tile .glint,
+.final-level .glint {
   position: absolute;
   inset: -2px;
   padding: 3px;
@@ -94,7 +95,8 @@
   pointer-events: none;
 }
 
-.level-tile .glint::before {
+.level-tile .glint::before,
+.final-level .glint::before {
   content: "";
   position: absolute;
   left: 50%;
@@ -123,7 +125,8 @@
 /* And now and then a sheen of light sweeping over it, like over a completed stage's card on the
    home screen (the same timing): a band of light three tiles wide, slid across, inside the tile
    (the glimmers on the rim are not clipped: they are in their own span). */
-.level-tile .sheen {
+.level-tile .sheen,
+.final-level .sheen {
   position: absolute;
   inset: 0;
   border-radius: inherit;
@@ -131,7 +134,8 @@
   pointer-events: none;
 }
 
-.level-tile .sheen::before {
+.level-tile .sheen::before,
+.final-level .sheen::before {
   content: "";
   position: absolute;
   inset: 0 auto 0 0;
@@ -166,7 +170,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .level-tile .glint,
-  .level-tile .sheen {
+  .level-tile .sheen,
+  .final-level .glint,
+  .final-level .sheen {
     display: none;
   }
 }

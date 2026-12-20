@@ -15,7 +15,7 @@ import { log } from "./log";
 import { HINT_COST } from "./monetization";
 import { seeded, shuffle } from "./random";
 import { ALL_BONUS_STARS } from "./ranked/rules";
-import { DEFAULT_SKIN, SHAPES, SKINS, SQUARE, type Look, type Shape, type Skin } from "./skins";
+import { DEFAULT_SKIN, SHAPES, SKINS, SQUARE, findShape, findSkin, type Look, type Shape, type Skin, type Special } from "./skins";
 
 export const STAR_SOLVED = 1; // solved, in any number of moves
 export const STAR_FLIPS = 2; // flips only, in the fewest flips
@@ -65,7 +65,7 @@ export const STAGE_REWARD = 50; // for completing a stage: every star in it
 // A stage's bonus levels: bought with coins once the stage is complete. Completing them pays
 // nothing back: their stars, and the stage's card turning Mastered, are the reward. 150 (200
 // levels); others by their size (BONUS_PRICES): Alpha's (1 level) 10, Beta's (33) 25, Gamma's,
-// Delta's and Epsilon's (66) 50, Zeta's (100) 100, Mu's (334) 200: 1,235 in all, against the
+// Delta's and Epsilon's (66) 50, Zeta's (100) 100, Mu's (333) 200: 1,235 in all, against the
 // stages' rewards, 12 x 50 = 600. So a player who never needs a hint watches videos (or buys
 // coins) to play every bonus level; the stages alone stay free.
 export const BONUS_UNLOCK_COST = 150;
@@ -126,13 +126,18 @@ let bonusIntroduced = false;
 let masteredShown: number[] | null = null;
 // The popup for a player with every bonus star was shown (see masteryDue)
 let masteryShown = false;
+// The popup saying the devil's color and pattern are the player's was shown (see devilLookDue)
+let devilLookShown = false;
+// The shop's sections the player folded shut (shop.ts: "skin-bright", "shape-special", ...)
+let shopFolded: string[] = [];
 
 const KEYS = {
   stars: "progress-v1", wallet: "wallet-v1", hints: "hints-v1", replays: "replays-v1", tutorial: "tutorial-done-v1",
   starTimes: "star-times-v1", entries: "discoveries-v1" /* (the Codex; the old name stays, so saved entries are kept) */,
   rankedAnnounced: "ranked-announced-v1", finalRevealed: "final-revealed-v1",
   masteredShown: "mastered-shown-v1", hintNudged: "hint-nudged-v1", shopLesson: "shop-lesson-v1",
-  bonusIntroduced: "bonus-intro-v1", masteryShown: "mastery-shown-v1",
+  bonusIntroduced: "bonus-intro-v1", masteryShown: "mastery-shown-v1", devilLookShown: "devil-look-shown-v1",
+  shopFolded: "shop-folded-v1",
 };
 
 async function read<T>(key: string, fallback: T): Promise<T> {
@@ -150,7 +155,7 @@ export async function loadProgress() {
   let saved: Partial<ReturnType<typeof NEW_WALLET>>;
   let shopSaved: number | null; // (null: that lesson never began)
   let bonusSaved: boolean | null;
-  [stars, saved, hints, replays, tutorialDone, starTimes, entries, rankedAnnounced, finalRevealed, masteredShown, hintNudged, shopSaved, bonusSaved, masteryShown] = await Promise.all([
+  [stars, saved, hints, replays, tutorialDone, starTimes, entries, rankedAnnounced, finalRevealed, masteredShown, hintNudged, shopSaved, bonusSaved, masteryShown, devilLookShown, shopFolded] = await Promise.all([
     read(KEYS.stars, {}),
     read(KEYS.wallet, {}),
     read(KEYS.hints, {}),
@@ -165,6 +170,8 @@ export async function loadProgress() {
     read<number | null>(KEYS.shopLesson, null),
     read<boolean | null>(KEYS.bonusIntroduced, null),
     read(KEYS.masteryShown, false),
+    read(KEYS.devilLookShown, false),
+    read<string[]>(KEYS.shopFolded, []),
   ]);
   // (a wallet saved before skins existed has none; one saved before versions is version 1; a new
   // player has none saved: the newest version)
@@ -182,6 +189,10 @@ export async function loadProgress() {
   // swapped for the start's (Classic, the square)
   wallet.skins = wallet.skins.filter((id) => SKINS.some((s) => s.id === id));
   wallet.shapes = wallet.shapes.filter((id) => SHAPES.some((s) => s.id === id));
+  // (prizes won before they existed: given now)
+  if (isFinalOpen()) giveSpecials("complete");
+  if (hasFinalStar("solve")) giveSpecials("digamma");
+  if (hasMastered()) giveSpecials("master");
   if (!wallet.skins.includes(wallet.skin)) wallet.skin = DEFAULT_SKIN;
   if (!wallet.shapes.includes(wallet.shape)) wallet.shape = SQUARE;
   migrate();
@@ -291,6 +302,7 @@ export async function resetProgress() {
   shopLesson = 0;
   bonusIntroduced = false;
   masteryShown = false;
+  devilLookShown = false;
   tutorialOpened = tutorialPicked = 0;
   await Promise.all(Object.values(KEYS).map((key) => Preferences.remove({ key })));
   write(KEYS.wallet, wallet);
@@ -445,6 +457,8 @@ export function award(level: Level, earned: number): number {
     starTimes[level.key] = Date.now();
     write(KEYS.stars, stars);
     write(KEYS.starTimes, starTimes);
+    // (every star of every stage: the Completed shape)
+    if (isFinalOpen()) giveSpecials("complete");
   }
   return fresh;
 }
@@ -458,9 +472,9 @@ export const totalStars = () => ALL_TIERS.reduce((n, t) => n + tierStars(t), 0);
 // number at which it opens, and 34 from it, 700 in all).
 export const FINAL_RUN_STARS = 34; // (11 warm-ups x 3, and the board's 1)
 export const stageStars = () => TIERS.reduce((n, t) => n + tierStars(t), 0) + (hasFinalStar("solve") ? FINAL_RUN_STARS : 0);
-// (with the final challenge's two: 4998 from the bonus levels and 2 from it, 5000 in all)
+// (with the final challenge's five blue ones: 4995 from the bonus levels and 5 from it, 5000 in all)
 export const bonusStars = () =>
-  BONUS_TIERS.reduce((n, t) => n + tierStars(t), 0) + (["flips", "moves"] as const).filter((g) => hasFinalStar(g)).length;
+  BONUS_TIERS.reduce((n, t) => n + tierStars(t), 0) + BLUE_GOALS.filter((g) => hasFinalStar(g)).length;
 
 // The most stars a tier can give
 export const maxStars = (tier: Tier) => 3 * tier.levels.length;
@@ -545,18 +559,18 @@ export const canBuyBonus = (tier: Tier) =>
   tier.main !== undefined && bonusesShown() && starsToUnlock(tier) === 0 && !wallet.unlocked.includes(tier.id);
 
 // --- the lessons, one as a stage is cleared ---------------------------------------------------
-// (Alpha, its flips-only star: the Codex, codexLessonDue; Beta: the shop; Theta: bonus levels)
+// (Alpha, its flips-only star: the Codex, codexLessonDue; Beta: the shop; Kappa: bonus levels)
 
-// Bonus levels are in the game from stage Theta's clearing on: before that none is offered,
+// Bonus levels are in the game from stage Kappa's clearing on: before that none is offered,
 // and a cleared stage just looks Completed. Then a popup introduces them, once (home.ts).
 // (or for a player who knows them already: they used to come with Epsilon)
-const BONUS_STAGE = () => TIERS[7];
+const BONUS_STAGE = () => TIERS[9];
 export const bonusesShown = () => bonusIntroduced || isTierComplete(BONUS_STAGE());
 // (done once the player has bought Beta's bonus levels, as the popup makes them: until then it
 // comes back, also after the app is closed)
 export const bonusIntroDue = () => bonusesShown() && !bonusIntroduced;
 // (Beta's: the tutorial has every player complete it. One from before that tutorial may not have:
-// then Theta's, just completed)
+// then Kappa's, just completed)
 export const bonusLessonTier = () => bonusOf(isTierComplete(TIERS[1]) ? TIERS[1] : BONUS_STAGE())!;
 export function markBonusIntroduced() {
   bonusIntroduced = true;
@@ -662,25 +676,43 @@ export function buyUnlockAll(): boolean {
   if (ownsAll() || !spend(UNLOCK_ALL_COST)) return false;
   wallet.unlocked = TIERS.map((t) => t.id);
   wallet.grades = TIERS.flatMap((t) => t.grades.map((_, g) => gradeKey(t, g)).slice(1));
-  wallet.skins = SKINS.map((s) => s.id);
-  wallet.shapes = SHAPES.map((s) => s.id);
+  // (all for sale; the special ones only if already won)
+  wallet.skins = SKINS.filter((s) => !s.special || ownsSkin(s.id)).map((s) => s.id);
+  wallet.shapes = SHAPES.filter((s) => !s.special || ownsShape(s.id)).map((s) => s.id);
   write(KEYS.wallet, wallet);
   return true;
 }
 
 // --- skins and shapes -----------------------------------------------------------------------
 
-export const ownsSkin = (id: string) => wallet.skins.includes(id);
-export const activeSkin = () => wallet.skin;
-export const ownsShape = (id: string) => wallet.shapes.includes(id);
-export const activeShape = () => wallet.shape;
+// The curse: from Digamma's reveal (finalRevealDue) until it is beaten (its Solve it star), the
+// player's look is Cursed, color and style, whatever they chose (kept for after): Cursed theirs
+// meanwhile, and nothing else can be put on (shop.ts). The home screen in its red and black too.
+// The special colors and styles to be seen in the shop: from Digamma's rise on (before, only the
+// ones the player has)
+export const specialsShown = () => isFinalOpen() && !finalRevealDue();
+export const curseActive = () => isFinalOpen() && !hasFinalStar("solve") && !finalRevealDue();
+const CURSED = "cursed";
+
+export const ownsSkin = (id: string) => wallet.skins.includes(id) || (id === CURSED && curseActive());
+export const activeSkin = () => curseActive() ? CURSED : wallet.skin;
+export const ownsShape = (id: string) => wallet.shapes.includes(id) || (id === CURSED && curseActive());
+export const activeShape = () => curseActive() ? CURSED : wallet.shape;
 
 // The look the player has on
-export const activeLook = (): Look => ({ skin: wallet.skin, shape: wallet.shape });
+export const activeLook = (): Look => ({ skin: activeSkin(), shape: activeShape() });
 
 // What the player doesn't have yet: what a mystery box can give
-export const skinsLeft = () => SKINS.filter((s) => !ownsSkin(s.id));
-export const shapesLeft = () => SHAPES.filter((s) => !ownsShape(s.id));
+// (the special ones are not in boxes: see giveSpecials)
+// A section of the shop folded shut, or open (remembered)
+export const isShopFolded = (section: string) => shopFolded.includes(section);
+export function setShopFolded(section: string, folded: boolean) {
+  shopFolded = shopFolded.filter((s) => s !== section).concat(folded ? [section] : []);
+  write(KEYS.shopFolded, shopFolded);
+}
+
+export const skinsLeft = () => SKINS.filter((s) => !s.special && !ownsSkin(s.id));
+export const shapesLeft = () => SHAPES.filter((s) => !s.special && !ownsShape(s.id));
 
 // `count` random different ones of `left`, every one as likely, for SKIN_COST each; none when
 // there aren't that many left or not enough coins
@@ -699,26 +731,40 @@ function buyMystery<T extends { id: string }>(left: T[], owned: string[], count:
 export const buyMysterySkins = (count = 1): Skin[] => buyMystery(skinsLeft(), wallet.skins, count);
 export const buyMysteryShapes = (count = 1): Shape[] => buyMystery(shapesLeft(), wallet.shapes, count);
 
+// A Flip Hero: Digamma beaten (its Solve it star), so every star of the game's stages and of
+// Digamma: the name glows gold on the leaderboards (the server: netlify/leaderboard.ts, hero),
+// unless it is a master's blue; and the Completed color is for sale
+export const isHero = () => hasFinalStar("solve");
+// What the shop's Unlock can buy: every one not special, the Completed color for a Flip Hero, and
+// the Mastered color for a Flip God (every bonus star)
+export const isSkinForSale = (id: string) => {
+  const s = findSkin(id);
+  return !s.special || (s.special === "complete" && isHero()) || (s.special === "master" && hasMastered());
+};
+export const isShapeForSale = (id: string) => !findShape(id).special;
+
 // A chosen one (the shop's Unlock), for PICK_COST: false without the coins
-function buyChosen(all: { id: string }[], owned: string[], id: string): boolean {
-  if (!all.some((x) => x.id === id)) throw new Error(`No such skin or shape: ${id}`);
+function buyChosen(all: { id: string; special?: Special }[], owned: string[], id: string, forSale: (id: string) => boolean): boolean {
+  const item = all.find((x) => x.id === id);
+  if (!item) throw new Error(`No such skin or shape: ${id}`);
+  if (!forSale(id)) throw new Error(`Not for sale: ${id}`);
   if (owned.includes(id)) throw new Error(`Already owned: ${id}`);
   if (!spend(PICK_COST)) return false;
   owned.push(id);
   write(KEYS.wallet, wallet);
   return true;
 }
-export const buySkin = (id: string) => buyChosen(SKINS, wallet.skins, id);
-export const buyShape = (id: string) => buyChosen(SHAPES, wallet.shapes, id);
+export const buySkin = (id: string) => buyChosen(SKINS, wallet.skins, id, isSkinForSale);
+export const buyShape = (id: string) => buyChosen(SHAPES, wallet.shapes, id, isShapeForSale);
 
 export function useSkin(id: string) {
-  if (!ownsSkin(id)) return;
+  if (!ownsSkin(id) || curseActive()) return;
   wallet.skin = id;
   write(KEYS.wallet, wallet);
 }
 
 export function useShape(id: string) {
-  if (!ownsShape(id)) return;
+  if (!ownsShape(id) || curseActive()) return;
   wallet.shape = id;
   write(KEYS.wallet, wallet);
 }
@@ -855,13 +901,14 @@ export function buyHint(level: Level, goal: HintGoal, free = false): boolean {
 }
 
 // The final challenge's hints (screens/final.ts): FINAL_HINT_COST each, kept like a level's (under
-// "final"), at most `total` per goal (its solution's moves). Its goals: Solve it (within 12 moves,
-// a gold star, counted with the stages'), and flips only and fewest moves (blue, with the bonus
-// stars).
-export type FinalGoal = "solve" | "flips" | "moves";
+// "final"), at most `total` per goal (its solution's moves). Its goals: on the 6x6 board Solve it
+// (within 12 moves, a gold star, counted with the stages'), flips only and fewest moves; on the
+// second board, 7x7, the same three ("solve7", ...). All but the first Solve it: blue, bonus stars.
+export type FinalGoal = "solve" | "flips" | "moves" | "solve7" | "flips7" | "moves7";
+export const FINAL_GOALS: FinalGoal[] = ["solve", "flips", "moves", "solve7", "flips7", "moves7"];
+// (the blue ones: counted with the bonus stars)
+const BLUE_GOALS = FINAL_GOALS.filter((g) => g !== "solve");
 export const FINAL_HINT_COST = 100;
-// Its goals open to play: Solve it always; flips only and fewest moves (the blue stars) once
-// every bonus star is earned (all of every stage's bonus levels)
 // The final challenge itself: not there at all (no card, no screen) until every stage is complete
 export const isFinalOpen = () => TIERS.every(isTierComplete);
 
@@ -911,10 +958,31 @@ export function nextLesson(): Lesson | null {
   if (bonusIntroDue()) return "bonus";
   return finalRevealDue() ? "final" : null;
 }
-export const isFinalGoalOpen = (goal: FinalGoal) => isFinalOpen() && (goal === "solve" || BONUS_TIERS.every(isTierComplete));
-// Its stars, kept with the levels' stars (under "final:solve", "final:flips", "final:moves")
+// The goals open to play: Solve it with the final; each other one from this many bonus stars
+export const FINAL_GOAL_OPENS: Record<FinalGoal, number> = {
+  solve: 0, flips: 1000, moves: 2000, solve7: 3000, flips7: 4000, moves7: 4999,
+};
+export const isFinalGoalOpen = (goal: FinalGoal) => isFinalOpen() && bonusStars() >= FINAL_GOAL_OPENS[goal];
+// Its stars, kept with the levels' stars (under "final:solve", "final:flips", ...)
 export const hasFinalStar = (goal: FinalGoal) => (stars[`final:${goal}`] ?? 0) !== 0;
+// The special colors and shapes won by `by` (skins.ts): beating Digamma (given with the final's
+// Solve it star), every bonus star (given as the home screen says so: home.ts, announceMastery).
+// Both also on loading, to a player who won them before they existed. (Not the Completed and
+// Mastered colors: those are bought, once won: isSkinForSale)
+export function giveSpecials(by: Special) {
+  let changed = false;
+  for (const [all, owned] of [[SKINS, wallet.skins], [SHAPES, wallet.shapes]] as const) {
+    for (const item of all) {
+      if (item.special === by && !owned.includes(item.id) && !(all === SKINS && (by === "complete" || by === "master"))) {
+        owned.push(item.id);
+        changed = true;
+      }
+    }
+  }
+  if (changed) write(KEYS.wallet, wallet);
+}
 export function awardFinalStar(goal: FinalGoal) {
+  if (goal === "solve") giveSpecials("digamma");
   if (hasFinalStar(goal)) return;
   stars[`final:${goal}`] = STAR_SOLVED;
   starTimes[`final:${goal}`] = Date.now();
@@ -924,6 +992,12 @@ export function awardFinalStar(goal: FinalGoal) {
 // Every bonus star there is, the final challenge's two included: the game is mastered. The home screen
 // says so once (home.ts, announceMastery), and the name has a look of its own on the leaderboards
 export const hasMastered = () => bonusStars() >= ALL_BONUS_STARS;
+// Digamma's prizes won (giveSpecials): a popup on the home screen, once
+export const devilLookDue = () => hasFinalStar("solve") && !devilLookShown;
+export function markDevilLookShown() {
+  devilLookShown = true;
+  write(KEYS.devilLookShown, true);
+}
 export const masteryDue = () => hasMastered() && !masteryShown;
 export function markMasteryShown() {
   masteryShown = true;

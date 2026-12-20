@@ -148,8 +148,8 @@ describe("unlocking", () => {
     const app = await startApp({ "wallet-v1": { coins: 1_000 } });
     const bonus = app.BONUS_TIERS.find((b) => b.stage === "Eta")!; // (a full-size one: 150)
     const main = bonus.main!;
-    // (bonus levels are in the game once Theta is cleared: see "bonus levels only from Theta on")
-    for (const level of app.TIERS[7].levels) app.award(level, ALL);
+    // (bonus levels are in the game once Theta is cleared: see "bonus levels only from Kappa on")
+    for (const level of app.TIERS[9].levels) app.award(level, ALL);
     // Not before the stage is complete, and not as a stage (buyTier)
     expect(app.starsToUnlock(bonus)).toBe(app.maxStars(main));
     expect(app.canBuyBonus(bonus)).toBe(false);
@@ -223,7 +223,7 @@ describe("unlocking", () => {
       };
       for (const stage of app.TIERS) {
         complete(stage);
-        // (as soon as possible: every bonus stage that can be bought now; none before Theta is
+        // (as soon as possible: every bonus stage that can be bought now; none before Kappa is
         // cleared, then the ones of every stage cleared so far)
         if (order.startsWith("bonus")) app.BONUS_TIERS.filter(app.canBuyBonus).forEach(playBonus);
       }
@@ -234,20 +234,20 @@ describe("unlocking", () => {
     });
   }
 
-  it("bonus levels only from Theta on: none offered before it is cleared, then every cleared stage's", async () => {
+  it("bonus levels only from Kappa on: none offered before it is cleared, then every cleared stage's", async () => {
     const app = await startApp({ "wallet-v1": { coins: 1_000 } });
-    for (const stage of app.TIERS.slice(0, 7)) for (const level of stage.levels) app.award(level, ALL);
+    for (const stage of app.TIERS.slice(0, 9)) for (const level of stage.levels) app.award(level, ALL);
     expect(app.bonusesShown()).toBe(false);
     expect(app.BONUS_TIERS.filter(app.canBuyBonus)).toEqual([]);
     expect(app.buyBonus(app.BONUS_TIERS[0])).toBe(false);
-    for (const level of app.TIERS[7].levels) app.award(level, ALL);
+    for (const level of app.TIERS[9].levels) app.award(level, ALL);
     expect(app.bonusesShown()).toBe(true);
     expect(app.bonusIntroDue()).toBe(true);
     expect(app.bonusLessonTier().stage).toBe("Beta"); // (the first to buy)
-    expect(app.BONUS_TIERS.filter(app.canBuyBonus).map((b) => b.stage)).toEqual(app.TIERS.slice(0, 8).map((t) => t.stage));
+    expect(app.BONUS_TIERS.filter(app.canBuyBonus).map((b) => b.stage)).toEqual(app.TIERS.slice(0, 10).map((t) => t.stage));
   });
 
-  it("a player who already knows bonus levels (they used to come with Epsilon) keeps them before Theta", async () => {
+  it("a player who already knows bonus levels (they used to come with Epsilon) keeps them before Kappa", async () => {
     const app = await startApp({ "wallet-v1": { coins: 1_000 }, "bonus-intro-v1": true });
     for (const level of app.TIERS[4].levels) app.award(level, ALL);
     expect(app.bonusIntroDue()).toBe(false);
@@ -286,7 +286,7 @@ describe("unlocking", () => {
 
   it("the bonus levels' lesson goes on when the app was closed after buying them", async () => {
     let app = await startApp({ "discoveries-v1": { 1: 1 << 18 }, "shop-lesson-v1": 2, "ranked-announced-v1": true });
-    for (const stage of app.TIERS.slice(0, 8)) for (const level of stage.levels) app.award(level, ALL);
+    for (const stage of app.TIERS.slice(0, 10)) for (const level of stage.levels) app.award(level, ALL);
     app.payStageRewards();
     const bonus = app.bonusLessonTier();
     app.coverLessonCost(app.bonusCostOf(bonus));

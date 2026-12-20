@@ -37,17 +37,17 @@ describe("levels", () => {
     expect(ALL_TIERS.flatMap((t) => t.levels).flatMap(checkFewestMoves)).toEqual([]);
   });
 
-  it("bonus levels for every stage: its difficulty, 200 (600 stars) each, some fewer, Mu more: 4998 stars, all new", () => {
+  it("bonus levels for every stage: its difficulty, 200 (600 stars) each, some fewer, Mu more: 4995 stars, all new", () => {
     expect(BONUS_TIERS.map((t) => t.main)).toEqual(TIERS);
-    expect(BONUS_TIERS.reduce((n, t) => n + 3 * t.levels.length, 0)).toBe(4998);
+    expect(BONUS_TIERS.reduce((n, t) => n + 3 * t.levels.length, 0)).toBe(4995);
     for (const tier of BONUS_TIERS) {
       expect(bonusOf(tier.main!)).toBe(tier);
       expect(tier.main!.difficulty).toBe(tier.difficulty);
       expect(tier.id).toBe(BONUS_ID + tier.difficulty);
       expect(findTier(tier.id)).toBe(tier);
-      // (Alpha 1, Beta 33, Gamma to Epsilon 66, Zeta 100, Mu 334, a short last row where not whole
+      // (Alpha 1, Beta 33, Gamma to Epsilon 66, Zeta 100, Mu 333, a short last row where not whole
       // rows. Every other stage: its full 200, in whole rows)
-      const counts: Record<number, number> = { 1: 1, 2: 33, 3: 66, 4: 66, 5: 66, 6: 100, 12: 334 };
+      const counts: Record<number, number> = { 1: 1, 2: 33, 3: 66, 4: 66, 5: 66, 6: 100, 12: 333 };
       expect(tier.levels.length).toBe(counts[tier.difficulty] ?? 200);
       if (!counts[tier.difficulty]) for (const grade of tier.grades) expect(grade.length % 4).toBe(0);
     }
