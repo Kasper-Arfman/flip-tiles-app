@@ -53,6 +53,17 @@ const PENCIL = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.2
 
 // The #1 of a leaderboard: a small crown just before the name (in the place's column, so the
 // names stay in line)
+// The #1's glimmers on its rim, as round a finished level's tile (ranked.css; fitRimGlint)
+const RIM_GLINT = `<span class="rim-glint" aria-hidden="true"></span>`;
+
+// (the glimmers' light turns on a square that is then flattened to the row's shape, so it moves
+// round the long, low row as evenly as round a square, never narrowing to a dot: the flattening is
+// the row's height over its width, kept up to date when the row changes size)
+function fitRimGlint(root: HTMLElement) {
+  const glint = root.querySelector<HTMLElement>(".rim-glint");
+  if (!glint) return;
+  new ResizeObserver(() => glint.style.setProperty("--squash", String(glint.offsetHeight / glint.offsetWidth))).observe(glint);
+}
 const CROWN = `<svg class="first-crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" /></svg>`;
 
 // The button to the leaderboard of the mode and difficulty chosen (the lobby's record): a list
@@ -826,8 +837,8 @@ export function rankedLeaderboard(rerender: () => void) {
               : `<span class="name">${escape(e.name)}</span>`;
       const row = (e: Entry) =>
         `<li class="${[e.me ? "me" : "", e.rank === 1 ? "first" : ""].join(" ").trim()}"><span class="rank">${place(e)}</span><span class="name-cell">${name(e)}${medal(e)}</span>` +
-        // (the #1: glimmers running round the row's rim, as round a finished level's tile)
-        `${value(e)}${e.rank === 1 ? `<span class="glint" aria-hidden="true"></span>` : ""}</li>`;
+        // (the #1: glimmers running round the row's rim, clockwise: ranked.css)
+        `${value(e)}${e.rank === 1 ? RIM_GLINT : ""}</li>`;
       if (!data.entries.length) {
         list.innerHTML = `<p class="ranked-label">${bonus ? "No one has bonus stars yet." : "No one is ranked here yet."}</p>`;
         return;
@@ -857,6 +868,7 @@ export function rankedLeaderboard(rerender: () => void) {
           <button type="button" class="page-top"${first > 1 ? "" : " disabled"}>Top</button>
           <button type="button" class="page-me">Around me</button>
         </div>` : ""}`;
+      fitRimGlint(list);
       list.querySelector(".page-prev")!.addEventListener("click", () => turnTo(Math.max(0, from - PAGE)));
       list.querySelector(".page-next")!.addEventListener("click", () => turnTo(from + PAGE));
       list.querySelector(".page-top")?.addEventListener("click", () => turnTo(0));

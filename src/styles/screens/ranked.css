@@ -1249,9 +1249,9 @@ html:has(.tip-low) .lesson-tip {
 /* The #1's row: the panel's deepest navy, with gold worked into it: a warm glow behind the crown
    fading out to the right, a fine gold line along its top, a double gold rule under it (a line, a gap, a fainter line), the place,
    the crown (glowing softly), the name and the points in gold, the name with the gold shine of
-   Compare's labels (a master's keeps its blue), glimmers running round its rim (as round a
-   finished level's tile: the frame is its trim on three sides, the gold rule on the fourth, so
-   the glimmers seem to run along those), and a faint gold glint sweeping across now and then.
+   Compare's labels (a master's keeps its blue), two glimmers running round its rim
+   clockwise (the frame is its trim on three sides, the gold rule on the fourth, so the glimmers
+   seem to run along those), and a faint gold glint sweeping across now and then.
    (Your own row too, when you are the #1.) */
 .leaderboard-list li.first {
   position: relative;
@@ -1288,9 +1288,11 @@ html:has(.tip-low) .lesson-tip {
   }
 }
 
-/* (the glimmers: tier.css's .level-tile .glint on the row, a 2px rim; its square, twice the row's
-   width, covers the row at any turn) */
-.leaderboard-list li.first .glint {
+/* (the glimmers: tier.css's .level-tile .glint on the row's rim, its soft bell-shaped bumps of
+   light turning clockwise. The light turns on a square (150% of the row's width) that is then
+   flattened to the row's shape (--squash: its height over its width, fitRimGlint in ranked.ts), so
+   it runs round the long, low row as evenly as round a square, never narrowing to a dot) */
+.leaderboard-list li.first .rim-glint {
   position: absolute;
   inset: 0;
   padding: 2px;
@@ -1301,26 +1303,33 @@ html:has(.tip-low) .lesson-tip {
   pointer-events: none;
 }
 
-.leaderboard-list li.first .glint::before {
+.leaderboard-list li.first .rim-glint::before {
   content: "";
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 200%;
+  width: 150%;
   aspect-ratio: 1;
   background: conic-gradient(
-    rgba(255, 238, 190, 0.9) 0deg, rgba(255, 238, 190, 0.6) 4deg, rgba(255, 238, 190, 0.2) 9deg,
-    transparent 14deg 166deg,
-    rgba(255, 238, 190, 0.2) 171deg, rgba(255, 238, 190, 0.6) 176deg,
-    rgba(255, 238, 190, 0.9) 180deg, rgba(255, 238, 190, 0.6) 184deg, rgba(255, 238, 190, 0.2) 189deg,
-    transparent 194deg 346deg,
-    rgba(255, 238, 190, 0.2) 351deg, rgba(255, 238, 190, 0.6) 356deg, rgba(255, 238, 190, 0.9) 360deg);
-  transform: translate(-50%, -50%);
-  animation: glint 6s linear infinite;
+    rgba(255, 248, 220, 0.7) 0deg, rgba(255, 248, 220, 0.5) 8deg, rgba(255, 248, 220, 0.2) 18deg,
+    rgba(255, 248, 220, 0.05) 28deg, transparent 36deg 144deg,
+    rgba(255, 248, 220, 0.05) 152deg, rgba(255, 248, 220, 0.2) 162deg, rgba(255, 248, 220, 0.5) 172deg,
+    rgba(255, 248, 220, 0.7) 180deg, rgba(255, 248, 220, 0.5) 188deg, rgba(255, 248, 220, 0.2) 198deg,
+    rgba(255, 248, 220, 0.05) 208deg, transparent 216deg 324deg,
+    rgba(255, 248, 220, 0.05) 332deg, rgba(255, 248, 220, 0.2) 342deg, rgba(255, 248, 220, 0.5) 352deg,
+    rgba(255, 248, 220, 0.7) 360deg);
+  transform: translate(-50%, -50%) scaleY(var(--squash, 0.12)) rotate(0deg);
+  animation: rim-glint 6s linear infinite;
+}
+
+/* (clockwise; the two glimmers are the same after half a turn, so half a turn is the whole loop) */
+@keyframes rim-glint {
+  from { transform: translate(-50%, -50%) scaleY(var(--squash, 0.12)) rotate(0deg); }
+  to { transform: translate(-50%, -50%) scaleY(var(--squash, 0.12)) rotate(180deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .leaderboard-list li.first .glint {
+  .leaderboard-list li.first .rim-glint {
     display: none;
   }
 }
