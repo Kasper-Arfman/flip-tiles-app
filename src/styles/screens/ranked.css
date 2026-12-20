@@ -49,7 +49,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--card) 60%, transparent);
+  background: color-mix(in srgb, var(--card) 48%, transparent);
 }
 
 /* (the title and each mode's name on a faint bar of the card's own color, from the card's left edge,
