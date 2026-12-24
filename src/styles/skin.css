@@ -215,7 +215,8 @@
   inset: -100%;
   background: linear-gradient(135deg, transparent 36%, rgba(255, 248, 220, 0.14) 44%,
     rgba(255, 248, 220, 0.34) 50%, rgba(255, 248, 220, 0.14) 56%, transparent 64%);
-  animation: gold-drift 7s ease-in-out infinite alternate;
+  opacity: 0.6; /* (both lights about half as strong: subtle; the blue ones too) */
+  animation: gold-drift 14s ease-in-out infinite alternate;
 }
 
 @keyframes gold-drift {
@@ -228,7 +229,7 @@
    it flows on without a seam. Behind everything else on the tile (z-index -1, in the tile's own
    stacking context: the marks and the flash stay on top), inside a rim if the shape has one. And a
    second glow, fainter, across the other diagonal (from the top right to the bottom left),
-   wandering: back and forth by uneven steps, over 13 s, against the first's 7, so the two never
+   wandering: back and forth by uneven steps, over 26 s, against the first's 14, so the two never
    fall into step. (The tile's .drift span: the .sheen's ::before and ::after are taken.) */
 .board .tile .drift {
   display: none;
@@ -274,7 +275,8 @@
   inset: -100%;
   background: linear-gradient(45deg, transparent 38%, rgba(255, 248, 220, 0.1) 45%,
     rgba(255, 248, 220, 0.24) 50%, rgba(255, 248, 220, 0.1) 55%, transparent 62%);
-  animation: gold-wander 13s ease-in-out infinite;
+  opacity: 0.6;
+  animation: gold-wander 26s ease-in-out infinite;
 }
 
 @keyframes gold-wander {
