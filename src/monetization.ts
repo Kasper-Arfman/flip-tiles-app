@@ -6,7 +6,7 @@
 
 // --- coins for hints ----------------------------------------------------------------------------
 
-export const HINT_COST = 10; // coins for one hint (one move of a solution)
+export const HINT_COST = 5; // coins for one hint (one move of a solution)
 
 // --- a new name on the leaderboards ------------------------------------------------------------
 
@@ -50,10 +50,10 @@ export function packBonus(pack: CoinPack): number {
 
 // --- watching ads for coins ---------------------------------------------------------------------
 // Rewarded video ads: the player chooses to watch one, and gets coins for it. Never forced: no ad
-// ever interrupts the game. An ad pays exactly one hint (AD_REWARD = HINT_COST), with bonuses
-// that make players come back:
+// ever interrupts the game. An ad pays two hints (AD_REWARD = 2 x HINT_COST), with bonuses that
+// make players come back:
 
-export const AD_REWARD = HINT_COST; // coins for one ad: exactly one hint
+export const AD_REWARD = 10; // coins for one ad: two hints
 export const AD_WELCOME_MULTIPLIER = 3; // the very first ad a player ever watches pays 3x
 export const AD_DAILY_MULTIPLIER = 2; // the first ad of each day pays 2x
 // Scarcity: ads come in a small stack that refills slowly, so watching one is a little treat

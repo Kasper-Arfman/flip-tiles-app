@@ -2,7 +2,7 @@
 
 Back to [the developer guide](../index.md).
 
-All the numbers are in one file, **`src/monetization.ts`**: what a hint costs (`HINT_COST`, 10
+All the numbers are in one file, **`src/monetization.ts`**: what a hint costs (`HINT_COST`, 5
 coins), the coin packs (`BASE_COINS` and `COIN_PACKS`), the first-purchase bonus, and how ads pay.
 Change them there; the shop, the levels and the tests follow.
 
@@ -12,11 +12,12 @@ gives than the smallest (+49%, +74%, +98%), a *Most popular* and a *Best value* 
 **first purchase gives double coins** (`FIRST_PURCHASE_MULTIPLIER`): the first purchase is the
 hardest one to make.
 
-**Ads: rewarded videos only.** The player taps to watch a short video and gets coins: exactly one
-hint (`AD_REWARD = HINT_COST`). No ad ever interrupts the game, which players hate and which
+**Ads: rewarded videos only.** The player taps to watch a short video and gets coins: 10, two
+hints (`AD_REWARD`). No ad ever interrupts the game, which players hate and which
 gets bad reviews. The buttons say *ad*, not *video*: Google Play wants ads clearly labeled. To make watching attractive, and coming back too:
 - *Free hint* right where it is needed: on a level, when there aren't enough coins for a hint, a
-  **▶ Free hint** button: the video pays the hint and the hint opens.
+  **▶ Free hint** button: the video's coins pay the hint, the hint opens, and the rest stays
+  with the player ("A hint, and 5 coins!").
 - **Welcome bonus**: the very first video pays 3× (`AD_WELCOME_MULTIPLIER`).
 - **Daily bonus**: the first video of each day pays 2× (`AD_DAILY_MULTIPLIER`): a reason to come
   back every day.

@@ -260,7 +260,7 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   fade out after a moment (so the last move is seen filling its slot), for the celebration.
 - **Hints.** On a level, the goals "N moves" and "N flips" are buttons: tap one to show or
   hide its hints on the board (on opening a level, hints bought before for a star not earned yet
-  show at once), and buy the next hint for 10 coins (`HINT_COST`) with the Hint button, at
+  show at once), and buy the next hint for 5 coins (`HINT_COST`) with the Hint button, at
   the top right above the goals (with ▶ Replay next to it once there is a solve to watch; no
   text around them). The hints come in a random order, forces and flips alike, always the same
   for a level (`solutionFor` in `progress.ts`). A hint marks one move of a

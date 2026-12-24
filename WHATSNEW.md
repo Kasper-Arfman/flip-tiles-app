@@ -11,7 +11,24 @@ at the top.
 
 ---
 
-## Next release: 1.1.3 (on `test`, not released yet)
+## Next release: 1.1.4 (on `test`, not released yet)
+
+### For players
+
+- Hints now cost 5 coins instead of 10. An ad still pays 10 coins, so a free hint leaves you 5
+  coins to spare.
+
+### To test
+
+- [ ] A level: Hint · 5; buying one takes 5 coins
+- [ ] Under 5 coins: ▶ Free hint; after the ad (a goal picked) the hint shows and the notice says
+      "A hint, and 5 coins!" (the first ad of the day: 15, the very first ever: 25); with no goal
+      picked: "+10 coins!" and the popup asks which hint
+- [ ] The shop's ad and other coin rewards unchanged (10, 20 the first of the day)
+
+---
+
+## 1.1.3 (released)
 
 ### For players
 

@@ -10,8 +10,8 @@ const MIN = 60_000;
 const t0 = new Date(2026, 10, 22, 9, 0).getTime(); // 9:00 local time
 
 describe("ads", () => {
-  it("pay exactly one hint, with a welcome bonus on the very first and a daily bonus on each day's first", () => {
-    expect(AD_REWARD).toBe(HINT_COST);
+  it("pay two hints, with a welcome bonus on the very first and a daily bonus on each day's first", () => {
+    expect(AD_REWARD).toBe(2 * HINT_COST);
     let s = NEW_AD_STATE(t0);
     expect(offerFor(s, t0)).toMatchObject({ canWatch: true, reward: AD_REWARD * AD_WELCOME_MULTIPLIER, bonus: "welcome" });
     s = watched(s, t0);

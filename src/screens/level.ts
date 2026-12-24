@@ -304,7 +304,9 @@ export function levelScreen(level: Level) {
     if (hintGoal) getHint(hintGoal);
     else chooseHint(); // no goal picked yet: ask which hint
   });
-  // A free hint: a short video pays its coins (at least HINT_COST), then the hint is bought as usual
+  // A free hint: a short video pays its coins (AD_REWARD, more than HINT_COST), then the hint is
+  // bought from them as usual, and the rest is the player's ("A hint, and 5 coins!"); with no goal
+  // picked yet, the coins, and the popup that asks which hint
   adButton.addEventListener("click", () => {
     adButton.disabled = true;
     adButton.classList.add("busy");
@@ -313,10 +315,13 @@ export function levelScreen(level: Level) {
       adButton.disabled = false;
       if (result.outcome === "unavailable") alert(result.message);
       if (result.outcome === "rewarded") {
-        notice(`+${result.coins} coins!`);
-        if (coins() >= HINT_COST) {
-          if (hintGoal) getHint(hintGoal);
-          else chooseHint();
+        if (coins() >= HINT_COST && hintGoal) {
+          getHint(hintGoal);
+          const kept = result.coins - HINT_COST;
+          notice(kept > 0 ? `A hint, and ${kept} coins!` : "A hint!");
+        } else {
+          notice(`+${result.coins} coins!`);
+          if (coins() >= HINT_COST) chooseHint();
         }
       }
       showHints();
