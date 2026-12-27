@@ -239,13 +239,13 @@ export const SKINS: Skin[] = [
   // Light: two colors, a mid or deep one with a light one; after Classic (the first color, everyone's),
   // round the color wheel by the light color, from purple through green and yellow to pink and red
   { id: "kitty", name: "Twilight", zero: "#2f4483", one: "#d98cee", group: "bright" },
-  { id: "sorbet", name: "Sorbet", zero: "#e46225", one: "#7ae695", group: "bright" },
   { id: "wisteria", name: "Wisteria", zero: "#906cc6", one: "#aeed96", group: "bright" },
+  { id: "blossom", name: "Blossom", zero: "#3d7a5c", one: "#f5b8c8", group: "bright" }, // (beside Wisteria, out of the hue order: the player's choice)
   { id: "starry", name: "Starlight", zero: "#1b2352", one: "#ffbf00", group: "bright" },
   { id: "lagoon", name: "Lagoon", zero: "#1b6f78", one: "#e9c46a", group: "bright" },
   { id: "tropical", name: "Tropical", zero: "#16826b", one: "#ffa27a", group: "bright" }, // (palm leaf green, hibiscus coral)
-  { id: "blossom", name: "Blossom", zero: "#3d7a5c", one: "#f5b8c8", group: "bright" },
   { id: "berry", name: "Parrot", zero: "#444ec9", one: "#de6464", group: "bright" },
+  { id: "sorbet", name: "Sorbet", zero: "#e46225", one: "#7ae695", group: "bright" }, // (last, out of the hue order: the player's choice)
 
 
   // Dark: a near-black, tinted a little towards its partner, with one strong color; round the color
