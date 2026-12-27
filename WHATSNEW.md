@@ -26,8 +26,13 @@ at the top.
   timed right again.
 - New Settings button on the home screen: turn the sound on or off, and choose dark or light
   mode. Ranked, its games, the leaderboards and the levels now come in dark mode.
+- The shop's colors in a new section, Monochrome: Graphite, Sakura, Nebula, Ice, Plum and
+  Moss, and two new colors: Honey and Marigold. Plum is now Coral, a red, Lilac is now Twilight, and it and Lagoon have new colors. Commando is now Cobalt, a blue; the dark colors sorted by color too. "Light & bright" and "Rich & sweet" are now one section, "Light".
+- The Leaf shape is now a maple leaf.
 
 ### To test
+- [ ] Shop, shapes: Leaf is a symmetric maple leaf in one color (no veins), on a level and in
+      a ranked game, both colors; it turns over and fills in when solved as before
 
 - [ ] A level: Hint · 5; buying one takes 5 coins
 - [ ] Under 5 coins: ▶ Free hint; after the ad (a goal picked) the hint shows and the notice says
@@ -69,6 +74,16 @@ at the top.
       the lobby's cards still white, Play in gold; "Welcome" white, your name in its leaderboard
       color (cream, silver tester, gold Flip Hero, blue Flip God), the pencil a light outline.
       Light mode: both light again, as before, Play navy
+- [ ] Shop, Light and Monochrome colors: each pale color clearly visible on the light page (the
+      palest ones a little deeper than before, e.g. Sakura, Ice, Honey, Graphite)
+- [ ] Shop, Dark: Amethyst, Cobalt (was Commando, now blue on black), Venom, Bumblebee, Blaze, Cyber; a player who owned
+      Commando now owns Cobalt (and wears it, if they wore Commando)
+- [ ] Shop, Colors: Light (Classic, Lagoon, Berry, Blossom, then the former Rich & sweet: Lilac,
+      Denim, Starlight, Pumpkin, Melon), Dark, then a new
+      Monochrome section (in color order: Nebula, Ice, Phantom, Moss, Honey, Marigold,
+      Sakura, Coral (was Plum, now red), Graphite last; the two new ones (Honey, Marigold) for sale and in boxes,
+      each worn on a level and in a ranked game, also dark mode: its gaps readable), Special first as before;
+      skins you own still owned and worn; Monochrome can be folded shut and stays so
 - [ ] Dark mode, a level: the page dark (as a ranked game), the top bar's name and coins light, the
       goal cards still white (earned: gold rim and glimmers; showing hints: the gold tint), the
       board's gaps gray as in a ranked game, a soft band round it fading out when solved; Codex,

@@ -239,8 +239,11 @@ export function shopScreen(rerender: () => void) {
     shape: () => {
       const specials = shown("shape", SHAPES.filter((s) => s.special));
       const special = specials.length ? section("shape-special", "Special", specials.map((s) => card("shape", s)).join("")) : "";
-      const all = section("shape-all", "All styles", SHAPES.filter((s) => !s.special).map((s) => card("shape", s)).join(""));
-      return (cursed && !lesson ? "" : box("shape")) + special + all;
+      // (the rest in two: the shapes in the tile's one color, and those with a detail in the other)
+      const regular = SHAPES.filter((s) => !s.special);
+      const single = section("shape-single", "Single-color", regular.filter((s) => !s.detail).map((s) => card("shape", s)).join(""));
+      const dual = section("shape-dual", "Dual-color", regular.filter((s) => s.detail).map((s) => card("shape", s)).join(""));
+      return (cursed && !lesson ? "" : box("shape")) + special + single + dual;
     },
     extras: () => `<section class="mystery-card unlock-all-card">
         ${PADLOCK}

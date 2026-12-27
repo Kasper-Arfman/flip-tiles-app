@@ -8,9 +8,18 @@
 }
 
 /* No white behind the board: the gaps between the tiles (and around a shaped tile) are the
-   page's own background. (Once solved, the widget fills the board with the color it ended on.) */
+   page's own background. (Once solved, the widget fills the board with the color it ended on.)
+   But a skin with a near-white color: the gaps a little darker than the page, and a soft band of
+   that round the outer tiles, as on the dark pages (ranked.css); --skin-light-gap, skins.ts
+   lightGapOf, "transparent" for the rest. The dark pages' own rule wins over this one. */
 .board {
-  background: transparent;
+  background: var(--skin-light-gap, transparent);
+  box-shadow: 0 0 8px 4px var(--skin-light-gap, transparent);
+}
+
+/* (solved: the band gone, the board filling with its color) */
+.flip-tiles.is-solved .board {
+  box-shadow: none;
 }
 
 /* The tiles in their shape: a heart, a paw, ... (what is outside the shape is cut away, and the
@@ -34,7 +43,7 @@
   mask-image: var(--skin-shape-one);
 }
 
-/* A two-color shape's detail (a daisy's core, a strawberry's leaves, ...): drawn over the tile
+/* A two-color shape's detail (a flower's core, a kitty's ears and nose, ...): drawn over the tile
    in its other color, as a background image the size of the tile, so it lines up with the shape.
    (.board in front: these win over the widget's own background rules, also on hover and press.)
    It changes with the tile's color: halfway through its turn, when it is edge-on (the same delay

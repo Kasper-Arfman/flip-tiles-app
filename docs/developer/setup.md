@@ -82,6 +82,14 @@ to measure there, where it matters. Add scenes in `src/playground.ts` (`SCENES`)
 this a *sandbox* or *component playground* (Storybook is the big tool for it); for one board, a page
 of our own is enough. The page is left out of the build, so players never see it.
 
+### The color lab
+
+`npm run colors` (or `/colors.html` on the running dev server) is for designing a skin's colors.
+Pick a skin to start from, then change its two colors with the pickers (or type a hex value): a
+5x5 board in light mode, one in dark mode, the shop's 3x3 preview and the home screen all follow at
+once. The numbers next to the pickers are the contrast rules of `tests/skins.test.ts` (red: below the
+rule). When you like it, copy the two hex values into `src/skins.ts`. Also left out of the build.
+
 ## Commands
 
 | Command | What it does |
@@ -89,6 +97,7 @@ of our own is enough. The page is left out of the build, so players never see it
 | `npm install` | download the dependencies into `node_modules/` |
 | `npm run dev` | dev server with live reload, also reachable from your phone |
 | `npm run playground` | the dev server, opened on the animation playground (below) |
+| `npm run colors` | the dev server, opened on the color lab (below) |
 | `npm run build` | type check, then build into `dist/` |
 | `npm run preview` | serve the built `dist/` |
 | `npm test` | the unit tests (`tests/`), once; `npm run test:watch` keeps rerunning them |

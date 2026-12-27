@@ -1,7 +1,7 @@
 // The look of the tiles, in two separate parts, both found in the shop's mystery boxes, which go
 // together in any combination:
 //   - a skin: the tiles' two colors
-//   - a shape: the outline of every tile (a heart, a paw, a flower, a strawberry, ...; or the
+//   - a shape: the outline of every tile (a heart, a paw, a flower, a kitty, ...; or the
 //     plain square)
 // Together they set CSS variables on the page: --skin-zero and --skin-one (the colors), which the
 // board, the level grid's mini boards and the home screen's art take their colors from, and
@@ -76,14 +76,39 @@ export function gapDarknessOf(skin: Skin) {
   return darkness;
 }
 
+// The same the other way round, on a light page: the gaps between the tiles are the page itself
+// (skin.css), so a skin with a near-white color (Garden's whites) gets gaps a little darker than the
+// page, and a soft band of it round the board, as the dark pages lighten them for a near-black skin.
+// As light as can be: the page's light (--paper) with just enough of its dark mixed in to stand
+// LIGHT_GAP_CONTRAST apart from the lighter of the skin's two colors. "transparent": no need (most
+// skins), the page shows as before.
+const PAPER = "#f5f4ef"; // (tokens.css --paper: the light pages' background)
+const LIGHT_GAP_CONTRAST = 10;
+const NEAR_WHITE = 4; // (in L*: a color this close to the page's, or lighter, is a near-white)
+const paperGap = (darkness: number) => "#" + [1, 3, 5].map((i) => Math.round(
+  (parseInt(NIGHT.slice(i, i + 2), 16) * darkness + parseInt(PAPER.slice(i, i + 2), 16) * (100 - darkness)) / 100)
+  .toString(16).padStart(2, "0")).join("");
+
+export function lightGapOf(skin: Skin) {
+  const light = Math.max(lightness(skin.zero), lightness(skin.one));
+  // (only a near-white: a yellow or a cream a little darker than the page already shows against it)
+  if (light < lightness(PAPER) - NEAR_WHITE) return "transparent";
+  let darkness = 0;
+  while (darkness < 100 && Math.abs(lightness(paperGap(darkness)) - light) < LIGHT_GAP_CONTRAST) darkness++;
+  return darkness === 0 ? "transparent" : paperGap(darkness);
+}
+
 export interface Shape {
   id: string;
   name: string;
   // The tile's outline: SVG shapes in a 24 x 24 box (what they cover is the tile, the rest is cut
   // away; holes with fill-rule evenodd). None: the square tile.
   outline?: string;
-  // A two-color shape: a detail drawn over the tile in its other color (a daisy's core, a
-  // strawberry's leaves, ...), SVG shapes in the same box, in `currentColor`
+  // The tile's outline on its other side (the "gold" one), if not the same: the Smiley, happy on one
+  // side and sad on the other
+  outlineOne?: string;
+  // A two-color shape: a detail drawn over the tile in its other color (a flower's core, a
+  // kitty's ears and nose, ...), SVG shapes in the same box, in `currentColor`
   detail?: string;
   special?: Special; // a prize: what wins it (not in boxes, not sold)
   // The square tile in a finished level's rim, its glimmers circling it, and now and then a sheen
@@ -98,11 +123,12 @@ export interface Shape {
 export type Special = "complete" | "digamma" | "master";
 export const SPECIAL_WON_BY: Record<Special, string> = { complete: "Every star", digamma: "Beat Digamma", master: "All bonus stars" };
 
-export type SkinGroup = "rich" | "bright" | "dark" | "special";
+export type SkinGroup = "bright" | "dark" | "mono" | "garden" | "special";
 export const SKIN_GROUPS: { group: SkinGroup; title: string }[] = [
-  { group: "bright", title: "Colors: light & bright" },
-  { group: "rich", title: "Colors: rich & sweet" },
+  { group: "bright", title: "Colors: light" },
   { group: "dark", title: "Colors: dark" },
+  { group: "mono", title: "Colors: monochrome" },
+  { group: "garden", title: "Colors: garden" },
   { group: "special", title: "Special" },
 ];
 
@@ -210,37 +236,55 @@ export const SKINS: Skin[] = [
   { id: "classic", name: "Classic", zero: "#2e9e4f", one: "#e3a21a", group: "bright", gapDarkness: 100 },
 
 
-  // Light & bright: two colors
-  { id: "lagoon", name: "Lagoon", zero: "#13838f", one: "#e9c46a", group: "bright" },
-  { id: "berry", name: "Berry", zero: "#7d3c98", one: "#f4a259", group: "bright" },
-  { id: "graphite", name: "Graphite", zero: "#3b3f46", one: "#e8e2d6", group: "bright" },
-  { id: "cocoa", name: "Cocoa", zero: "#6b4226", one: "#f1d3a1", group: "bright" },
+  // Light: two colors, a mid or deep one with a light one; after Classic (the first color, everyone's),
+  // round the color wheel by the light color, from purple through green and yellow to pink and red
+  { id: "kitty", name: "Twilight", zero: "#2f4483", one: "#d98cee", group: "bright" },
+  { id: "sorbet", name: "Sorbet", zero: "#e46225", one: "#7ae695", group: "bright" },
+  { id: "wisteria", name: "Wisteria", zero: "#906cc6", one: "#aeed96", group: "bright" },
+  { id: "starry", name: "Starlight", zero: "#1b2352", one: "#ffbf00", group: "bright" },
+  { id: "lagoon", name: "Lagoon", zero: "#1b6f78", one: "#e9c46a", group: "bright" },
+  { id: "tropical", name: "Tropical", zero: "#16826b", one: "#ffa27a", group: "bright" }, // (palm leaf green, hibiscus coral)
   { id: "blossom", name: "Blossom", zero: "#3d7a5c", one: "#f5b8c8", group: "bright" },
+  { id: "berry", name: "Parrot", zero: "#444ec9", one: "#de6464", group: "bright" },
 
 
-  // Rich & sweet
-  { id: "kitty", name: "Lilac", zero: "#4a3b6b", one: "#ffc2d9", group: "rich" },
-  { id: "puppy", name: "Denim", zero: "#3e6fb0", one: "#ffd9a8", group: "rich" },
-  { id: "sakura", name: "Plum", zero: "#5e3550", one: "#ffb7c9", group: "rich" },
-  { id: "sweetheart", name: "Raspberry", zero: "#c2185b", one: "#ffe1ec", group: "rich" },
-  { id: "starry", name: "Starlight", zero: "#1b2352", one: "#ffd75e", group: "rich" },
-  { id: "galaxy", name: "Nebula", zero: "#24124a", one: "#b9a4ff", group: "rich" },
-  { id: "frost", name: "Ice", zero: "#1f4e79", one: "#e3f2ff", group: "rich" },
-  { id: "forest", name: "Moss", zero: "#1e4d2b", one: "#a8d672", group: "rich" },
-  { id: "spooky", name: "Pumpkin", zero: "#2a1a3a", one: "#ff7a1a", group: "rich" },
-  // { id: "aquarium", name: "Reef", zero: "#0b5d8a", one: "#7fe3d6", group: "rich" },
-  { id: "watermelon", name: "Melon", zero: "#2e8b3d", one: "#ff5d73", group: "rich" },
+  // Dark: a near-black, tinted a little towards its partner, with one strong color; round the color
+  // wheel by that color, from purple and blue through green and yellow to orange, magenta and red:
+  // nine colors over the whole wheel; Amethyst to Neon exactly 40 degrees apart in OKLCH hue (305,
+  // 265, 225, 185, 145), each keeping its own lightness and vividness
+  { id: "amethyst", name: "Amethyst", zero: "#16121a", one: "#a753f2", group: "dark" },
+  { id: "commando", name: "Cobalt", zero: "#10141c", one: "#163fcc", group: "dark" }, // (blue)
+  { id: "abyss", name: "Abyss", zero: "#0b161a", one: "#39a4c9", group: "dark" }, // (sky blue)
+  { id: "venom", name: "Venom", zero: "#0a1615", one: "#08d2c2", group: "dark" }, // (turquoise)
+  { id: "neon", name: "Neon", zero: "#0f160f", one: "#0ece3c", group: "dark" }, // (green)
+  { id: "carbon", name: "Bumblebee", zero: "#16140a", one: "#ffda1f", group: "dark" }, // (black and yellow)
+  { id: "blaze", name: "Blaze", zero: "#1a120c", one: "#ff801f", group: "dark" },
+  { id: "cyber", name: "Cyber", zero: "#191116", one: "#e040b5", group: "dark" },
+  { id: "ember", name: "Ember", zero: "#1b1110", one: "#e03047", group: "dark" }, // (black and red)
 
+  // Monochrome: one hue (or gray), a dark shade and a light one; round the color wheel, from
+  // purple and blue (the grays with the blues) through green and brown to red
+  { id: "galaxy", name: "Nebula", zero: "#8960c6", one: "#cab3ff", group: "mono" },
+  { id: "frost", name: "Ice", zero: "#307cc7", one: "#96caff", group: "mono" },
+  { id: "phantom", name: "Phantom", zero: "#1b5f4e", one: "#92d3c8", group: "mono" }, // (sea green, a bit ghostly)
+  { id: "forest", name: "Moss", zero: "#338f33", one: "#76e176", group: "mono" },
+  { id: "honey", name: "Honey", zero: "#f1ae2a", one: "#f2db79", group: "mono" },
+  { id: "tangerine", name: "Marigold", zero: "#e35b1b", one: "#ffb982", group: "mono" },
+  { id: "sweetheart", name: "Sakura", zero: "#ed4ca0", one: "#ffbade", group: "mono" },
+  { id: "sakura", name: "Coral", zero: "#df3320", one: "#e9bebe", group: "mono" },
+  { id: "graphite", name: "Graphite", zero: "#555555", one: "#d0d0d0", group: "mono" },
 
-  // Dark: a near-black, tinted a little towards its partner, with one strong color
-  { id: "carbon", name: "Bumblebee", zero: "#17191d", one: "#ffd21f", group: "dark" }, // (black and yellow)
-  { id: "venom", name: "Venom", zero: "#111612", one: "#39d67a", group: "dark" },
-  { id: "amethyst", name: "Amethyst", zero: "#16131c", one: "#9d6bff", group: "dark" },
-  // { id: "abyss", name: "Abyss", zero: "#10171a", one: "#22b8b0", group: "dark" },
-  { id: "blaze", name: "Blaze", zero: "#161412", one: "#ff8a1f", group: "dark" },
-  { id: "cyber", name: "Cyber", zero: "#130f19", one: "#e040b0", group: "dark" },
-  { id: "commando", name: "Commando", zero: "#171a14", one: "#8f9d3f", group: "dark" },
-  { id: "steel", name: "Steel", zero: "#15181c", one: "#8796a8", group: "dark" },
+  // Garden: the colors of a fruit or vegetable; round the color wheel by the light color, from
+  // purple and blue through green and yellow to orange, pink and red
+  { id: "blackberry", name: "Blackberry", zero: "#2b1a33", one: "#c890d8", group: "garden" }, // (near-black berry, its purple juice)
+  { id: "puppy", name: "Blueberry", zero: "#2c3e7a", one: "#c9d3f0", group: "garden" },
+  { id: "aubergine", name: "Aubergine", zero: "#7c134b", one: "#bcd585", group: "garden" },
+  { id: "avocado", name: "Avocado", zero: "#37712b", one: "#d4e09b", group: "garden" },
+  { id: "lemon", name: "Lemon", zero: "#3f7d3a", one: "#ffe14d", group: "garden" },
+  { id: "cocoa", name: "Coconut", zero: "#5a3b28", one: "#ead9bd", group: "garden" }, // (Cocoa once, still its id: brown shell, creamy flesh)
+  { id: "spooky", name: "Pumpkin", zero: "#2a1a3a", one: "#ff7a1a", group: "garden" },
+  { id: "watermelon", name: "Melon", zero: "#2e8b3d", one: "#ff5d73", group: "garden" },
+  { id: "radish", name: "Radish", zero: "#d4245a", one: "#ffffff", group: "garden" }, // (pink-red skin, white inside: a white has no hue, so last)
 
   // Special: prizes. Cursed (its own colors never show; the shop shows nine colors in its place);
   // the final challenge's own: blood red and black (styles/screens/final.css, .final-tiles);
@@ -286,22 +330,28 @@ const petals = (n: number, d: number, r: number, heart: number) =>
 const hole = (cx: number, cy: number, rx: number, ry: number) =>
   `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0z`;
 
-// n narrow pointed petals around the middle, from distance `from` out to the edge of the box
-// (each petal: from inside the core up to its tip at the top, out along one curve and back along
-// its mirror image, then turned into place)
-const rays = (n: number, from: number) => {
-  const base = 13 - from; // (a little inside the core, so petal and core join)
-  const bulge = 10 - from; // (how high the petal is widest)
-  return Array.from({ length: n }, (_, i) =>
-    `<path d="M12 ${base}C10 ${bulge} 10.6 2 12 .4C13.4 2 14 ${bulge} 12 ${base}z"
-      transform="rotate(${(360 / n) * i} 12 12)"/>`).join("");
-};
 
 // The heart, in the 24 x 24 box
 const HEART = "M12 22.6S.6 15.8.6 8.3A5.8 5.8 0 0 1 12 5.5a5.8 5.8 0 0 1 11.4 2.8c0 7.5-11.4 14.3-11.4 14.3z";
 
-// (the strawberry's leaves: part of its outline, and its detail, so they are in the other color)
-const STRAWBERRY_LEAVES = "M12 7.2L8.6.8 12 3.6 15.4.8zM12 6.6L3.2 3.4l6.6.4zM12 6.6l8.8-3.2-6.6.4z";
+// (a spot in the detail's color: the other color)
+const spot = (cx: number, cy: number, r: number) => circle(cx, cy, r).replace("/>", ` fill="currentColor"/>`);
+
+// (the Smiley: its face, eyes as holes, and its mouth as a hole: a smile, or upside down)
+const FACE = `${hole(12, 12, 11.2, 11.2)}${hole(8.4, 9, 1.4, 1.9)}${hole(15.6, 9, 1.4, 1.9)}`;
+// (the planet's ring, tilted; in the other color only its front half and, of its back half, what
+// shows beside the planet: the back half hidden where it passes behind)
+const RING = `${hole(12, 12, 11.4, 3.6)}${hole(12, 12, 9.2, 2.2)}`;
+const PLANET_RING = `<defs><clipPath id="front"><rect x="-6" y="12" width="36" height="18"/></clipPath>
+  <clipPath id="back"><rect x="-6" y="-6" width="36" height="18"/></clipPath>
+  <mask id="beside"><rect x="-6" y="-6" width="36" height="36" fill="white"/><circle cx="12" cy="12" r="7.4" fill="black"/></mask></defs>
+  <g transform="rotate(-20 12 12)" fill="currentColor"><path fill-rule="evenodd" d="${RING}" clip-path="url(#front)"/>
+  <g mask="url(#beside)"><path fill-rule="evenodd" d="${RING}" clip-path="url(#back)"/></g></g>`;
+const FROSTING = "M3 13.4c-1.2-3 1-5.6 3.6-5.4.4-3.2 3-5.4 5.4-5.4s5 2.2 5.4 5.4c2.6-.2 4.8 2.4 3.6 5.4z";
+const BUTTERFLY_HALF = "M12.6 10.6C13.6 6.2 17 2.2 20.8 2.2c2.2 0 2.6 2.4 1.8 4.8-.9 2.6-3 4.4-5.8 4.8-1.6.2-3 0-4.2-1.2z" +
+  "M12.6 12.4c1.8-.4 4.6-.2 6.2 1.4 1.5 1.5 1.6 3.9.5 5.6-1.1 1.6-3 2-4.4 1.1-1.6-1-2.3-3.6-2.3-8.1z" +
+  "M12.4 6.6c.4-2.2 1.6-3.8 3.2-4.6l.3.5c-1.4.8-2.4 2.3-2.8 4.3z";
+const BOW = "M12 6C9 2 5 1.6 5.4 4.2 5.8 6 9 6 12 6zM12 6c3-4 7-4.4 6.6-1.8C18.2 6 15 6 12 6z";
 
 export const SHAPES: Shape[] = [
   { id: SQUARE, name: "Square" },
@@ -316,19 +366,10 @@ export const SHAPES: Shape[] = [
   { id: "paw", name: "Paw",
     outline: `<ellipse cx="12" cy="15.6" rx="7" ry="6.4"/>` +
       circle(3.9, 8.6, 2.9) + circle(8.9, 3.6, 3.1) + circle(15.1, 3.6, 3.1) + circle(20.1, 8.6, 2.9) },
-  // Two flowers, told apart by their petals: five big round ones and a small core, or twelve
-  // narrow pointed ones around a big core
+  // (five big round petals and a small core)
   { id: "flower", name: "Flower", outline: petals(5, 6.4, 5.4, 6), detail: `<circle cx="12" cy="12" r="3" fill="currentColor"/>` },
-  { id: "daisy", name: "Daisy", outline: rays(12, 5.4) + circle(12, 12, 5.4),
-    detail: `<circle cx="12" cy="12" r="4.6" fill="currentColor"/>` },
   { id: "star", name: "Star",
     outline: `<path d="M12 .6l3.5 7.2 7.9 1.1-5.7 5.6 1.4 7.9L12 18.6l-7.1 3.8 1.4-7.9L.6 8.9l7.9-1.1z"/>` },
-  // (its seeds are little holes; its leaves, a crown on top, in the other color)
-  { id: "strawberry", name: "Strawberry",
-    outline: `<path fill-rule="evenodd" d="M12 23.4C6.6 21 1.6 15.3 1.6 10.2c0-3 2.4-4.6 5-4.6 2.1 0 3.6.8 5.4.8s3.3-.8 5.4-.8c2.6 0 5 1.6 5 4.6 0 5.1-5 10.8-10.4 13.2z
-      ${hole(7.9, 10.2, 0.8, 1.1)}${hole(16.1, 10.2, 0.8, 1.1)}${hole(8.5, 15.6, 0.8, 1.1)}${hole(15.5, 15.6, 0.8, 1.1)}
-      ${hole(12, 19, 0.8, 1.1)}"/><path d="${STRAWBERRY_LEAVES}"/>`,
-    detail: `<path d="${STRAWBERRY_LEAVES}" fill="currentColor"/>` },
   // (its eyes are holes; the inside of its ears and its nose in the other color)
   { id: "kitty", name: "Kitty",
     outline: `<path fill-rule="evenodd" d="M2.8 9.2L4.6 1.6l5 4.4h4.8l5-4.4 1.8 7.6c1.2 1.8 1.8 3.6 1.8 5.4 0 5.4-4.8 8.4-11 8.4S1 20 1 14.6c0-1.8.6-3.6 1.8-5.4z
@@ -337,18 +378,39 @@ export const SHAPES: Shape[] = [
   { id: "ghost", name: "Ghost",
     outline: `<path fill-rule="evenodd" d="M3.2 23V11.2a8.8 8.8 0 0 1 17.6 0V23l-2.9-2.2-2.9 2.2-3-2.2-3 2.2-2.9-2.2z
       ${hole(8.8, 11.2, 1.7, 2)}${hole(15.2, 11.2, 1.7, 2)}"/>` },
-  // (its vein in the other color)
-  { id: "leaf", name: "Leaf", outline: `<path d="M1.5 22.5C1.5 9.5 9.5 1.5 22.5 1.5c0 13-8 21-21 21z"/>`,
-    detail: `<path d="M3.5 20.5L18.5 5.5M8 16v-4.6M12 12V7.4M8 16h4.6M12 12h4.6" stroke="currentColor" stroke-width="1.2"
-      stroke-linecap="round" fill="none"/>` },
-  // (three jewels on its band)
-  { id: "crown", name: "Crown", outline: `<path d="M.8 6.5l6 5.4L12 2l5.2 9.9 6-5.4-2.4 15.4H3.2z"/>`,
-    detail: circle(7, 17.6, 1.5).replace("/>", ` fill="currentColor"/>`) +
-      `<path d="M12 15.6l1.8 2-1.8 2-1.8-2z" fill="currentColor"/>` + circle(17, 17.6, 1.5).replace("/>", ` fill="currentColor"/>`) },
+  // (a maple leaf, the same left and right: a top lobe, two side lobes, two small low ones, a stem;
+  // one color)
+  { id: "leaf", name: "Leaf", outline: `<path d="M12 1.5l1.7 3.7 1.9-.9-.7 5 2.9-2.3.6 2 4.1-.8-1.7 3.4 1.6 1.2-4.6 3.2.8 2.2
+      -5.4-1-.5 5.3h-1.4l-.5-5.3-5.4 1 .8-2.2-4.6-3.2 1.6-1.2-1.7-3.4 4.1.8.6-2 2.9 2.3-.7-5 1.9.9z"/>` },
   // (a smaller hexagon inside, as a line)
   { id: "hexagon", name: "Honeycomb", outline: `<path d="M12 .5l10 5.75v11.5L12 23.5 2 17.75V6.25z"/>`,
     detail: `<path d="M12 4.6l6.4 3.7v7.4L12 19.4l-6.4-3.7V8.3z" stroke="currentColor" stroke-width="1.3" fill="none"
       stroke-linejoin="round"/>` },
+  // (the shop shows them in two sections, nine each: one color (no detail), and two colors)
+  { id: "smiley", name: "Smiley",
+    outline: `<path fill-rule="evenodd" d="${FACE}M6.8 13.6Q12 20 17.2 13.6Q12 17.4 6.8 13.6z"/>`,
+    outlineOne: `<path fill-rule="evenodd" d="${FACE}M6.8 18.4Q12 12 17.2 18.4Q12 14.6 6.8 18.4z"/>` },
+  { id: "clover", name: "Clover", outline: circle(12, 6.5, 5.2) + circle(6.6, 13, 5.2) + circle(17.4, 13, 5.2) +
+    `<path d="M11.2 12h1.6l1.2 11.2h-1.6z"/>` },
+  { id: "spade", name: "Spade",
+    outline: `<path d="M12 .8S1.2 8 1.2 14a5.4 5.4 0 0 0 9.4 3.6L9 23.2h6l-1.6-5.6A5.4 5.4 0 0 0 22.8 14C22.8 8 12 .8 12 .8z"/>` },
+  // (its right half: a big rounded upper wing, a smaller lower one, an antenna with a knob; and
+  // the same mirrored, round a slim body)
+  { id: "butterfly", name: "Butterfly", outline: `<path d="${BUTTERFLY_HALF}"/>${circle(15.8, 2.1, 1)}
+    <g transform="matrix(-1 0 0 1 24 0)"><path d="${BUTTERFLY_HALF}"/>${circle(15.8, 2.1, 1)}</g>
+    <ellipse cx="12" cy="13" rx="1.2" ry="7"/>` },
+  { id: "planet", name: "Planet", outline: circle(12, 12, 7.4) + `<path fill-rule="evenodd" d="${RING}" transform="rotate(-20 12 12)"/>`, detail: PLANET_RING },
+  { id: "donut", name: "Donut", outline: `<path fill-rule="evenodd" d="${hole(12, 12, 11, 11)}${hole(12, 12, 3.8, 3.8)}"/>`,
+    detail: `<g fill="currentColor"><rect x="5" y="9" width="3" height="1.2" rx=".6" transform="rotate(30 6.5 9.6)"/>
+      <rect x="10.5" y="3.6" width="3" height="1.2" rx=".6" transform="rotate(-20 12 4.2)"/>
+      <rect x="16" y="8" width="3" height="1.2" rx=".6" transform="rotate(60 17.5 8.6)"/>
+      <rect x="15.4" y="16" width="3" height="1.2" rx=".6" transform="rotate(-40 16.9 16.6)"/>
+      <rect x="8" y="17.6" width="3" height="1.2" rx=".6" transform="rotate(15 9.5 18.2)"/>
+      <rect x="3.4" y="14" width="3" height="1.2" rx=".6" transform="rotate(-70 4.9 14.6)"/></g>` },
+  { id: "gift", name: "Gift", outline: `<rect x="2" y="9" width="20" height="13.4"/><rect x="1" y="6" width="22" height="4"/><path d="${BOW}"/>`,
+    detail: `<rect x="10.6" y="6" width="2.8" height="16.4" fill="currentColor"/><path d="${BOW}" fill="currentColor"/>` },
+  { id: "cupcake", name: "Cupcake", outline: `<path d="M4.4 13h15.2l-2 10H6.4z"/><path d="${FROSTING}"/>` + circle(12, 2.4, 1.8),
+    detail: `<path d="${FROSTING}" fill="currentColor"/>` + spot(12, 2.4, 1.8) },
   // (Cursed: another shape on every screen; the shop shows nine shapes in its place)
   { id: "cursed", name: "Cursed", special: "digamma", cursed: true },
   // (the square tile, with the final's cobblestones on it)
@@ -437,8 +499,9 @@ export function skinVariables(look: Look): Record<string, string> {
     "--skin-zero": skin.zero,
     "--skin-one": skin.one,
     "--skin-gap-darkness": `${gapDarknessOf(skin)}%`,
+    "--skin-light-gap": lightGapOf(skin),
     "--skin-shape": shape.outline ? shapeImage(shape.outline) : "none",
-    "--skin-shape-one": shape.outline ? shapeImage(turned(shape.outline)) : "none",
+    "--skin-shape-one": shape.outline ? shapeImage(turned(shape.outlineOne ?? shape.outline)) : "none",
     "--skin-detail-zero": over(skin.one, skin.finish?.zero, same),
     "--skin-detail-one": over(skin.zero, skin.finish?.one, turned),
   };

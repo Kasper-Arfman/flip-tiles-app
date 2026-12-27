@@ -236,8 +236,8 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   The **Digamma** color and pattern (`devil` in `SKINS` and `SHAPES`: the final challenge's red and
   black, and its cobblestones) are not sold: beating the final's Solve it gives them
   (`giveDevilLook` in `progress.ts`); until then their cards say "Beat Digamma".
-  Both are listed in `src/skins.ts` (`SKINS` in three sections: rich & sweet, light & bright, and
-  dark; `SHAPES`). A shape is a small SVG outline, used as a CSS mask on every tile
+  Both are listed in `src/skins.ts` (`SKINS` in three sections: light, dark and monochrome (one
+  hue, or gray: a dark shade and a light one); `SHAPES`). A shape is a small SVG outline, used as a CSS mask on every tile
   (`--skin-shape`): what is outside it is cut away, and the page's background shows there (the
   board has no white of its own in the app). Every shape covers the middle of the tile, where the
   hint and move marks go. When the board is solved, each tile turns back into a square as the
