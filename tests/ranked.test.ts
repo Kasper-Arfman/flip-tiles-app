@@ -1,9 +1,9 @@
 // Ranked mode: the puzzles, the rules, and the games on the device (no cheating by leaving or
 // closing the app). The server: leaderboard.test.ts.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MASKS, solveFlips, solveMoves } from "../src/game/flipTiles";
+import { MASKS, isSolved, solveFlips, solveMoves, type Move } from "../src/game/flipTiles";
 import {
-  DIFFICULTIES, fewestForces, fewestForcesSolution, hintSolution, makePuzzle, type RankedMode,
+  DIFFICULTIES, fewestForces, fewestForcesSolution, hintSolution, makePuzzle, solutionFrom, type RankedMode,
 } from "../src/ranked/puzzles";
 import {
   FORCE, HINT_AFTER, HINT_EVERY, RECOVER_GAMES, SCORE_RATE_END, scoreRate, hintsAt, TIME_LIMIT, acceptsSolve, checkGame, formatScore, formatTime,
@@ -116,6 +116,34 @@ describe("the rules", () => {
       expect(hints.length).toBe(6);
       expect(acceptsSolve(p, encoded, 1000)).toBe(true);
       expect(hintSolution(p)).toEqual(hints); // (the same order each time for the same puzzle)
+    }
+  });
+
+  it("a lost game's solution: from any moves left on the board, it ends solved, in reading order", () => {
+    const rand = random(23);
+    const apply = (board: number, moves: Move[]) =>
+      moves.reduce((b, m) => b ^ (m.kind === "force" ? 1 << m.tile : MASKS[m.tile]), board);
+    for (const mode of ["flips", "moves"] as RankedMode[]) {
+      for (const difficulty of DIFFICULTIES[mode]) {
+        for (let n = 0; n < 8; n++) {
+          const p = makePuzzle(mode, difficulty, rand);
+          // (the player's moves: none, some of the solution, or random ones, forces too in Fewest moves)
+          const count = Math.floor(rand() * 9);
+          const played: Move[] = n === 0 ? [] : n === 1 ? hintSolution(p).slice(1) : Array.from({ length: count }, () => ({
+            kind: mode === "moves" && rand() < 0.3 ? "force" : "flip", tile: Math.floor(rand() * 25),
+          }));
+          const solution = solutionFrom(p, played);
+          expect(isSolved(apply(apply(p.board, played), solution)), `${mode} ${difficulty} #${n}`).toBe(true);
+          // (left to right, top to bottom; no move twice)
+          const order = solution.map((m) => m.tile * 2 + (m.kind === "force" ? 1 : 0));
+          expect(order).toEqual([...order].sort((a, b) => a - b));
+          expect(new Set(order).size).toBe(order.length);
+        }
+      }
+      // (nothing played: the hints themselves; all of them played: nothing left)
+      const p = makePuzzle(mode, 5, rand);
+      expect(solutionFrom(p, []).length).toBe(hintSolution(p).length);
+      expect(solutionFrom(p, hintSolution(p))).toEqual([]);
     }
   });
 

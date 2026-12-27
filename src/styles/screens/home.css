@@ -254,20 +254,79 @@
   right: 0;
 }
 
-/* The sound on/off, left of the ? */
-.sound-button {
+/* Settings (a gear), left of the ? */
+.settings-button {
   right: 3.25rem;
   padding: 0;
 }
 
-.sound-button svg {
+.settings-button svg {
   width: 1.4rem;
   height: 1.4rem;
-  fill: var(--cream-light);
+  fill: none;
   stroke: var(--cream-light);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* The Settings popup: a row per setting, its name and a switch (a pill with a knob: gold and the
+   knob on the right when on) */
+.settings-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.settings-dialog .setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.settings-dialog .setting:not(:disabled):is(:hover, :active) {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.settings-dialog .switch {
+  position: relative;
+  flex: none;
+  width: 2.9rem;
+  height: 1.7rem;
+  border-radius: 999px;
+  background: var(--line);
+  transition: background 0.2s ease;
+}
+
+.settings-dialog .switch::after {
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s ease;
+}
+
+.settings-dialog .setting[aria-checked="true"] .switch {
+  background: linear-gradient(180deg, var(--gold-bright), var(--gold) 55%, var(--gold-deep));
+}
+
+.settings-dialog .setting[aria-checked="true"] .switch::after {
+  transform: translateX(1.2rem);
 }
 
 .shop-button {
@@ -416,7 +475,30 @@ a.tier-card:active {
   position: relative;
   overflow: hidden; /* (for the sheen) */
   border-color: var(--gold);
-  box-shadow: 0 0 0 1px var(--gold), 0 0 8px rgba(255, 196, 60, 0.18), var(--lift-shadow);
+  box-shadow: 0 0 8px rgba(255, 196, 60, 0.18), var(--lift-shadow); /* (its rim: below) */
+}
+
+/* Its frame: the gold trim (components/gold-trim.css), its rim and lights on its list item (the
+   card clips what is over its own edge), over the card's 1px border and 1px outside it, round the
+   card as its old gold frame, not over it (with the
+   bonus offer joined to it: round both). Turning Mastered (.m-blue): they fade, the card's ice
+   rim coming in. (A mastered card has no gold trim.) */
+.tiers li.trimmed {
+  position: relative;
+}
+
+.home-screen .tiers li.trimmed::before,
+.home-screen .tiers li.trimmed > .rim-lights {
+  z-index: 1; /* (over the card, which comes after the rim's layer) */
+  inset: -1px;
+  border-radius: 15px;
+  --light: 220px;
+  transition: opacity 0.9s ease;
+}
+
+.home-screen .tiers li.trimmed:has(> .m-blue)::before,
+.home-screen .tiers li.trimmed:has(> .m-blue) > .rim-lights {
+  opacity: 0;
 }
 
 /* Its difficulty marks in gold too, like its crown */
@@ -477,7 +559,7 @@ a.tier-card:active {
    goes round both together, held by their list item; between them only a faint gold line) */
 .tiers li:has(> .has-offer) {
   border-radius: 14px;
-  box-shadow: 0 0 0 1px var(--gold), 0 0 8px rgba(255, 196, 60, 0.18), var(--lift-shadow);
+  box-shadow: 0 0 8px rgba(255, 196, 60, 0.18), var(--lift-shadow); /* (its rim: .trimmed) */
 }
 
 .home-screen .tier-card.complete.has-offer {
@@ -859,6 +941,33 @@ a.tier-card:active {
 .ranked-row .leaderboard-button {
   align-self: flex-start;
   height: 3.4rem;
+}
+
+/* (and it looks like a gold letter of the title, .title-tile.gold: the title's gold face (the
+   skin's) with its gloss (not its thickness: flat, a soft shadow), the trophy white as a letter, with the letter's shadow) */
+.ranked-row .leaderboard-button {
+  --face: var(--skin-one, var(--gold));
+  --trophy-ink: var(--cream-light);
+  border: 3px solid var(--cream);
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 55%), var(--face);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+}
+
+/* (under the curse, as the title's gold letters: the red texture, .digamma-lock .title-tile.gold) */
+.home-screen.digamma-lock .ranked-row .leaderboard-button {
+  --face: #b3121f; /* (the curse's red, as the title's: .digamma-lock .game-title --skin-one) */
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 55%),
+    url("./final-texture-red.svg") center / 100% 100%,
+    url("./final-texture-red.svg") center / 100% 100%,
+    var(--face);
+}
+
+.ranked-row .leaderboard-button svg {
+  filter:
+    drop-shadow(0 2px 0 rgba(0, 0, 0, 0.28))
+    drop-shadow(0 0 2px color-mix(in srgb, var(--face) 45%, #000));
 }
 
 .ranked-opens {

@@ -65,6 +65,31 @@
   transition-behavior: allow-discrete;
 }
 
+/* A board drawn by the widget (FlipTilesElement.ts, data-faces): the side each tile shows is its
+   .face-one, which the script sets when the tile is edge-on, so the shape and detail follow that
+   at once, with no transition of their own. (A delayed transition of these pictures, from CSS
+   variables, started over whenever the tile was restyled mid-turn, the mouse over it say, and the
+   shape came late.) Not once solved: the rules below take over. The color keeps its transition. */
+.flip-tiles[data-faces]:not(.is-solved) .board .tile:not(.face-one),
+.flip-tiles[data-faces]:not(.is-solved) .board .tile:not(.face-one):is(:hover, :active) {
+  -webkit-mask-image: var(--skin-shape);
+  mask-image: var(--skin-shape);
+  background-image: var(--skin-detail-zero);
+}
+
+.flip-tiles[data-faces]:not(.is-solved) .board .tile.face-one,
+.flip-tiles[data-faces]:not(.is-solved) .board .tile.face-one:is(:hover, :active) {
+  -webkit-mask-image: var(--skin-shape-one);
+  mask-image: var(--skin-shape-one);
+  background-image: var(--skin-detail-one);
+}
+
+.flip-tiles[data-faces]:not(.is-solved) .board .tile {
+  transition:
+    background-color 0s linear calc(var(--flip-delay) + var(--flash-time) + var(--flip-time) / 2),
+    transform 0.45s ease;
+}
+
 /* Solved: as the wave of light reaches a tile, it turns back into a plain square (no shape, no
    detail), so the wave and the wires play on square tiles. (Discrete transitions: they switch
    off, at once, after their delay. Taking a move back brings them back at once.) */

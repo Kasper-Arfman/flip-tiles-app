@@ -181,11 +181,39 @@ test("a longer solve never counts; hints from 3:00, one more every 30s; at 5:00 
   // 30 seconds later: two
   await page.clock.runFor(30_000);
   await expect(marks).toHaveCount(2);
-  // At 5:00 the time is up
+  // At 5:00 the time is up (after the solution plays on the board)
   await page.clock.runFor(90_000);
+  await page.clock.runFor(20_000);
   await expect(page.locator(".ranked-result .result-title")).toHaveText("Time's up");
   const after = await saved(page);
   expect(after.games.map((g: { won: boolean; time: number }) => [g.won, g.time])).toEqual([[false, 300_000]]);
+});
+
+test("time's up: the board stays as left, the solution plays on it left to right, then the result", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("about:blank");
+  await page.goto("./#/");
+  await play(page, "moves", 5);
+  // Two flips of the player's: one maybe right, one maybe wrong (the solution undoes what doesn't fit)
+  for (const k of [0, 12]) {
+    await page.locator(`.ranked-play .tile[data-tile="${k}"]`).click();
+    await page.clock.runFor(500);
+  }
+  const ones = page.locator(".ranked-play .tile.one");
+  const before = await ones.count();
+  // To just before 5:00, then on in small steps until the time is up (the solution starts 0.7 s later)
+  await page.clock.runFor(290_000);
+  const over = page.locator(".ranked-play.ranked-over");
+  for (let i = 0; i < 200 && !(await over.count()); i++) await page.clock.runFor(100);
+  // The time is up: no result yet, the board as it was left
+  await expect(over).toHaveCount(1);
+  await expect(page.locator(".ranked-result")).toBeHidden();
+  await expect(ones).toHaveCount(before);
+  // The solution, a move at a time; the board ends solved (one color), with no Solved!, and the result
+  await page.clock.runFor(20_000);
+  await expect(page.locator(".ranked-result .result-title")).toHaveText("Time's up");
+  expect([0, 25]).toContain(await ones.count());
+  await expect(page.locator(".ranked-play .flip-tiles")).not.toHaveClass(/is-solved/);
 });
 
 test("leaving a game asks first, and then counts as a loss", async ({ page }) => {
@@ -382,7 +410,7 @@ test("the ranked lesson: the card, your time, the modes, a leaderboard, the glob
   await page.locator(".lesson-news .got-it").click();
   await expect(tip).toContainText("Open Ranked");
   await page.locator(".ranked-entry").click();
-  await expect(page.locator(".topbar h1")).toHaveText("Play Ranked");
+  await expect(page.locator(".topbar h1")).toHaveText("·Play Ranked");
   await expect(page.locator(".time-row")).toHaveClass(/codex-spotlight/);
   await tip.locator("button").click();
   await expect(page.locator(".harder-arrow")).toBeVisible();

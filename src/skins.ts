@@ -42,6 +42,38 @@ export interface Skin {
   // Its "gold" tiles alive, as polished metal: light turning over them, and now and then a sheen
   // (styles/skin.css, .skin-shine): in gold (Completed) or in the mastered name's blues (Mastered)
   shine?: "gold" | "blue";
+  // In dark mode (theme.ts), a ranked game's board: how dark the gaps between its tiles and the band
+  // round it are (ranked.css), in percent: 0 pure white, 100 the page's own dark (--night: no band
+  // to see). Left out: worked out from the skin's colors, gapDarknessOf.
+  gapDarkness?: number;
+}
+
+// The gaps' darkness for a skin that doesn't set it: as dark as it can be (the closer to the page,
+// the calmer), while still standing apart from the darker of the skin's two colors by at least
+// GAP_CONTRAST in lightness (L*, 0 black to 100 white). A skin with mid colors gets the page's own
+// dark; a near-black one lighter gaps, to tell them from its dark tiles.
+const NIGHT = "#22252b"; // (tokens.css --night: the dark pages' background)
+const GAP_CONTRAST = 20;
+
+function lightness(hex: string) {
+  const linear = (i: number) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const y = 0.2126 * linear(1) + 0.7152 * linear(3) + 0.0722 * linear(5);
+  return y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y;
+}
+
+// (the gap's color at a darkness: the page's dark mixed into white, as ranked.css does it)
+const gapColor = (darkness: number) => "#" + [1, 3, 5].map((i) => Math.round(
+  (parseInt(NIGHT.slice(i, i + 2), 16) * darkness + 255 * (100 - darkness)) / 100).toString(16).padStart(2, "0")).join("");
+
+export function gapDarknessOf(skin: Skin) {
+  if (skin.gapDarkness !== undefined) return skin.gapDarkness;
+  const dark = Math.min(lightness(skin.zero), lightness(skin.one));
+  let darkness = 100;
+  while (darkness > 0 && Math.abs(lightness(gapColor(darkness)) - dark) < GAP_CONTRAST) darkness--;
+  return darkness;
 }
 
 export interface Shape {
@@ -175,7 +207,7 @@ export const DEFAULT_SKIN = "classic";
 export const SQUARE = "square";
 
 export const SKINS: Skin[] = [
-  { id: "classic", name: "Classic", zero: "#2e9e4f", one: "#e3a21a", group: "bright" },
+  { id: "classic", name: "Classic", zero: "#2e9e4f", one: "#e3a21a", group: "bright", gapDarkness: 100 },
 
 
   // Light & bright: two colors
@@ -404,6 +436,7 @@ export function skinVariables(look: Look): Record<string, string> {
   return {
     "--skin-zero": skin.zero,
     "--skin-one": skin.one,
+    "--skin-gap-darkness": `${gapDarknessOf(skin)}%`,
     "--skin-shape": shape.outline ? shapeImage(shape.outline) : "none",
     "--skin-shape-one": shape.outline ? shapeImage(turned(shape.outline)) : "none",
     "--skin-detail-zero": over(skin.one, skin.finish?.zero, same),

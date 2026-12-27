@@ -26,8 +26,9 @@ import {
   finishTutorial, hasRecordedSolves, hintLessonDue, hintNudgeDue, hintsBought, isLevelOpen, isTierComplete, markHintNudged, nextLesson, recordSolve,
   solutionFor, starsOf, tutorialStep, type HintGoal,
 } from "../progress";
-import { onlyButtonsClose, openCodex, pointAt, popup } from "./codex";
+import { onlyButtonsClose, openCodex, placeTip, pointAt, popup } from "./codex";
 import { HAND, PRACTICE_GOALS, practise, tell } from "./practice";
+import { RIM_LIGHTS, runRimLights } from "./rimLights";
 import { showBonusTabOf } from "./tier";
 
 // The tutorial's hold step (1.2): a dark overlay over the screen with a hole, the tile to hold with
@@ -65,6 +66,7 @@ function overlayWithHoles(screenEl: HTMLElement, holes: string): Element {
 // star to tap, if any (with room for its pulsing ring)
 const HOME_SHOWN_MS = 800; // the home screen at the tutorial's end, before Gamma opens
 const HINT_SHOWN_MS = 2000; // "There is your hint!", before the lesson goes on by itself
+const HIDDEN_SHOWN_MS = 1500; // "Hidden!" before "Reveal hints", and "Hints visible!" before the diamond
 function spotlightHint(screenEl: HTMLElement, tile: HTMLElement, goal?: HTMLElement): Element {
   const g = goal?.getBoundingClientRect();
   const t = tile.getBoundingClientRect();
@@ -136,12 +138,12 @@ export function levelScreen(level: Level) {
       <button type="button" class="ad-hint primary" hidden>▶ Free hint <small class="ad-left"></small></button>
     </div>
     <ol class="goals">
-      <li class="goal" data-star="${STAR_SOLVED}">${star(earnedBefore(STAR_SOLVED))}<span>Solve it</span></li>
+      <li class="goal" data-star="${STAR_SOLVED}">${RIM_LIGHTS}${star(earnedBefore(STAR_SOLVED))}<span>Solve it</span></li>
       <li><button type="button" class="goal" data-star="${STAR_MOVES}" data-goal="moves" aria-pressed="false">
-        ${star(earnedBefore(STAR_MOVES))}<span>${goalNames.moves}</span><small class="goal-progress">(0/${level.minMoves})</small></button></li>
+        ${RIM_LIGHTS}${star(earnedBefore(STAR_MOVES))}<span>${goalNames.moves}</span><small class="goal-progress">(0/${level.minMoves})</small></button></li>
       <li><button type="button" class="goal${level.expertFlips ? " expert" : ""}" data-star="${STAR_FLIPS}"
         data-goal="flips" aria-pressed="false"${level.expertFlips ? ` aria-description="Expert: far harder than the rest of this stage"` : ""}>
-        ${level.expertFlips ? `<span class="expert-badge">Expert</span>` : ""}
+        ${RIM_LIGHTS}${level.expertFlips ? `<span class="expert-badge">Expert</span>` : ""}
         ${star(earnedBefore(STAR_FLIPS))}<span>${goalNames.flips}</span><small class="goal-progress">(0/${level.minFlips})</small></button></li>
     </ol>
     <p class="available-forces" role="img">Available forces:
@@ -237,11 +239,25 @@ export function levelScreen(level: Level) {
     (!mayPractise || mayPractise()) &&
     (!tutorialMove || (tile === tutorialMove.tile && force === tutorialMove.force));
   let resultTimer: number | undefined;
+  // (the goals' stars, gold with their trim: the ones of `stars`; a star just won turns gold as its
+  // big star lands in the result, starTimers)
+  let starTimers: number[] = [];
+  const showGoalStars = (stars: number) => {
+    for (const goal of goals) {
+      goal.querySelector(".star")!.classList.toggle("earned", (stars & Number(goal.dataset.star)) !== 0);
+    }
+  };
   const hideResult = () => {
     clearTimeout(resultTimer);
+    // (a star still to land: gold at once)
+    if (starTimers.length) showGoalStars(starsOf(level));
+    starTimers.forEach(clearTimeout);
+    starTimers = [];
     result.hidden = true;
   };
   const goals = [...element.querySelectorAll<HTMLElement>(".goal")];
+  // (the lights on a goal's gold trim, shown once its star is earned: level.css)
+  for (const goal of goals) runRimLights(goal.querySelector<HTMLElement>(".rim-lights")!);
   const progressMoves = element.querySelector<HTMLElement>('[data-goal="moves"] .goal-progress')!;
   const progressFlips = element.querySelector<HTMLElement>('[data-goal="flips"] .goal-progress')!;
   const practiceCount = element.querySelector<HTMLElement>(".practice-text .count"); // (Beta, guided)
@@ -426,9 +442,6 @@ export function levelScreen(level: Level) {
     recordSolve(level, moves, earned);
     showReplayButton();
     const best = starsOf(level);
-    for (const goal of goals) {
-      goal.querySelector(".star")!.classList.toggle("earned", (best & Number(goal.dataset.star)) !== 0);
-    }
 
     // This solve gave the level its last star: the three-star finale
     const perfect = !guided && fresh !== 0 && best === ALL_STARS;
@@ -467,6 +480,19 @@ export function levelScreen(level: Level) {
     element.classList.add("level-complete");
     // The decorations come together with the board's Solved!
     hideResult();
+    // The goals' stars: the ones from earlier solves gold already; each one just won turns gold, with
+    // its trim, as its big star touches its socket (as its ding)
+    showGoalStars(best & ~fresh);
+    let shown = best & ~fresh;
+    landing.forEach((s, i) => {
+      const at = celebrateIn + 1000 * (dropAt(i) + TOUCHDOWN * T.starDrop);
+      if (fresh & s) starTimers.push(window.setTimeout(() => {
+        showGoalStars(shown |= s);
+        // (its rim fading in, the star swelling: level.css)
+        goals.find((g) => Number(g.dataset.star) === s)!.querySelector(".star")!.classList.add("just-earned");
+      }, at));
+    });
+    if (!landing.length) showGoalStars(best); // (the tutorial: no stars landing)
     sound.solved(0.35); // (the jingle, as the board lights up)
     resultTimer = window.setTimeout(() => {
       result.hidden = false; // (its animations start now)
@@ -544,17 +570,54 @@ export function levelScreen(level: Level) {
   if (hintLesson) window.requestAnimationFrame(() => {
     if (!element.isConnected) return;
     // The hint is on the board: a tap on its star hides it, another one shows it again. (The
-    // tile it marks is lit too, so the player sees it go and come back; the tips are under the board.)
+    // tile it marks is lit too, so the player sees it go and come back.) The tips are speech
+    // bubbles at the star, above it where there is room: Hide hints (tap), Hidden! (for a
+    // moment, nothing to tap, under the hint), Reveal hints (tap), Hints visible! (as Hidden!).
     const toggleHint = () => {
       const goal = element.querySelector<HTMLElement>('.goal[data-goal="flips"]')!;
-      pointAt(goal, "Hide hints", "You can hide your hints at any time. Tap the star they belong to.", () => {
-        pointAt(goal, "Hidden!", "Tap the star again to bring your hint back.", () => {
+      const reveal = () => pointAt(goal, "Reveal hints", "Tap the star again to bring your hint back.", () => {
+        pause("Hints visible!", () => {
+          document.documentElement.classList.remove("revealing");
           element.classList.remove("toggling-hint");
-          overlay.remove();
+          overlay!.remove();
           hand.remove();
           followHint();
-        }, false);
-      }, false);
+        });
+      }, true, undefined, true);
+      // (the overlay's holes: the hint's tile, and the star unless `star` is false)
+      const spotlight = (star: boolean) => {
+        overlay?.remove();
+        overlay = spotlightHint(element, markedTile(), star ? goal : undefined) as SVGElement;
+        overlay.style.animation = "none"; // (dark already: no fading in again)
+      };
+      // A tip under the hint, for a moment, then `then`: only the hint's tile lit, no tap
+      // anywhere, the hand away (nothing to do but look)
+      const pause = (heading: string, then: () => void) => {
+        document.documentElement.classList.add("revealing");
+        spotlight(false);
+        hand.hidden = true;
+        const tip = tipAtHint(heading, true);
+        const block = (e: Event) => {
+          e.preventDefault();
+          e.stopPropagation();
+        };
+        document.addEventListener("click", block, true);
+        document.addEventListener("mousedown", block, true);
+        window.setTimeout(() => {
+          document.removeEventListener("click", block, true);
+          document.removeEventListener("mousedown", block, true);
+          tip.remove();
+          if (!element.isConnected) return;
+          then();
+        }, HIDDEN_SHOWN_MS);
+      };
+      const sayHidden = () => pause("Hidden!", () => {
+        spotlight(true);
+        hand.hidden = false;
+        reveal();
+      });
+      pointAt(goal, "Hide hints", "You can hide your hints at any time. Tap the star they belong to.", sayHidden,
+        true, undefined, true);
       // (the tapping hand, as over the tiles, with its fingertip on the star)
       const spot = goal.querySelector(".star")!.getBoundingClientRect();
       const hand = document.createElement("div");
@@ -564,26 +627,40 @@ export function levelScreen(level: Level) {
       hand.style.setProperty("--y", `${spot.top + spot.height / 2}px`);
       hand.innerHTML = `<span class="touch-ring"></span>${HAND}`;
       element.append(hand);
-      const overlay = spotlightHint(element, markedTile(), goal) as SVGElement;
-      overlay.style.animation = "none"; // (dark already: no fading in again)
+      let overlay: SVGElement | undefined;
+      spotlight(true);
     };
     const markedTile = () =>
       widget.querySelector<HTMLElement>(`.tile[data-tile="${solutionFor(level, "flips")[0].tile}"]`)!;
+    // A tip with no arrow, in the middle of the screen; when the hint is there itself, just under its
+    // circle. With `near`: just under the circle (above it when there is no room).
+    const tipAtHint = (heading: string, near = false) => {
+      const tip = document.createElement("div");
+      tip.className = `lesson-tip no-arrow${near ? "" : " centered"}`;
+      tip.innerHTML = `<strong>${heading}</strong>`;
+      element.append(tip);
+      const hint = markedTile().getBoundingClientRect();
+      if (near) {
+        const reach = 0.6 * hint.width + 14; // (from the tile's middle: the circle's edge, some room)
+        const middleY = hint.top + hint.height / 2;
+        const above = middleY + reach + tip.offsetHeight > window.innerHeight - 8;
+        tip.classList.toggle("above", above);
+        if (above) tip.style.bottom = `${window.innerHeight - (middleY - reach)}px`;
+        else tip.style.top = `${middleY + reach}px`;
+        return tip;
+      }
+      const half = tip.offsetHeight / 2 + 0.1 * hint.height + 12; // (its own half, the circle's edge, some room)
+      const middle = window.innerHeight / 2;
+      const clear = middle + half < hint.top || middle - half > hint.bottom;
+      tip.style.top = `${clear ? middle : hint.bottom + half}px`;
+      return tip;
+    };
     // First just the hint, for a moment: nothing to tap (the overlay takes the taps)
     const showHint = () => {
       element.classList.add("toggling-hint");
       const overlay = spotlightHint(element, markedTile());
       overlay.classList.add("blocking");
-      const tip = document.createElement("div");
-      tip.className = "lesson-tip no-arrow centered";
-      tip.innerHTML = "<strong>There is your hint!</strong>";
-      element.append(tip);
-      // (in the middle of the screen; when the hint is there itself, just under its circle)
-      const hint = markedTile().getBoundingClientRect();
-      const half = tip.offsetHeight / 2 + 0.1 * hint.height + 12; // (its own half, the circle's edge, some room)
-      const middle = window.innerHeight / 2;
-      const clear = middle + half < hint.top || middle - half > hint.bottom;
-      tip.style.top = `${clear ? middle : hint.bottom + half}px`;
+      const tip = tipAtHint("There is your hint!");
       window.setTimeout(() => {
         if (!element.isConnected) return;
         overlay.remove();

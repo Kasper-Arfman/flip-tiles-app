@@ -175,10 +175,14 @@ test("a new player plays the tutorial, and the stars are kept", async ({ page })
   // The hint shows; its star hides it, and shows it again
   const hintStar = page.locator('.goal[data-goal="flips"]');
   await expect(hintStar).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".lesson-tip")).toContainText("Hide hints");
   await hintStar.click();
   await expect(hintStar).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".lesson-tip")).toContainText("Hidden!");
+  await expect(page.locator(".lesson-tip")).toContainText("Reveal hints"); // (by itself, after a moment)
   await hintStar.click();
   await expect(hintStar).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".lesson-tip")).toContainText("Hints visible!");
   const marked = await page.locator(".level-screen .board .touch-guide").evaluate((hand: HTMLElement) => {
     const at = (name: string) => Math.floor(parseFloat(hand.style.getPropertyValue(name)) / 20);
     return 5 * at("--y") + at("--x");

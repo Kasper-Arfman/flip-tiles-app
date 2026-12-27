@@ -17,6 +17,15 @@ at the top.
 
 - Hints now cost 5 coins instead of 10. An ad still pays 10 coins, so a free hint leaves you 5
   coins to spare.
+- Ranked: when the time runs out, the board shows how it could have been solved, one move at a
+  time.
+- A clearer tutorial on hiding and showing hints, and the goal whose hints are shown now stands
+  out. Earned stars get a gold trim.
+- Leaderboards: a player's medals and Compare now match the leaderboard's look.
+- Shaped tiles (leaf, heart, ...) now turn over smoothly, and the celebration of a solved board is
+  timed right again.
+- New Settings button on the home screen: turn the sound on or off, and choose dark or light
+  mode. Ranked, its games and the leaderboards now come in dark mode.
 
 ### To test
 
@@ -25,6 +34,62 @@ at the top.
       "A hint, and 5 coins!" (the first ad of the day: 15, the very first ever: 25); with no goal
       picked: "+10 coins!" and the popup asks which hint
 - [ ] The shop's ad and other coin rewards unchanged (10, 20 the first of the day)
+- [ ] Ranked, time's up (dev console: ft.timeUp()): the board stays as you left it, then the
+      moves still needed play one by one, left to right, top to bottom (your wrong moves undone),
+      until it is one color, without Solved!; then the result with "Time's up"
+- [ ] A tester's underline in their name's colors: the #1's gold (Bonus stars' #1: blue), as
+      well as silver / gold / blue as before
+- [ ] The tutorial's hint step (Alpha 2): "Hide hints" a speech bubble at the Flips-only star;
+      after the tap "Hidden!" just under the hint's circle, no arrow (the star not lit), taps
+      ignored; a moment later "Reveal hints" at the star again; its tap brings the hint back, and
+      "Hints visible!" shows the same way as "Hidden!", for a moment, before the diamond's hand
+- [ ] A level: the goal showing its hints has a soft gold background, its frame unchanged (an
+      empty star stays white inside); the other goal, or a goal whose hints are hidden, plain
+- [ ] A level: each goal whose star is earned has the polished gold rim of a finished level, two
+      lights running round it (also the Expert one); the cards no bigger than before. Won now: each goal's star
+      turns gold as its big star lands (left, middle, right), its trim fading in, the star popping
+- [ ] Home: a completed stage's card has the polished gold rim of a finished level, two lights
+      running round it at one speed (the long sides as the short ends); with the bonus offer strip
+      joined: round both; turning Mastered: the gold fades as the ice comes in; a mastered card
+      none; the ranked #1 row's lights unchanged
+- [ ] Leaderboards, a name tapped: its medals popup and Compare on a dark navy (a fine light
+      edge and soft shadow, Compare's table royal blue, the title on a gold hairline); the names in their leaderboard colors
+      (cream, a tester's light silver line, a Flip Hero's light gold, a master's light blue);
+      Compare gold, Report and Back cream outlines; Report's own popup still white; a tester's
+      "· Flip Tester" after the name in shining silver, as "· Flip Hero" and "· Flip God"
+      (only one: Flip God, else Flip Hero, else Tester); such a tester's name itself silver too,
+      on the leaderboard (the #1 still gold), in their popup, in Compare and in "Welcome …" on the
+      Ranked screen
+- [ ] Home: a gear in place of the speaker opens Settings: Sound and Dark mode, each a switch (gold
+      when on); both kept after closing the app, and after Reset progress; Dark mode on at first
+- [ ] Dark mode: the Ranked screen, a ranked game (its moves card still white; Time's up and the
+      result readable) and the Leaderboards dark all over, as a stage's level grid;
+      the lobby's cards still white, Play in gold; "Welcome" white, your name in its leaderboard
+      color (cream, silver tester, gold Flip Hero, blue Flip God), the pencil a light outline.
+      Light mode: both light again, as before, Play navy
+- [ ] Ranked's buttons (Play in dark mode, the trophy, the list button) in your skin's second color
+      (the title's gold letters' color: yellow in the first skin), a soft gradient, white text and
+      icons with a dark edge; change skin in the shop and they follow
+- [ ] Home: the trophy beside Ranked like a gold letter of the FLIP TILES title (its gold and gloss, a white
+      trophy; flat, no thick edge under it); red with the texture under the curse; a Flip God's still its ice gem
+- [ ] Dark mode, Select game mode: the chosen difficulty in the page's dark, sunk in like a hole in the
+      card; the others ringed and numbered in that dark, not navy; light mode as before
+- [ ] Ranked, Your record: white on the left fading into a light wash of your skin's first color on
+      the right (the same fade as over Select game mode's art); change skin and it follows
+- [ ] Dark mode, a ranked game: the gaps between the tiles gray, how dark set per skin (worked out
+      from its colors: the page's own dark for mid-colored skins such as Classic and Lagoon, lighter
+      for near-black ones such as Venom, lighter still for Graphite, Cocoa, Ice); a soft band of it
+      round the board, fading over twice a gap's width; solved: the band fades out with the solved
+      wave, the board fills with its color
+- [ ] A shaped skin (Leaf is easiest to see): tap tiles fast and with the mouse over them, also on
+      a level; each tile shows its mirrored side exactly when it is edge-on, together with its color,
+      never late
+- [ ] Solving a board (phone, built app): the light wave starts as the last tile has turned over,
+      and Solved! comes partway through it, not at once
+- [ ] Ranked title as a stage's: the gold stopwatch · Play Ranked; its ? the home screen's (dark,
+      cream ring), no longer navy
+- [ ] A tester's underline equally thick on every row of a leaderboard (scroll, other pages), and
+      a tester's row no taller than the others; a player with no medals: "No medals right now" readable
 
 ---
 

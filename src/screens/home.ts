@@ -13,12 +13,14 @@ import { CLAPPER, canTopUp, openAdOffer, openTopUp } from "./topUp";
 import { go } from "../nav";
 import { applySkin, masteredFaces } from "../skins";
 import { setSoundOn, sound, soundOn } from "../sound";
+import { darkMode, setDarkMode } from "../theme";
 import { homeArt } from "./homeArt";
 import { fetchTopPlayer, knownTopPlayer, sendGames } from "../ranked/online";
 import { ALL_BONUS_STARS } from "../ranked/rules";
 import { STOPWATCH, TROPHY, showLeaderboard } from "./ranked";
 import { BULB, LOCK, coin, difficultyMarks, plural, screen, stageTitle, star } from "./ui";
 import { offerBonus } from "./tier";
+import { RIM_LIGHTS, runAllRimLights } from "./rimLights";
 import { DIGAMMA } from "./final";
 import { onlyButtonsClose, pointAt, popup } from "./codex";
 import { revealFinal } from "./finalReveal";
@@ -46,12 +48,29 @@ const gemFaces = () => {
 const BAG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z" />` +
   `<path d="M9 10V6.5a3 3 0 0 1 6 0V10" fill="none" /></svg>`;
 
-// The sound button: a speaker, with waves when the sound is on, crossed out when it's off
-const speaker = (on: boolean) => `<svg viewBox="0 0 24 24" aria-hidden="true">` +
-  `<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />` +
-  (on
-    ? `<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" />`
-    : `<path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" />`) + `</svg>`;
+// The settings button: a gear
+const GEAR = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" />` +
+  `<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>`;
+
+// Settings (the gear): the sound on or off (sound.ts), and dark or light mode (theme.ts), each a switch
+function openSettings() {
+  const row = (name: string, className: string, on: boolean) =>
+    `<button type="button" role="switch" class="setting ${className}" aria-checked="${on}"><span>${name}</span>` +
+    `<span class="switch" aria-hidden="true"></span></button>`;
+  const dialog = popup("settings-dialog", `<h2>Settings</h2>`, `<div class="settings-list">
+    ${row("Sound", "sound-switch", soundOn())}
+    ${row("Dark mode", "dark-switch", darkMode())}
+  </div>`);
+  const flip = (selector: string, set: (on: boolean) => void, get: () => boolean) => {
+    const button = dialog.querySelector<HTMLButtonElement>(selector)!;
+    button.addEventListener("click", () => {
+      set(!get());
+      button.setAttribute("aria-checked", String(get()));
+    });
+  };
+  flip(".sound-switch", setSoundOn, soundOn);
+  flip(".dark-switch", setDarkMode, darkMode);
+}
 
 // A completed stage's crown
 const CROWN = `<svg class="crown" viewBox="0 0 24 24" aria-hidden="true">` +
@@ -149,14 +168,16 @@ export function homeScreen(rerender: () => void) {
           <span class="bonus-strip-price">Unlock for ${coin()} ${bonusCostOf(forSale)}</span>
         </button>`
       : "";
-    return `<li><a class="tier-card${complete ? " complete" : ""}${mastered ? " mastered" : ""}${forSale ? " has-offer" : ""}"
+    // (a complete card, not mastered: the gold trim, its rim and lights on the list item, home.css)
+    const trimmed = complete && !mastered;
+    return `<li${trimmed ? " class=\"trimmed\"" : ""}><a class="tier-card${complete ? " complete" : ""}${mastered ? " mastered" : ""}${forSale ? " has-offer" : ""}"
       href="#/tier/${(bonus && !mastered ? bonus : tier).id}" data-tier="${tier.id}">
       ${head}
       ${meta}
       ${count}
       <span class="progress" style="--done: ${stars / max}"></span>
       ${bonusBar}
-    </a>${offer}</li>`;
+    </a>${offer}${trimmed ? RIM_LIGHTS : ""}</li>`;
   };
   const cards = TIERS.map((tier) => card(tier)).join("");
 
@@ -183,8 +204,7 @@ export function homeScreen(rerender: () => void) {
         aria-label="Free coins: ${ready} ad${ready === 1 ? "" : "s"} ready">${CLAPPER}${ready
         ? `<span class="notification-bubble" aria-hidden="true">${ready}</span>` : ""}</button>`;
     })() : ""}
-    <button type="button" class="round-button sound-button" aria-pressed="${soundOn()}"
-      aria-label="Sound">${speaker(soundOn())}</button>
+    <button type="button" class="round-button settings-button" aria-label="Settings">${GEAR}</button>
     <a class="round-button help-button${total === 0 ? " first-time" : ""}" href="#/how-to-play" aria-label="How to play">?</a>
     <header class="home-header">
       <h1 class="game-title" aria-label="Flip Tiles" style="${gemFaces()}">
@@ -239,13 +259,8 @@ export function homeScreen(rerender: () => void) {
     });
   }
 
-  // The sound, on or off (saved: sound.ts)
-  const soundButton = element.querySelector<HTMLButtonElement>(".sound-button")!;
-  soundButton.addEventListener("click", () => {
-    setSoundOn(!soundOn());
-    soundButton.setAttribute("aria-pressed", String(soundOn()));
-    soundButton.innerHTML = speaker(soundOn());
-  });
+  // Settings: the sound, dark mode
+  element.querySelector(".settings-button")!.addEventListener("click", openSettings);
 
   // Open a locked tier with coins
   for (const button of element.querySelectorAll<HTMLButtonElement>(".unlock-button")) {
@@ -371,6 +386,7 @@ export function homeScreen(rerender: () => void) {
     topPlayer.hidden = !name;
     topPlayer.querySelector(".top-name")!.textContent = name ?? "";
   }, () => {});
+  runAllRimLights(element);
   return element;
 }
 

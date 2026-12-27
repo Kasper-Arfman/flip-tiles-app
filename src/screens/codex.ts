@@ -83,26 +83,19 @@ export function onlyButtonsClose(dialog: HTMLDialogElement) {
   dialog.setAttribute("closedby", "none");
 }
 
-// Point at the one thing to tap next (the tutorial, the lessons): it is spotlit, with a tip next to
-// it (not a popup: a popup would take every tap, and this one must reach it). No other tap, no
-// scrolling, until it is tapped; then `then`, besides what the tap itself does. With `button`, the
-// tip only explains the element: the tip has a button with this text, the one thing to tap. (Or `button`
-// is a button inside the element: then only that part of it can be tapped.)
-export function pointAt(target: HTMLElement, heading: string, text: string, then: () => void, arrow = true, button?: string | HTMLElement) {
-  target.scrollIntoView({ block: "center" });
-  document.documentElement.classList.add("revealing");
-  target.classList.add("codex-spotlight");
+// The tip of pointAt, next to `target`, its arrow at the target's middle: under it, or above it
+// when it is low on the screen (with `preferAbove`, above it whenever there is room)
+export function placeTip(target: HTMLElement, html: string, arrow = true, preferAbove = false) {
   const box = target.getBoundingClientRect();
   const tip = document.createElement("div");
-  tip.innerHTML = `<strong>${heading}</strong>${text && `<p>${text}</p>`}${typeof button === "string"
-    ? `<button type="button" class="primary tip-button">${button}</button>` : ""}`;
-  const toTap = button instanceof HTMLElement ? button : tip.querySelector<HTMLElement>(".tip-button") ?? target;
-  // (under it, or above it when it is low on the screen)
-  const above = box.bottom > window.innerHeight * 0.65;
-  tip.className = `lesson-tip${above ? " above" : ""}${arrow ? "" : " no-arrow"}`;
+  tip.innerHTML = html;
+  tip.className = `lesson-tip${arrow ? "" : " no-arrow"}`;
+  document.body.append(tip);
+  const fitsAbove = box.top - tip.offsetHeight - 14 >= 8;
+  const above = preferAbove ? fitsAbove : box.bottom > window.innerHeight * 0.65;
+  tip.classList.toggle("above", above);
   if (above) tip.style.bottom = `${window.innerHeight - box.top + 14}px`;
   else tip.style.top = `${box.bottom + 14}px`;
-  document.body.append(tip);
   // (the arrow at the element's middle, also when that isn't the middle of the screen)
   const card = tip.getBoundingClientRect();
   const middle = box.left + box.width / 2 - card.left;
@@ -112,6 +105,22 @@ export function pointAt(target: HTMLElement, heading: string, text: string, then
     tip.style.bottom = "calc(env(safe-area-inset-bottom) + 16px)";
     tip.classList.add("no-arrow");
   }
+  return tip;
+}
+
+// Point at the one thing to tap next (the tutorial, the lessons): it is spotlit, with a tip next to
+// it (not a popup: a popup would take every tap, and this one must reach it). No other tap, no
+// scrolling, until it is tapped; then `then`, besides what the tap itself does. With `button`, the
+// tip only explains the element: the tip has a button with this text, the one thing to tap. (Or `button`
+// is a button inside the element: then only that part of it can be tapped.)
+export function pointAt(target: HTMLElement, heading: string, text: string, then: () => void, arrow = true,
+  button?: string | HTMLElement, preferAbove = false) {
+  target.scrollIntoView({ block: "center" });
+  document.documentElement.classList.add("revealing");
+  target.classList.add("codex-spotlight");
+  const tip = placeTip(target, `<strong>${heading}</strong>${text && `<p>${text}</p>`}${typeof button === "string"
+    ? `<button type="button" class="primary tip-button">${button}</button>` : ""}`, arrow, preferAbove);
+  const toTap = button instanceof HTMLElement ? button : tip.querySelector<HTMLElement>(".tip-button") ?? target;
   const block = (e: Event) => {
     // (the screen was drawn again meanwhile: what this pointed at is gone)
     if (!target.isConnected) {

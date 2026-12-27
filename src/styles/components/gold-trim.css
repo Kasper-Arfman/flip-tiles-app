@@ -1,0 +1,61 @@
+/* The gold trim, as on a finished level's tile (tier.css, .level-tile.perfect), for cards of any
+   size: a completed stage's card on the home screen, an earned goal on a level.
+   - The rim: 2px of polished gold (--rim-width), light on the top left, deep on the bottom right. Drawn on a
+     layer of its own over the card's edge (a ::before, cut to a ring by a mask), so the card
+     keeps its size.
+   - Its glimmers: two soft round lights of a fixed size running round the rim at one speed
+     (.rim-lights, moved by rimLights.ts), so they look the same on the long sides and the short
+     ends of any card. Their light is the tile's glimmers' warm white. */
+:root {
+  --gold-rim: linear-gradient(135deg, #ffe27a, var(--gold-bright) 20%, var(--gold) 45%, var(--gold-deep) 70%,
+    var(--gold-bright) 90%, var(--gold));
+  --rim-width: 2px;
+}
+
+/* (the rim's layer, on the ::before of what has the trim; its inset and radius set there:
+   level.css, home.css) */
+.goal:has(.star.earned)::before,
+.home-screen .tiers li.trimmed::before {
+  content: "";
+  position: absolute;
+  padding: var(--rim-width);
+  background: var(--gold-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+/* The lights' span: placed over the rim (its place and radius set where it is used), its border
+   the rim; the lights shown on that alone, by a mask */
+.rim-lights {
+  position: absolute;
+  border: var(--rim-width) solid transparent;
+  /* (no overflow: hidden: that would cut the lights off at the inside of the border, the rim;
+     the mask alone keeps them to it) */
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0) border-box;
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) border-box;
+  pointer-events: none;
+}
+
+/* (a light: round, bright in the middle, fading out; its middle on the point it is moved to,
+   from the span's outer corner. --light: its width) */
+.rim-lights i {
+  position: absolute;
+  left: calc(-1 * var(--rim-width));
+  top: calc(-1 * var(--rim-width));
+  width: var(--light, 200px);
+  height: var(--light, 200px);
+  margin: calc(var(--light, 200px) / -2) 0 0 calc(var(--light, 200px) / -2);
+  border-radius: 50%;
+  background: radial-gradient(closest-side,
+    rgba(255, 248, 220, 0.85), rgba(255, 248, 220, 0.55) 22%, rgba(255, 248, 220, 0.2) 50%,
+    rgba(255, 248, 220, 0.05) 75%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rim-lights {
+    display: none;
+  }
+}

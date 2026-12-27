@@ -25,6 +25,10 @@ import { tierScreen } from "./screens/tier";
 import { applySkin, isCursed } from "./skins";
 import { loadSound, sound, tapSounds } from "./sound";
 import type { Move } from "./game/flipTiles";
+import { setHairline } from "./hairline";
+import { loadTheme } from "./theme";
+
+setHairline();
 
 const app = document.querySelector<HTMLElement>("#app")!;
 
@@ -181,7 +185,7 @@ if ("serviceWorker" in navigator && !Capacitor.isNativePlatform() && import.meta
 }
 
 // The log first (it catches errors from here on), then what the player has
-startLog().then(loadProgress).then(loadRanked).then(loadSound).then(loadAdRewards).then(() => {
+startLog().then(loadProgress).then(loadRanked).then(loadSound).then(loadTheme).then(loadAdRewards).then(() => {
   log("info", `Started: version ${__APP_VERSION__} (${__BUILD__}), ${Capacitor.getPlatform()}`);
   applySkin(activeLook());
   render();

@@ -4,11 +4,12 @@
 //   #/ranked/leaderboard  the online leaderboards, and joining them
 // Leaving a game's screen while it is on counts as a loss: main.ts asks first.
 import { createFlipTiles } from "../game/createFlipTiles";
+import { runRimLights } from "./rimLights";
 import type { FlipTilesChange, FlipTilesControls } from "../game/FlipTilesElement";
-import { MASKS } from "../game/flipTiles";
+import { MASKS, type Move } from "../game/flipTiles";
 import { go, goUp, previousHash } from "../nav";
 import { sound } from "../sound";
-import { DIFFICULTIES, RANKED_MODES, boardText, hintSolution, type RankedMode } from "../ranked/puzzles";
+import { DIFFICULTIES, RANKED_MODES, boardText, hintSolution, solutionFrom, type RankedMode } from "../ranked/puzzles";
 import {
   activeGame, elapsed, hasJoined, join, lastChoice, lastGame, loseGame, myStats, hasReward, playerName, startGame,
   takeCutOff, trySolve,
@@ -27,7 +28,7 @@ import {
 import { isDifficultyOpen, unlockStage } from "../ranked/unlock";
 import { openCodex, pointAt, popup } from "./codex";
 import { codexOpen, coins, finishRankedLesson, hasMastered, isHero, rankedLessonDue, spend, starsToUnlock } from "../progress";
-import { BULB, LOCK, coin, plural, screen, star, topbar } from "./ui";
+import { BULB, LOCK, coin, plural, screen, stageTitle, star, topbar } from "./ui";
 import { cardArt } from "./homeArt";
 
 const MODE_NAMES: Record<RankedMode, string> = { moves: "Fewest moves", flips: "Flips only" };
@@ -63,27 +64,11 @@ const PENCIL = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.2
 // names stay in line)
 // The #1's glimmers on its rim: two soft round lights, half the rim apart (ranked.css; runRimGlint)
 const RIM_GLINT = `<span class="rim-glint" aria-hidden="true"><i></i><i></i></span>`;
-const RIM_SPEED = 110; // px a second along the rim
 
-// (the lights run clockwise round the rim at one speed everywhere, the long sides and the short
-// ends alike: each side takes its share of the loop's time by its length. Worked out from the
-// row's size, again when it changes. Not with reduced motion: ranked.css hides them)
+// (the lights run clockwise round the rim at one speed everywhere: rimLights.ts)
 function runRimGlint(root: HTMLElement) {
   const glint = root.querySelector<HTMLElement>(".rim-glint");
-  if (!glint || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const lights = [...glint.querySelectorAll<HTMLElement>("i")];
-  new ResizeObserver(() => {
-    const w = glint.offsetWidth;
-    const h = glint.offsetHeight;
-    if (!w || !h) return; // (not shown: taken off the page, or a page being drawn again)
-    const rim = 2 * (w + h);
-    const at = (x: number, y: number, along: number) => ({ transform: `translate(${x}px, ${y}px)`, offset: along / rim });
-    const loop = [at(0, 0, 0), at(w, 0, w), at(w, h, w + h), at(0, h, 2 * w + h), at(0, 0, rim)];
-    lights.forEach((light, i) => {
-      light.getAnimations().forEach((a) => a.cancel());
-      light.animate(loop, { duration: (rim / RIM_SPEED) * 1000, iterations: Infinity, iterationStart: i / lights.length });
-    });
-  }).observe(glint);
+  if (glint) runRimLights(glint);
 }
 const CROWN = `<svg class="first-crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" /></svg>`;
 
@@ -116,7 +101,7 @@ export function rankedLobby(rerender: () => void) {
   const cutOff = takeCutOff();
 
   const element = screen("ranked-screen", `
-    ${topbar("Play Ranked", "#/", `<button type="button" class="rules-button" aria-label="How ranked works">?</button>`)}
+    ${topbar(stageTitle({ symbol: STOPWATCH, name: "Play Ranked" }), "#/", `<button type="button" class="rules-button" aria-label="How ranked works">?</button>`)}
     ${cutOff ? `<p class="ranked-notice">${plural(cutOff, "ranked game")} ended when the app closed: counted as ${cutOff === 1 ? "a loss" : "losses"}.</p>` : ""}
     ${hasJoined() ? `<p class="welcome">Welcome <strong class="${look({ tester: hasReward("tester"), master: hasMastered(), hero: isHero() })}">${escape(playerName())}</strong>
       <button type="button" class="rename" aria-label="Change name">${PENCIL}</button></p>` : ""}
@@ -132,7 +117,7 @@ export function rankedLobby(rerender: () => void) {
               class="locked-symbol" aria-hidden="true"><span>${unlockStage(m, d)?.symbol ?? ""}</span></span><span
               class="locked-badge">${LOCK}</span></button>`).join("")}
       </div>`).join("")}
-      <a class="leaderboard-button global-link" href="#/ranked/leaderboard" aria-label="Across the Board">${TROPHY}</a>
+      <a class="leaderboard-button dark-mode-button global-link" href="#/ranked/leaderboard" aria-label="Across the Board">${TROPHY}</a>
     </section>
     <section class="ranked-card record-card">
       <div class="record-text">
@@ -149,9 +134,9 @@ export function rankedLobby(rerender: () => void) {
           !hasJoined() ? "–" : stats ? "…" : "0"}</span><span class="best-value points-avg" hidden></span></dd>
       </dl>
       </div>
-      <a class="leaderboard-button leaderboards-link" href="#/ranked/leaderboard" aria-label="Leaderboard of ${label(mode, difficulty)}">${HISCORES}</a>
+      <a class="leaderboard-button dark-mode-button leaderboards-link" href="#/ranked/leaderboard" aria-label="Leaderboard of ${label(mode, difficulty)}">${HISCORES}</a>
     </section>
-    <button type="button" class="primary play-ranked"${anyOpen ? "" : " disabled"}>${anyOpen ? `Play · ${label(mode, difficulty)}` : "Play"}</button>
+    <button type="button" class="primary dark-mode-button play-ranked"${anyOpen ? "" : " disabled"}>${anyOpen ? `Play · ${label(mode, difficulty)}` : "Play"}</button>
     <button type="button" class="ranked-rules-link reset-ranked">Reset progress</button>`);
 
   welcomeLine(rerender, element);
@@ -277,6 +262,12 @@ export function rankedLobby(rerender: () => void) {
   if (rankedLessonDue()) window.setTimeout(() => element.isConnected && lobbyLesson(element), 400);
   return element;
 }
+
+// A lost game's solution on the board (rankedPlay, showSolution): a moment's pause first, then a
+// move every SOLUTION_STEP, then a moment before the result (ms)
+const SOLUTION_PAUSE = 700;
+const SOLUTION_STEP = 450;
+const SOLUTION_END = 900;
 
 // --- the ranked lesson ---------------------------------------------------------------------
 
@@ -479,6 +470,7 @@ export function rankedPlay(rerender: () => void) {
   };
 
   let solvedWith: number[] | null = null; // the moves on the board, when they solve it
+  let played: Move[] = []; // the moves on the board
   let over = false;
   // The score on this leaderboard before this game (5:00 before the first)
   const scoreBefore = myStats()[boardId(game.mode, game.difficulty)]?.score ?? TIME_LIMIT;
@@ -528,6 +520,22 @@ export function rankedPlay(rerender: () => void) {
     requestAnimationFrame(step);
   };
 
+  // A lost game (the time is up): the board as it was left, its hints gone, then what was left to
+  // do played on it one move at a time, in reading order (left to right, top to bottom: puzzles.ts,
+  // solutionFrom), the player's wrong moves undone and the missing ones made; the board ends solved
+  // (without its Solved!), and then the result (`then`)
+  const showSolution = (then: () => void) => {
+    const moves = solutionFrom(game, played);
+    widget.canPress = () => false;
+    widget.setMarks([]);
+    moves.forEach((move, i) => window.setTimeout(() => {
+      if (!element.isConnected) return;
+      widget.showMove(move);
+      if (i === moves.length - 1) widget.hideSolved();
+    }, SOLUTION_PAUSE + i * SOLUTION_STEP));
+    window.setTimeout(() => element.isConnected && then(), SOLUTION_PAUSE + moves.length * SOLUTION_STEP + SOLUTION_END);
+  };
+
   // `celebrateIn`: a win, in how many ms the board's Solved! appears (the result comes with it)
   const finish = (won: boolean, celebrateIn = 0) => {
     over = true;
@@ -543,11 +551,13 @@ export function rankedPlay(rerender: () => void) {
     clock.textContent = formatTime(done.time);
     // A win stamps the check, gold
     if (won) element.querySelector(".ranked-progress")!.classList.add("stamped");
-    // Won: together with the board's Solved!; lost: at once
-    window.setTimeout(() => {
+    // Won: together with the board's Solved!; lost: after the solution (showSolution)
+    const showResult = () => {
       result.hidden = false;
       showScoreChange();
-    }, won ? celebrateIn : 0);
+    };
+    if (won) window.setTimeout(showResult, celebrateIn);
+    else showSolution(showResult);
     void sendGames();
   };
 
@@ -608,6 +618,7 @@ export function rankedPlay(rerender: () => void) {
   widget.addEventListener("flip-tiles-change", (e) => {
     if (over) return;
     const { moves, solved, celebrateIn } = (e as CustomEvent<FlipTilesChange>).detail;
+    played = moves;
     const forces = moves.filter((m) => m.kind === "force").length;
     count.textContent = `(${moves.length}/${game.difficulty})`;
     count.classList.toggle("over", moves.length > game.difficulty);
@@ -664,13 +675,13 @@ function showMedals(e: Entry, board: BoardId, refresh: () => void) {
   const [mode, d] = board.split("-");
   const stage = d === undefined ? undefined : unlockStage(mode as RankedMode, Number(d));
   // (a blue name's why: in the title, right after the name)
-  // (a gold name: "Flip Hero", Digamma beaten)
+  // (a gold name: "Flip Hero", Digamma beaten; else a tester's "Flip Tester", silver: the first of these only)
   const master = e.master
     ? `<span class="master-of">· <span class="master">${stage ? `Master of ${stage.name}` : "Flip God"}</span></span>`
-    : e.hero ? `<span class="master-of">· <span class="hero">Flip Hero</span></span>` : "";
+    : e.hero ? `<span class="master-of">· <span class="hero">Flip Hero</span></span>`
+    : e.tester ? `<span class="master-of">· <span class="tester-shine">Flip Tester</span></span>` : "";
   // (Report and Compare: side by side at the bottom, someone else's only)
-  const dialog = popup("report-dialog medals-dialog", `<h2 class="medals-title"><span class="${look(e)}">${escape(e.name)}</span>${master}${
-    e.tester ? `<span class="tester-of">Tester of Flip Tiles</span>` : ""}</h2>`, `
+  const dialog = popup("report-dialog medals-dialog hiscore-dialog", `<h2 class="medals-title"><span class="${look(e)}">${escape(e.name)}</span>${master}</h2>`, `
     <div class="medal-list"><p class="ranked-label">Loading…</p></div>
     ${others ? `<div class="dialog-buttons"><button type="button" class="report-name">Report</button>
       <button type="button" class="primary compare">Compare</button></div>` : ""}`);
@@ -720,7 +731,7 @@ function showMedals(e: Entry, board: BoardId, refresh: () => void) {
 // back: their medals popup again (Back, at the bottom)
 function showCompare(e: Entry, info: PlayerInfo | null, back: () => void) {
   const name = escape(e.name);
-  const dialog = popup("medals-dialog compare-dialog", `<h2>Compare players</h2>`, `
+  const dialog = popup("medals-dialog compare-dialog hiscore-dialog", `<h2>Compare players</h2>`, `
     <div class="compare-list"><p class="ranked-label">Loading…</p></div>
     <div class="dialog-buttons"><button type="button" class="compare-back">Back</button></div>`);
   const list = dialog.querySelector<HTMLElement>(".compare-list")!;

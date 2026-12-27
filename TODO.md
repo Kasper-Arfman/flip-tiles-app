@@ -3,6 +3,7 @@
 
 
 == VISUALS ==
+'how to' popups are still light-mode when darkmode is selected.
 
 == MECHANICS / BUG FIXES ==
 

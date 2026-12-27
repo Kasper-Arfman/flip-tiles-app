@@ -9,6 +9,15 @@ const CENTER = 12; // Scramble and Clear ripple out from the middle tile
 // Solved! appears when the light wave over a solved board is this far through its sweep (a
 // little before the last tiles have lit up)
 const STAMP_SHARE = 0.65;
+
+// A time from the CSS (a custom property such as --flip-time), in ms. In ms or in s: the build's
+// minifier writes 260ms as .26s, so a plain parseFloat read 0.26 there.
+function cssMs(style: CSSStyleDeclaration, name: string) {
+  const value = style.getPropertyValue(name).trim();
+  const number = parseFloat(value);
+  if (Number.isNaN(number)) return 0;
+  return value.endsWith("ms") ? number : value.endsWith("s") ? number * 1000 : number;
+}
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // The detail of the "flip-tiles-change" event, sent after every change to the board
@@ -25,6 +34,9 @@ export interface FlipTilesChange {
 export interface FlipTilesControls {
   setMarks(moves: Move[]): void; // show these moves on the board: a hollow diamond, gold = flip, red = force
   playMove(move: Move): void; // make a move, as if the tile was pressed
+  // Make a move whatever the game's limits (the most moves, forces), as the page shows it (ranked: a
+  // lost game's solution)
+  showMove(move: Move): void;
   resetGame(): void; // back to the start board
   setHistory(moves: Move[]): void; // these moves as the game's history, at its start (step with < >)
   // A solve that doesn't count (ranked: too many moves): no Solved! animation, its wires
@@ -40,6 +52,7 @@ class FlipTiles extends HTMLElement implements FlipTilesControls {
   // (set in connectedCallback; until then they do nothing)
   setMarks: (moves: Move[]) => void = () => {};
   playMove: (move: Move) => void = () => {};
+  showMove: (move: Move) => void = () => {};
   resetGame: () => void = () => {};
   setHistory: (moves: Move[]) => void = () => {};
   hideSolved: () => void = () => {};
@@ -112,6 +125,14 @@ class FlipTiles extends HTMLElement implements FlipTilesControls {
     // Tiles that change color turn over, the further from `origin` (the tile that was pressed),
     // the later: a small ripple
     let shown = 0;
+    // The side each tile shows (.face-one: its shape and detail in a skin, skin.css): it changes
+    // when the tile is edge-on, by a timer, not by a delayed CSS transition. A transition of the
+    // shape (a picture from a CSS variable) starts over whenever the tile is restyled mid-turn (the
+    // mouse over it, say), so the shape came late. A tile turned again before then: its timer
+    // replaced. (data-faces: this board's tiles have them; boards drawn elsewhere don't.)
+    this.dataset.faces = "";
+    const faceTimers = new Map<HTMLElement, number>();
+    for (const tile of tiles) tile.classList.toggle("face-one", tile.classList.contains("one"));
     // Moves marked on the board by the page (setMarks), shown when the solver's aren't
     let pageMarks: Move[] = [];
     const draw = (origin = CENTER) => {
@@ -124,15 +145,28 @@ class FlipTiles extends HTMLElement implements FlipTilesControls {
       const made = netMoves();
       const madeFlips = new Set(made.filter((m) => m.kind === "flip").map((m) => m.tile));
       const madeForces = new Set(made.filter((m) => m.kind === "force").map((m) => m.tile));
+      // (edge-on: the flash, then half the turn, after the tile's ripple delay; the times from the CSS)
+      const timing = getComputedStyle(this);
+      const edgeOn = cssMs(timing, "--flash-time") + cssMs(timing, "--flip-time") / 2;
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       tiles.forEach((tile, k) => {
+        const one = ((state >>> k) & 1) === 1;
         if ((((shown ^ state) >>> k) & 1) === 1) {
           const distance = Math.abs(Math.floor(k / 5) - Math.floor(origin / 5)) + Math.abs((k % 5) - (origin % 5));
           tile.style.setProperty("--flip-delay", `${distance * RIPPLE_MS}ms`);
           tile.classList.remove("flipping");
           void tile.offsetWidth; // restart the animation, also when it is still running
           tile.classList.add("flipping");
+          clearTimeout(faceTimers.get(tile));
+          if (still) tile.classList.toggle("face-one", one);
+          else faceTimers.set(tile, window.setTimeout(() => {
+            faceTimers.delete(tile);
+            tile.classList.toggle("face-one", one);
+          }, distance * RIPPLE_MS + edgeOn));
+        } else if (!faceTimers.has(tile)) {
+          tile.classList.toggle("face-one", one); // (not turning: its side as it is)
         }
-        tile.classList.toggle("one", ((state >>> k) & 1) === 1);
+        tile.classList.toggle("one", one);
         tile.classList.toggle("flip", flips.has(k));
         tile.classList.toggle("force", forces.has(k));
         tile.classList.toggle("flipped", madeFlips.has(k));
@@ -153,7 +187,7 @@ class FlipTiles extends HTMLElement implements FlipTilesControls {
         // wave is STAMP_SHARE of the way (the times in ms, from the CSS: flip-tiles.css)
         const slowest = Math.max(0, ...tiles.map((t) => parseFloat(t.style.getPropertyValue("--flip-delay")) || 0));
         const css = getComputedStyle(this);
-        const ms = (name: string) => parseFloat(css.getPropertyValue(name)) || 0;
+        const ms = (name: string) => cssMs(css, name);
         const solvedDelay = slowest + ms("--flash-time") + ms("--flip-time");
         const stampDelay = Math.round(solvedDelay + STAMP_SHARE * ms("--wave-length"));
         this.style.setProperty("--solved-delay", `${solvedDelay}ms`);
@@ -384,6 +418,11 @@ class FlipTiles extends HTMLElement implements FlipTilesControls {
       draw();
     };
     this.playMove = (move) => press(move.tile, move.kind === "force");
+    this.showMove = (move) => {
+      state = apply(state, move);
+      record(move);
+      draw(move.tile);
+    };
     this.resetGame = () => reset.click();
     // A game played before: the start board, with its moves ready for the forward button
     this.setHistory = (moves) => {

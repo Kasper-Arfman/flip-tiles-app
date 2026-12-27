@@ -20,6 +20,7 @@
 import { ALL_TIERS, BONUS_TIERS, TIERS, bonusOf, type Tier } from "./levels/levels";
 import { ALL_STARS, FINAL_GOALS, awardFinalStar, coins, devClearPurchases, devForgetMasteredShown, devOpen, devSetCoins, devSetStars, saveSummary } from "./progress";
 import { revealFinal } from "./screens/finalReveal";
+import { devTimeUp } from "./ranked/ranked";
 
 export function installDevConsole(render: () => void) {
   // A stage by name ("epsilon", "Eta") or difficulty (5); none: every stage
@@ -54,6 +55,7 @@ export function installDevConsole(render: () => void) {
         "  ft.reveal()             replay the final challenge's reveal (on the home screen)",
         "  ft.mastered(stage)      replay a stage's turning Mastered (\"gamma\" or 3)",
         "  ft.digamma(\"flips7\")    a Digamma level won (solve, flips, moves, solve7, flips7, moves7; none: all)",
+        "  ft.timeUp()             the ranked game being played: its time up now (its solution shows)",
         "(Completed stages pay their coin reward on the home screen, as in the game.)",
       ].join("\n"));
     },
@@ -127,6 +129,10 @@ export function installDevConsole(render: () => void) {
       if (!goals.length) throw new Error(`No Digamma level "${goal}". Levels: ${FINAL_GOALS.join(", ")}`);
       goals.forEach(awardFinalStar);
       return done(`Won: ${goals.join(", ")}.`);
+    },
+    timeUp() {
+      devTimeUp();
+      return "The time is up: the solution plays on the board.";
     },
     status() {
       const summary = saveSummary();

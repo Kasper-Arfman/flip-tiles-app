@@ -41,6 +41,31 @@
   color: var(--gold-bright);
 }
 
+/* The dark mode button: the skin's second color (tokens.css --dark-button), the cream rim of the
+   game's buttons, white text and icons with a dark edge, as the title's letters. On dark pages and in dark mode: Play on the Ranked screen, the trophy and list
+   buttons on the Ranked screen */
+.dark-mode-button {
+  --trophy-ink: var(--dark-button-ink);
+  border-color: var(--cream);
+  background: var(--dark-button);
+  color: var(--dark-button-ink);
+  text-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.28),
+    0 0 2px var(--dark-button-ink-shadow),
+    0 0 6px var(--dark-button-ink-shadow);
+}
+
+.dark-mode-button svg {
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.25)) drop-shadow(0 0 2px var(--dark-button-ink-shadow));
+}
+
+.dark-mode-button:not(:disabled):is(:hover, :active) {
+  border-color: var(--cream);
+  background: var(--dark-button-pressed);
+  color: var(--dark-button-ink);
+}
+
+/* (a leaderboard button: a dark mode button, square, its icon in the middle) */
 .leaderboard-button {
   display: grid;
   flex: none;
@@ -48,7 +73,6 @@
   width: 3.4rem;
   border: 2px solid var(--cream);
   border-radius: 14px;
-  background: linear-gradient(180deg, var(--gold-bright), var(--gold) 55%, var(--gold-deep));
   box-shadow: var(--lift-shadow);
   transition: transform 0.1s ease;
 }

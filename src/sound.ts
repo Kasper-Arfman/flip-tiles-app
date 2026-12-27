@@ -1,5 +1,5 @@
 // The game's sounds, made on the spot with the Web Audio API (no sound files to download): short
-// tones and clicks, shaped by a volume envelope. The player can turn them off (the speaker button
+// tones and clicks, shaped by a volume envelope. The player can turn them off (Settings, the gear
 // on the home screen); that choice is saved on the device, apart from the progress (Reset
 // progress keeps it).
 //
@@ -267,7 +267,7 @@ export const sound = {
 export function tapSounds() {
   document.addEventListener("click", (e) => {
     const target = (e.target as Element).closest("button, a[href], [role=tab], [role=radio], summary");
-    if (!target || target.closest(".flip-tiles .board, .sound-button")) return;
+    if (!target || target.closest(".flip-tiles .board, .sound-switch")) return;
     if ((target as HTMLButtonElement).disabled) return;
     sound.tap();
   }, true);

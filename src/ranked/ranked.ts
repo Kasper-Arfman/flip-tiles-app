@@ -93,6 +93,14 @@ export function elapsed(): number {
   return Math.max(wall, steady, 0);
 }
 
+// Developing only (the dev console, ft.timeUp): the active game's clock at its end, so its time is
+// up at the next tick
+export function devTimeUp() {
+  if (!saved.active) throw new Error("No ranked game is being played");
+  saved.active.startedAt -= TIME_LIMIT;
+  if (steadyStart !== null) steadyStart -= TIME_LIMIT;
+}
+
 // The board was solved with these moves (encoded): true when it counts, and then the game is won
 export function trySolve(moves: number[]): boolean {
   const game = saved.active;

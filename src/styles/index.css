@@ -24,6 +24,7 @@
 @import "./components/dialogs.css";
 @import "./components/forces.css";
 @import "./components/result.css";
+@import "./components/gold-trim.css";
 
 @import "./screens/home.css";
 @import "./screens/shop.css";

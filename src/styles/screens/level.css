@@ -99,10 +99,63 @@ button.goal {
   text-transform: uppercase;
 }
 
-/* Showing its hints: a gold frame */
+/* A goal whose star is earned: the gold trim (components/gold-trim.css), its rim over the card's
+   own 1px border and 1px outside it (round the card, not over it), so the card keeps its size and
+   fill (also a selected goal's tint), and its lights (the .rim-lights span: level.ts), small ones
+   for a small card. (An Expert's red frame gold too.) */
+.goal .rim-lights {
+  display: none;
+}
+
+.goal:has(.star.earned) {
+  position: relative;
+}
+
+.goal:has(.star.earned)::before,
+.goal:has(.star.earned) .rim-lights {
+  display: block;
+  inset: -2px; /* (from inside the card's border: its border, and 1px past it) */
+  border-radius: 13px;
+  --light: 110px;
+}
+
+/* A star won just now (level.ts, as its big star lands): the rim and its glimmers fade in, and
+   the star swells a little and settles */
+.goal:has(.star.just-earned)::before,
+.goal:has(.star.just-earned) .rim-lights {
+  animation: goal-trim-in 0.7s ease-out both;
+}
+
+.goal .star.just-earned {
+  animation: goal-star-in 0.5s ease-out;
+}
+
+@keyframes goal-trim-in {
+  from { opacity: 0; }
+}
+
+@keyframes goal-star-in {
+  0% { transform: scale(0.7); }
+  55% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goal:has(.star.just-earned)::before,
+  .goal .star.just-earned {
+    animation: none;
+  }
+}
+
+/* Showing its hints: a soft gold fill, the frame as it was (one goal at a time: the other one,
+   and a goal whose hints are hidden, plain) */
 button.goal[aria-pressed="true"] {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 2px var(--gold);
+  background: color-mix(in srgb, var(--gold) 16%, var(--card));
+}
+
+/* (an empty star stays white inside, as on a plain card) */
+button.goal[aria-pressed="true"] .star:not(.earned) {
+  fill: var(--card);
 }
 
 button.goal[aria-pressed="true"] small {

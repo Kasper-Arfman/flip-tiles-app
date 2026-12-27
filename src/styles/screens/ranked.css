@@ -103,6 +103,15 @@
   background: var(--card);
 }
 
+/* (Your record: from white on the left to a washed --skin-zero, the skin's first color, on the right (skins.ts applySkin), with
+   the mode card's fade over its art: the same stops, .mode-card .card-art::after) */
+.record-card {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--card) 78%, transparent),
+      color-mix(in srgb, var(--card) 48%, transparent) 40%, transparent 80%),
+    color-mix(in srgb, var(--skin-zero, var(--green)) 28%, var(--card));
+}
+
 .ranked-card h2 {
   margin: 0 0 0.6rem;
   font-size: 1.05rem;
@@ -141,6 +150,28 @@
   border-color: var(--ink);
   background: var(--ink);
   color: var(--white);
+}
+
+/* (dark mode, theme.ts: the others ringed and numbered in the page's dark, --night, not navy) */
+html:not(.light-mode) .difficulty-picker button:not([aria-checked="true"], .locked) {
+  border-color: var(--night);
+  color: var(--night);
+}
+
+html:not(.light-mode) .difficulty-picker button:not([aria-checked="true"], .locked):not(:disabled):is(:hover, :active) {
+  border-color: var(--night);
+  background: var(--night);
+  color: var(--light-ink);
+}
+
+/* (dark mode: the chosen one in the page's own dark, --night, sunk in with a shadow inside,
+   as a hole in the card through to the page) */
+html:not(.light-mode) .difficulty-picker button[aria-checked="true"],
+html:not(.light-mode) .difficulty-picker button[aria-checked="true"]:not(:disabled):is(:hover, :active) {
+  border-color: var(--night);
+  background: var(--night);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.7);
+  color: var(--light-ink);
 }
 
 .ranked-stats {
@@ -222,9 +253,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* (Play: a dark mode button, buttons.css; in light mode, theme.ts, the navy main button again) */
 .play-ranked {
   padding: 0.8rem;
   font-size: 1.1rem;
+}
+
+html.light-mode .play-ranked,
+html.light-mode .play-ranked:not(:disabled):is(:hover, :active) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--white);
 }
 
 /* Reset progress, under Play, and Leave the leaderboards, under them: underlined text (like the home screen's Reset
@@ -384,7 +423,8 @@ html:has(.tip-low) .lesson-tip {
   white-space: nowrap;
 }
 
-/* How ranked works: the home screen's round ? (.round-button, home.css), in blue, in the top bar */
+/* How ranked works: the home screen's round ? (.round-button, home.css), its colors and all, in the
+   top bar */
 :is(.topbar .rules-button, .rules-button.lit-copy) {
   display: grid;
   place-items: center;
@@ -395,7 +435,7 @@ html:has(.tip-low) .lesson-tip {
   padding: 0;
   border: 3px solid var(--cream);
   border-radius: 50%;
-  background: var(--navy); /* (as Play) */
+  background: var(--anthracite);
   box-shadow: var(--round-shadow);
   color: var(--cream-light);
   font-family: var(--title-font);
@@ -786,6 +826,7 @@ html:has(.tip-low) .lesson-tip {
 .leaderboard-list button.name {
   padding: 0;
   border: none;
+  border-radius: 0; /* (no rounded corners to cut off the ends of a tester's line, at its bottom) */
   background: none;
   color: inherit;
   font: inherit;
@@ -856,14 +897,17 @@ html:has(.tip-low) .lesson-tip {
    their medals popup and in Compare: a thin line under it, silver; a Flip Hero's gold, a master's blue, in their name's colors. */
 :is(.leaderboard-list .name, .welcome strong, .medals-dialog span).tester {
   position: relative;
-  padding-bottom: 3px;
 }
 
+/* (along the bottom of the name's own line, under the letters: no room added, so a tester's row
+   is as tall as every other) */
 :is(.leaderboard-list .name, .welcome strong, .medals-dialog span).tester::after {
   content: "";
   position: absolute;
-  inset: auto 0 3px;
-  height: 1.4px; /* (not 1: between two pixels, a scaled screen would draw that thinner) */
+  inset: auto 0 0;
+  /* (about 1.4px, in whole screen pixels, so it is equally thick wherever the name lands:
+     hairline.ts) */
+  height: var(--hairline, 1.4px);
   border-radius: 1px;
   background: linear-gradient(90deg, #8a929c, #c9cfd6);
 }
@@ -874,6 +918,53 @@ html:has(.tip-low) .lesson-tip {
 
 :is(.leaderboard-list .name, .welcome strong, .medals-dialog span).tester.master::after {
   background: linear-gradient(90deg, #0a4db0, #3fb0ff);
+}
+
+/* (in dark mode, theme.ts, the Ranked lobby is dark, tokens.css, so its welcome has its name in the
+   leaderboard's colors for the dark, the same as on the panel and in the popups; .ranked-screen to
+   outweigh the shared :is(.leaderboard-list .name, .welcome strong, ...) rules) */
+html:not(.light-mode) .ranked-screen .welcome strong {
+  color: #f1ead6;
+}
+
+html:not(.light-mode) .ranked-screen .welcome strong.master {
+  background-image: linear-gradient(90deg, #6fb8ff, #a8dcff 33.3%, #a8dcff 44%, #ffffff 50%, #6fb8ff 56%, #6fb8ff 66.7%, #a8dcff);
+}
+
+html:not(.light-mode) .ranked-screen .welcome strong.hero {
+  background-image: linear-gradient(90deg, #f0c24b, #ffd968 33.3%, #ffd968 44%, #fff6d1 50%, #f0c24b 56%, #f0c24b 66.7%, #ffd968);
+}
+
+html:not(.light-mode) .ranked-screen .welcome strong.tester::after {
+  background: linear-gradient(90deg, #b8c0ca, #eef1f4);
+}
+
+html:not(.light-mode) .ranked-screen .welcome strong.tester.hero::after {
+  background: linear-gradient(90deg, #f0c24b, #fff1b8);
+}
+
+html:not(.light-mode) .ranked-screen .welcome strong.tester.master::after {
+  background: linear-gradient(90deg, #6fb8ff, #bfe6ff);
+}
+
+/* (dark mode: a tester, no Flip God or Flip Hero: the silver shine, name and line alike, hiscore-dialog's) */
+html:not(.light-mode) .welcome strong.tester:not(.hero, .master),
+html:not(.light-mode) .welcome strong.tester:not(.hero, .master)::after {
+  background: linear-gradient(90deg, #b9c1cc, #e9edf1 33.3%, #e9edf1 44%, #ffffff 50%, #b9c1cc 56%, #b9c1cc 66.7%, #e9edf1) 100% 0 / 300% 100%;
+  animation: master-shine 6s ease-in-out infinite;
+}
+
+html:not(.light-mode) .welcome strong.tester:not(.hero, .master) {
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not(.light-mode) .welcome strong.tester:not(.hero, .master),
+  html:not(.light-mode) .welcome strong.tester:not(.hero, .master)::after {
+    animation: none;
+  }
 }
 
 /* A name you reported: hidden for you */
@@ -923,14 +1014,6 @@ html:has(.tip-low) .lesson-tip {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.1rem 0.6rem;
-}
-
-/* (a tester's: "Tester of Flip Tiles", on a line of its own under the name) */
-.medals-dialog .tester-of {
-  flex-basis: 100%;
-  font-size: 0.8rem;
-  font-weight: 400;
-  color: var(--muted);
 }
 
 .medals-dialog .medal-list {
@@ -1007,7 +1090,7 @@ html:has(.tip-low) .lesson-tip {
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0 0.5rem 0.4rem;
-  background: var(--card);
+  background: #0d1a45; /* (the popup's navy: the table scrolls under it) */
   font-size: 0.95rem;
 }
 
@@ -1079,8 +1162,7 @@ html:has(.tip-low) .lesson-tip {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--muted); /* (the leaderboards' heading, a bit lighter: also in the dark theme) */
-  opacity: 0.75;
+  color: rgba(241, 234, 214, 0.6); /* (the cream, faded: on the navy) */
   white-space: nowrap;
 }
 
@@ -1132,7 +1214,7 @@ html:has(.tip-low) .lesson-tip {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  color: #1f6fd1;
+  color: #8fcbff; /* (a light blue: on the navy) */
   font-weight: 600;
 }
 
@@ -1393,6 +1475,165 @@ html:has(.tip-low) .lesson-tip {
   color: inherit;
 }
 
+/* --- a player's popups: the leaderboard's panel, continued ----------------------------------
+   A name tapped on a leaderboard opens their medals, and from there Compare: both in the
+   leaderboard's colors (.hiscore-dialog, ranked.ts), a dark navy with a fine light edge, cream
+   text, so the names stay in exactly their leaderboard colors (cream; a tester's light
+   silver line; a Flip Hero's light golds; a master's light blues). The title on a gold hairline
+   fading out at its ends; the main button gold, the other a cream outline. (Report, Leave and the
+   other plain popups stay white, as every popup in the game.) */
+.app-dialog.hiscore-dialog {
+  /* (its edge: no dark outline, but a fine faint light rim, a soft highlight along the top inside,
+     and a deep soft shadow: a lit panel lifted off the page) */
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #0d1a45;
+  color: #f1ead6;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 6px rgba(0, 0, 0, 0.25), 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+.hiscore-dialog .dialog-head {
+  position: relative;
+  margin-bottom: 0.6rem;
+  padding-bottom: 0.45rem;
+}
+
+.hiscore-dialog .dialog-head::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(201, 162, 74, 0.85) 18%, rgba(201, 162, 74, 0.85) 82%, transparent);
+}
+
+.hiscore-dialog h2 {
+  color: #f1ead6;
+}
+
+/* (Loading…, No medals: a faint lighter panel, not the pale gold notice of the light screens) */
+.hiscore-dialog .ranked-label {
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(241, 234, 214, 0.8);
+}
+
+.hiscore-dialog .dialog-head .close {
+  color: rgba(241, 234, 214, 0.85);
+}
+
+.hiscore-dialog .dialog-head .close:not(:disabled):is(:hover, :active) {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+/* (the names: as on the panel, .leaderboard-list .name above) */
+.app-dialog.hiscore-dialog span.master {
+  background-image: linear-gradient(90deg, #6fb8ff, #a8dcff 33.3%, #a8dcff 44%, #ffffff 50%, #6fb8ff 56%, #6fb8ff 66.7%, #a8dcff);
+}
+
+.app-dialog.hiscore-dialog span.hero {
+  background-image: linear-gradient(90deg, #f0c24b, #ffd968 33.3%, #ffd968 44%, #fff6d1 50%, #f0c24b 56%, #f0c24b 66.7%, #ffd968);
+}
+
+.app-dialog.hiscore-dialog span.tester::after {
+  background: linear-gradient(90deg, #b8c0ca, #eef1f4);
+}
+
+.app-dialog.hiscore-dialog span.tester.hero::after {
+  background: linear-gradient(90deg, #f0c24b, #fff1b8);
+}
+
+.app-dialog.hiscore-dialog span.tester.master::after {
+  background: linear-gradient(90deg, #6fb8ff, #bfe6ff);
+}
+
+.hiscore-dialog .master-of {
+  color: rgba(241, 234, 214, 0.65);
+}
+
+/* ("Flip Tester", after a tester's name when they are no Flip God or Flip Hero, and such a
+   tester's name itself, on the leaderboard (not the #1's: gold), in their popups and Compare: the silver of a Flip Hero's gold and a Flip God's blue, the same shine,
+   light silvers for the navy) */
+.hiscore-dialog .tester-shine,
+.app-dialog.hiscore-dialog span.tester:not(.hero, .master),
+.leaderboard-list li:not(.first) .name.tester:not(.hero, .master) {
+  background: linear-gradient(90deg, #b9c1cc, #e9edf1 33.3%, #e9edf1 44%, #ffffff 50%, #b9c1cc 56%, #b9c1cc 66.7%, #e9edf1) 100% 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 700;
+  animation: master-shine 6s ease-in-out infinite;
+}
+
+/* (its underline: the same silver, shining along with it) */
+.app-dialog.hiscore-dialog span.tester:not(.hero, .master)::after,
+.leaderboard-list li:not(.first) .name.tester:not(.hero, .master)::after {
+  background: linear-gradient(90deg, #b9c1cc, #e9edf1 33.3%, #e9edf1 44%, #ffffff 50%, #b9c1cc 56%, #b9c1cc 66.7%, #e9edf1) 100% 0 / 300% 100%;
+  animation: master-shine 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hiscore-dialog .tester-shine,
+  .app-dialog.hiscore-dialog span.tester:not(.hero, .master),
+  .leaderboard-list li:not(.first) .name.tester:not(.hero, .master),
+  .app-dialog.hiscore-dialog span.tester:not(.hero, .master)::after,
+  .leaderboard-list li:not(.first) .name.tester:not(.hero, .master)::after {
+    animation: none;
+  }
+}
+
+/* (the medals: the kinds' heads in cream, the rows on faint lines, as the panel's) */
+.hiscore-dialog .medal-table th {
+  color: #f1ead6;
+}
+
+.hiscore-dialog .medal-table td {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.hiscore-dialog .medal-table td:last-child {
+  color: #ffffff;
+}
+
+/* (the buttons: the other one a cream outline, the main one the gold of the leaderboard button) */
+.hiscore-dialog .dialog-buttons button {
+  border-color: rgba(241, 234, 214, 0.55);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f1ead6;
+}
+
+.hiscore-dialog .dialog-buttons button:not(:disabled):is(:hover, :active) {
+  border-color: #f1ead6;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.hiscore-dialog .dialog-buttons button.primary {
+  border-color: #f3dc9a;
+  background: linear-gradient(180deg, var(--gold-bright), var(--gold) 55%, var(--gold-deep));
+  color: #3a2600;
+}
+
+.hiscore-dialog .dialog-buttons button.primary:not(:disabled):is(:hover, :active) {
+  border-color: #fff1c4;
+  background: linear-gradient(180deg, #ffe07a, var(--gold-bright) 55%, var(--gold));
+  color: #3a2600;
+}
+
+.hiscore-dialog button:focus-visible {
+  outline-color: #f3dc9a;
+}
+
+/* (Compare's table: the leaderboard's royal blue on the navy, in a faint gold line) */
+.hiscore-dialog .compare-table {
+  border: 1px solid rgba(201, 162, 74, 0.45);
+  background: linear-gradient(180deg, #23408f, #182f6e);
+  box-shadow: none;
+}
+
+.hiscore-dialog .compare-table tr:first-child td:first-child { border-top-left-radius: 11px; }
+.hiscore-dialog .compare-table tr:first-child td:last-child { border-top-right-radius: 11px; }
+.hiscore-dialog .compare-table tr:last-child td:first-child { border-bottom-left-radius: 11px; }
+.hiscore-dialog .compare-table tr:last-child td:last-child { border-bottom-right-radius: 11px; }
+
 /* The #1's row: the panel's deepest navy, with gold worked into it: a warm glow behind the crown
    fading out to the right (no line along its top: the frame is that, and a straight line there
    was cut off where the frame's corners curve), a gold line under it as the frame's, the place,
@@ -1511,6 +1752,15 @@ html:has(.tip-low) .lesson-tip {
   background-image: linear-gradient(90deg, #6fb8ff, #a8dcff 33.3%, #a8dcff 44%, #ffffff 50%, #6fb8ff 56%, #6fb8ff 66.7%, #a8dcff);
 }
 
+/* (a tester's underline always in their name's colors: the #1's gold, Bonus stars' #1's blue) */
+.leaderboard-list li.first .name.tester:not(.master)::after {
+  background: linear-gradient(90deg, #f0c24b, #fff1b8);
+}
+
+.leaderboard-list.bonus-board li.first .name.tester::after {
+  background: linear-gradient(90deg, #6fb8ff, #bfe6ff);
+}
+
 /* The leaderboards' "Change name": plain underlined text */
 /* A leaderboard's pages: ‹ 26–50 of 101 ›, then Top and Around me, then your own row */
 .pager {
@@ -1565,12 +1815,18 @@ html:has(.tip-low) .lesson-tip {
 }
 
 /* The leaderboards: Welcome [name] (Change name), on one line */
+/* (in dark mode, theme.ts: Welcome white, your name in exactly its leaderboard colors, cream,
+   silver, gold or blue, above) */
 .welcome {
   display: flex;
   align-items: center;
   gap: 0.3rem;
   margin: 0;
   white-space: nowrap;
+}
+
+html:not(.light-mode) .welcome {
+  color: var(--white);
 }
 
 /* (the pencil after the name: change it) */
@@ -1591,6 +1847,19 @@ html:has(.tip-low) .lesson-tip {
 
 .welcome .rename:not(:disabled):active {
   background: var(--line);
+}
+
+/* (dark mode: a light outline) */
+html:not(.light-mode) .welcome .rename {
+  border-color: rgba(241, 234, 214, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(241, 234, 214, 0.85);
+}
+
+html:not(.light-mode) .welcome .rename:not(:disabled):is(:hover, :active) {
+  border-color: #f1ead6;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
 }
 
 .welcome .rename svg {
@@ -1702,6 +1971,27 @@ html:has(.tip-low) .lesson-tip {
    own "Move 1 / 50" (the screen counts the moves above it) */
 .ranked-play .flip-tiles {
   margin: 0.5rem auto 0;
+}
+
+/* (dark mode, theme.ts: the gaps between the tiles from white to the page's dark by the skin's
+   --skin-gap-darkness (skins.ts gapDarknessOf: 0% white, 100% --night), not the see-through board
+   of skin.css; and round the outer tiles a band of it as wide as a gap (the board's 4px,
+   flip-tiles.css), soft: a fade over twice that, from the tiles out to 8px. The band is a shadow,
+   outside the board, so the tiles keep their size and place; it fades out when solved, below.
+   :where, so a solved board's gaps still fill with its color: flip-tiles.css .is-solved) */
+:where(html:not(.light-mode)) .ranked-play .board {
+  --gap: color-mix(in srgb, var(--night) var(--skin-gap-darkness, 57%), #ffffff);
+  background: var(--gap);
+  box-shadow: 0 0 8px 4px var(--gap);
+}
+
+/* (solved: the band fades out as the solved wave starts, in half the time of the wave and its last
+   flash; the board's own color change kept, flip-tiles.css .is-solved .board) */
+:where(html:not(.light-mode)) .ranked-play .flip-tiles.is-solved .board {
+  box-shadow: 0 0 8px 4px transparent;
+  transition:
+    box-shadow calc((var(--wave-length) + var(--light-time)) / 2) ease-out var(--solved-delay, 0ms),
+    background-color 0s linear calc(var(--solved-delay, 0ms) + var(--wave-length) + var(--light-time) / 2);
 }
 
 .ranked-play .move-number {

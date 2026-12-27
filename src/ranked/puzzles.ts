@@ -90,6 +90,20 @@ export function hintSolution(puzzle: RankedPuzzle): Move[] {
   ], random);
 }
 
+// What is left to do from where the player stopped (a lost game: shown on the board, ranked.ts):
+// the hints' solution of the start board, with the player's moves on the board (`played`) taken
+// out where they are in it and undone where they aren't (a move twice is no move), so the board ends
+// solved. In reading order: left to right, top to bottom (a flip before a force on the same tile).
+export function solutionFrom(puzzle: RankedPuzzle, played: Move[]): Move[] {
+  const key = (m: Move) => `${m.tile}${m.kind}`;
+  const left = new Map<string, Move>();
+  for (const m of [...hintSolution(puzzle), ...played]) {
+    if (left.has(key(m))) left.delete(key(m));
+    else left.set(key(m), m);
+  }
+  return [...left.values()].sort((a, b) => a.tile - b.tile || (a.kind === "flip" ? -1 : 1));
+}
+
 // A random puzzle of this mode and difficulty
 
 export function makePuzzle(mode: RankedMode, difficulty: number, random: () => number = Math.random): RankedPuzzle {
