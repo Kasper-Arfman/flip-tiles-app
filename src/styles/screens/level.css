@@ -116,7 +116,34 @@ button.goal {
   display: block;
   inset: -2px; /* (from inside the card's border: its border, and 1px past it) */
   border-radius: 13px;
-  --light: 110px;
+}
+
+/* (its glimmers as a finished level tile's in the stage's overview, tier.css .level-tile .glint:
+   two lights on a cone turning round the card's middle, counterclockwise, half a turn every 3 s,
+   the same angle per second on any card (so faster along a long side), not the round lights run at
+   one speed of gold-trim.css. The span's mask keeps them to the rim; the cone a square twice the
+   card's width, so it covers the card at any turn) */
+.goal .rim-lights i {
+  display: none;
+}
+
+.goal .rim-lights::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 200%;
+  aspect-ratio: 1;
+  background: conic-gradient(
+    rgba(255, 248, 220, 0.7) 0deg, rgba(255, 248, 220, 0.5) 8deg, rgba(255, 248, 220, 0.2) 18deg,
+    rgba(255, 248, 220, 0.05) 28deg, transparent 36deg 144deg,
+    rgba(255, 248, 220, 0.05) 152deg, rgba(255, 248, 220, 0.2) 162deg, rgba(255, 248, 220, 0.5) 172deg,
+    rgba(255, 248, 220, 0.7) 180deg, rgba(255, 248, 220, 0.5) 188deg, rgba(255, 248, 220, 0.2) 198deg,
+    rgba(255, 248, 220, 0.05) 208deg, transparent 216deg 324deg,
+    rgba(255, 248, 220, 0.05) 332deg, rgba(255, 248, 220, 0.2) 342deg, rgba(255, 248, 220, 0.5) 352deg,
+    rgba(255, 248, 220, 0.7) 360deg);
+  transform: translate(-50%, -50%);
+  animation: glint 3s linear infinite;
 }
 
 /* A star won just now (level.ts, as its big star lands): the rim and its glimmers fade in, and

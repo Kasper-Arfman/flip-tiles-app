@@ -11,8 +11,8 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   stage a fanfare, a coin landing in the pouch a ting; in ranked a hint gives a blip, the last 10
   seconds tick, and a loss falls. Every button gives a soft tap (one listener on the whole page).
   Settings (the gear on the home screen) turns the sound off; that is saved apart from the
-  progress (Reset progress keeps it), as is Dark mode, the other setting there (`theme.ts`: on by
-  default; off puts `light-mode` on `<html>`, and the dark looks of the Ranked screens (lobby, game, leaderboards) are written
+  progress (Reset progress keeps it), as is Dark mode, the other setting there (`theme.ts`: off by
+  default; off puts `light-mode` on `<html>`, and the dark looks of the Ranked screens (lobby, game, leaderboards) and a level are written
   for `html:not(.light-mode)`). The tiles don't know about sounds: the board tells the page
   that a tile was pressed (the event `flip-tiles-press`) and `main.ts` plays the sound. On an
   iPhone the sounds follow the silent switch (`audioSession.type = "ambient"`).

@@ -1,18 +1,18 @@
-// Dark mode or light mode (Settings on the home screen): dark unless the player chose light. Saved on
+// Dark mode or light mode (Settings on the home screen): light unless the player chose dark. Saved on
 // the device, apart from the progress (Reset progress keeps it), as the sound's choice.
-// Light mode puts the class light-mode on <html>; the dark looks (for now the Ranked screens:
+// Light mode puts the class light-mode on <html>; the dark looks (the Ranked screens and a level:
 // tokens.css, ranked.css) are written for html:not(.light-mode).
 import { Preferences } from "@capacitor/preferences";
 
 const KEY = "theme-v1";
-let dark = true;
+let dark = false;
 
 export async function loadTheme() {
   try {
     const { value } = await Preferences.get({ key: KEY });
-    dark = value !== "light";
+    dark = value === "dark";
   } catch {
-    dark = true;
+    dark = false;
   }
   apply();
 }

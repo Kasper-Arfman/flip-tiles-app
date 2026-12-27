@@ -1,9 +1,10 @@
-// The glimmers on a gold trim (a completed stage's card on the home screen, an earned goal on a
-// level, the #1 row of a leaderboard): two soft round lights, half the rim apart, running
-// clockwise round it at one speed everywhere, the long sides and the short ends alike, so they look
-// the same on any size or shape of card. (A finished level's small square tile turns a cone of
-// light instead: tier.css, .glint.) The span cuts them to its rim (its border) by a mask; their size
-// and the rim's width are in the CSS (base.css, .rim-lights).
+// The glimmers on a gold trim (a completed stage's card on the home screen, the #1 row of a
+// leaderboard): two soft round lights, half the rim apart, running counterclockwise round it at
+// one speed everywhere, the long sides and the short ends alike, so they look the same on any size
+// or shape of card. (A finished level's small square tile and an earned goal on a level turn a cone
+// of light instead, also counterclockwise: tier.css, .glint, and level.css, .goal.)
+// The span cuts them to its rim (its border) by a mask; their size and the rim's width are in the
+// CSS (gold-trim.css, .rim-lights).
 export const RIM_LIGHTS = `<span class="rim-lights" aria-hidden="true"><i></i><i></i></span>`;
 
 const SPEED = 110; // px a second along the rim
@@ -20,7 +21,7 @@ export function runRimLights(span: HTMLElement, speed = SPEED) {
     if (!w || !h) return; // (not shown: taken off the page, hidden, or a page being drawn again)
     const rim = 2 * (w + h);
     const at = (x: number, y: number, along: number) => ({ transform: `translate(${x}px, ${y}px)`, offset: along / rim });
-    const loop = [at(0, 0, 0), at(w, 0, w), at(w, h, w + h), at(0, h, 2 * w + h), at(0, 0, rim)];
+    const loop = [at(0, 0, 0), at(0, h, h), at(w, h, h + w), at(w, 0, 2 * h + w), at(0, 0, rim)];
     lights.forEach((light, i) => {
       light.getAnimations().forEach((a) => a.cancel());
       light.animate(loop, { duration: (rim / speed) * 1000, iterations: Infinity, iterationStart: i / lights.length });

@@ -2004,13 +2004,13 @@ html:not(.light-mode) .welcome .rename:not(:disabled):is(:hover, :active) {
   margin: 0.5rem auto 0;
 }
 
-/* (dark mode, theme.ts: the gaps between the tiles from white to the page's dark by the skin's
+/* (dark mode, theme.ts, also on a level (not Digamma's): the gaps between the tiles from white to the page's dark by the skin's
    --skin-gap-darkness (skins.ts gapDarknessOf: 0% white, 100% --night), not the see-through board
    of skin.css; and round the outer tiles a band of it as wide as a gap (the board's 4px,
    flip-tiles.css), soft: a fade over twice that, from the tiles out to 8px. The band is a shadow,
    outside the board, so the tiles keep their size and place; it fades out when solved, below.
    :where, so a solved board's gaps still fill with its color: flip-tiles.css .is-solved) */
-:where(html:not(.light-mode)) .ranked-play .board {
+:where(html:not(.light-mode)) :is(.ranked-play, .level-screen:not(.final-play)) .board {
   --gap: color-mix(in srgb, var(--night) var(--skin-gap-darkness, 57%), #ffffff);
   background: var(--gap);
   box-shadow: 0 0 8px 4px var(--gap);
@@ -2018,7 +2018,7 @@ html:not(.light-mode) .welcome .rename:not(:disabled):is(:hover, :active) {
 
 /* (solved: the band fades out as the solved wave starts, in half the time of the wave and its last
    flash; the board's own color change kept, flip-tiles.css .is-solved .board) */
-:where(html:not(.light-mode)) .ranked-play .flip-tiles.is-solved .board {
+:where(html:not(.light-mode)) :is(.ranked-play, .level-screen:not(.final-play)) .flip-tiles.is-solved .board {
   box-shadow: 0 0 8px 4px transparent;
   transition:
     box-shadow calc((var(--wave-length) + var(--light-time)) / 2) ease-out var(--solved-delay, 0ms),

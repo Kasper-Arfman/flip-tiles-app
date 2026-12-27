@@ -28,7 +28,7 @@ import {
 } from "../progress";
 import { onlyButtonsClose, openCodex, placeTip, pointAt, popup } from "./codex";
 import { HAND, PRACTICE_GOALS, practise, tell } from "./practice";
-import { RIM_LIGHTS, runRimLights } from "./rimLights";
+import { RIM_LIGHTS } from "./rimLights";
 import { showBonusTabOf } from "./tier";
 
 // The tutorial's hold step (1.2): a dark overlay over the screen with a hole, the tile to hold with
@@ -256,8 +256,6 @@ export function levelScreen(level: Level) {
     result.hidden = true;
   };
   const goals = [...element.querySelectorAll<HTMLElement>(".goal")];
-  // (the lights on a goal's gold trim, shown once its star is earned: level.css)
-  for (const goal of goals) runRimLights(goal.querySelector<HTMLElement>(".rim-lights")!);
   const progressMoves = element.querySelector<HTMLElement>('[data-goal="moves"] .goal-progress')!;
   const progressFlips = element.querySelector<HTMLElement>('[data-goal="flips"] .goal-progress')!;
   const practiceCount = element.querySelector<HTMLElement>(".practice-text .count"); // (Beta, guided)

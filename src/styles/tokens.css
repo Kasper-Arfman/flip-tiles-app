@@ -71,12 +71,13 @@
 }
 
 /* Dark places: the cards on the home screen, the whole level grid screen, and in dark mode (theme.ts)
-   the Ranked screens: the lobby, a game and the leaderboards.
+   the Ranked screens (the lobby, a game and the leaderboards) and a level (not Digamma's: its own
+   look, final.css).
    Inside them the colors are redefined, so the text, lines, empty stars and difficulty marks
    turn light without rules of their own. */
 .tier-card,
 .tier-screen,
-html:not(.light-mode) :is(.ranked-screen, .ranked-play) {
+html:not(.light-mode) :is(.ranked-screen, .ranked-play, .level-screen:not(.final-play)) {
   --ink: var(--light-ink);
   --muted: #aab1bc;
   --line: #474d57;
@@ -84,23 +85,24 @@ html:not(.light-mode) :is(.ranked-screen, .ranked-play) {
   color: var(--ink);
 }
 
-/* The level grid screen and (in dark mode) the Ranked screens are dark all over (the sticky top bar takes --paper as
-   its background) */
+/* The level grid screen and (in dark mode) the Ranked screens and a level are dark all over (the
+   sticky top bar takes --paper as its background) */
 .tier-screen,
-html:not(.light-mode) :is(.ranked-screen, .ranked-play) {
+html:not(.light-mode) :is(.ranked-screen, .ranked-play, .level-screen:not(.final-play)) {
   --paper: var(--night);
 }
 
 html:has(.tier-screen),
-html:not(.light-mode):has(.ranked-screen, .ranked-play) {
+html:not(.light-mode):has(.ranked-screen, .ranked-play, .level-screen:not(.final-play)) {
   background: var(--night);
 }
 
-/* ...with white level tiles (and the Ranked lobby's white cards, a game's moves card) in it: the
-   light colors again */
+/* ...with white level tiles (and the Ranked lobby's white cards, a game's moves card, a level's
+   goals) in it: the light colors again */
 .level-tile,
 .ranked-card,
-.ranked-progress {
+.ranked-progress,
+.goal {
   --ink: var(--navy);
   --muted: var(--slate);
   --empty-star: #c8b9ad; /* a warm grey, matching the blush tile */
