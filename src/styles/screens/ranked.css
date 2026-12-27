@@ -1053,6 +1053,16 @@ html:not(.light-mode) .welcome strong.tester:not(.hero, .master) {
   display: none;
 }
 
+/* (nor on the popup itself: a <dialog> scrolls when its box is a hair taller than it, and on a PC
+   that showed a bar beside Compare) */
+.medals-dialog {
+  scrollbar-width: none;
+}
+
+.medals-dialog::-webkit-scrollbar {
+  display: none;
+}
+
 /* (some room between the medals and Report and Compare, or Back in Compare) */
 .medals-dialog .dialog-buttons {
   flex: none;

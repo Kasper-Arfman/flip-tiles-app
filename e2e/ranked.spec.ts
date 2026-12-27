@@ -189,17 +189,18 @@ test("a longer solve never counts; hints from 3:00, one more every 30s; at 5:00 
   expect(after.games.map((g: { won: boolean; time: number }) => [g.won, g.time])).toEqual([[false, 300_000]]);
 });
 
-test("time's up: the board stays as left, the solution plays on it left to right, then the result", async ({ page }) => {
+test("time's up: the board stays as left, goes back to its start, the solution plays left to right, then the result", async ({ page }) => {
   await page.clock.install();
   await page.goto("about:blank");
   await page.goto("./#/");
   await play(page, "moves", 5);
-  // Two flips of the player's: one maybe right, one maybe wrong (the solution undoes what doesn't fit)
+  const ones = page.locator(".ranked-play .tile.one");
+  const start = await page.locator(".ranked-play .tile").evaluateAll((tiles) => tiles.map((t) => t.classList.contains("one")));
+  // Two flips of the player's
   for (const k of [0, 12]) {
     await page.locator(`.ranked-play .tile[data-tile="${k}"]`).click();
     await page.clock.runFor(500);
   }
-  const ones = page.locator(".ranked-play .tile.one");
   const before = await ones.count();
   // To just before 5:00, then on in small steps until the time is up (the solution starts 0.7 s later)
   await page.clock.runFor(290_000);
@@ -209,6 +210,9 @@ test("time's up: the board stays as left, the solution plays on it left to right
   await expect(over).toHaveCount(1);
   await expect(page.locator(".ranked-result")).toBeHidden();
   await expect(ones).toHaveCount(before);
+  // Then back to the start board (0.7 s on), before the solution's first move (1.1 s after that)
+  await page.clock.runFor(1_400);
+  expect(await page.locator(".ranked-play .tile").evaluateAll((tiles) => tiles.map((t) => t.classList.contains("one")))).toEqual(start);
   // The solution, a move at a time; the board ends solved (one color), with no Solved!, and the result
   await page.clock.runFor(20_000);
   await expect(page.locator(".ranked-result .result-title")).toHaveText("Time's up");

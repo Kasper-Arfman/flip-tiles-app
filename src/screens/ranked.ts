@@ -268,9 +268,11 @@ export function rankedLobby(rerender: () => void) {
   return element;
 }
 
-// A lost game's solution on the board (rankedPlay, showSolution): a moment's pause first, then a
-// move every SOLUTION_STEP, then a moment before the result (ms)
+// A lost game's solution on the board (rankedPlay, showSolution): a moment's pause first, the
+// board back to its start (and time to see it), then a move every SOLUTION_STEP, then a moment
+// before the result (ms)
 const SOLUTION_PAUSE = 700;
+const SOLUTION_RESET = 1100;
 const SOLUTION_STEP = 450;
 const SOLUTION_END = 900;
 
@@ -525,20 +527,23 @@ export function rankedPlay(rerender: () => void) {
     requestAnimationFrame(step);
   };
 
-  // A lost game (the time is up): the board as it was left, its hints gone, then what was left to
-  // do played on it one move at a time, in reading order (left to right, top to bottom: puzzles.ts,
-  // solutionFrom), the player's wrong moves undone and the missing ones made; the board ends solved
-  // (without its Solved!), and then the result (`then`)
+  // A lost game (the time is up): the solution in two passes. The board as it was left, its hints
+  // gone; then back to the start board (as Reset does; not when no move was made), and from there
+  // the solution's moves one at a time, in reading order (left to right, top to bottom:
+  // puzzles.ts, solutionFrom with no moves played). The board ends solved (without its Solved!),
+  // and then the result (`then`)
   const showSolution = (then: () => void) => {
-    const moves = solutionFrom(game, played);
+    const moves = solutionFrom(game, []);
     widget.canPress = () => false;
     widget.setMarks([]);
+    const start = SOLUTION_PAUSE + (played.length ? SOLUTION_RESET : 0);
+    if (played.length) window.setTimeout(() => element.isConnected && widget.resetGame(), SOLUTION_PAUSE);
     moves.forEach((move, i) => window.setTimeout(() => {
       if (!element.isConnected) return;
       widget.showMove(move);
       if (i === moves.length - 1) widget.hideSolved();
-    }, SOLUTION_PAUSE + i * SOLUTION_STEP));
-    window.setTimeout(() => element.isConnected && then(), SOLUTION_PAUSE + moves.length * SOLUTION_STEP + SOLUTION_END);
+    }, start + i * SOLUTION_STEP));
+    window.setTimeout(() => element.isConnected && then(), start + moves.length * SOLUTION_STEP + SOLUTION_END);
   };
 
   // `celebrateIn`: a win, in how many ms the board's Solved! appears (the result comes with it)

@@ -15,8 +15,8 @@ at the top.
 
 ### For players
 
-- Ranked: when the time runs out, the board shows how it could have been solved, one move at a
-  time.
+- Ranked: when the time runs out, the board goes back to its start and shows how it could have
+  been solved, one move at a time.
 - A clearer tutorial on hiding and showing hints, and the goal whose hints are shown now stands
   out. Earned stars get a gold trim.
 - Leaderboards: a player's medals and Compare now match the leaderboard's look.
@@ -30,14 +30,17 @@ at the top.
 - The level previews show the boards in your style too, not only your colors.
 
 ### To test
+- [ ] PC browser: Leaderboards, a name tapped, Compare: no scrollbar beside the popup (nor beside
+      the medals popup); a long table still scrolls with the mouse wheel
 - [ ] A stage's level grid: each little board in your colors and your style (a heart, a smiley,
       ...; a style with a detail shows it in the other color); Square: plain square tiles as before;
       a locked level still gray; change the style in the shop, back to the grid: the boards follow
 - [ ] Shop, shapes: Leaf is a symmetric maple leaf in one color (no veins), on a level and in
       a ranked game, both colors; it turns over and fills in when solved as before
-- [ ] Ranked, time's up (dev console: ft.timeUp()): the board stays as you left it, then the
-      moves still needed play one by one, left to right, top to bottom (your wrong moves undone),
-      until it is one color, without Solved!; then the result with "Time's up"
+- [ ] Ranked, time's up (dev console: ft.timeUp()): the board stays as you left it, then goes back
+      to its start (as Reset; at once to the solution if you made no move), then the solution plays
+      one move at a time, left to right, top to bottom, until it is one color, without Solved!;
+      then the result with "Time's up"
 - [ ] A tester's underline in their name's colors: the #1's gold (Bonus stars' #1: blue), as
       well as silver / gold / blue as before
 - [ ] The tutorial's hint step (Alpha 2): "Hide hints" a speech bubble at the Flips-only star;
