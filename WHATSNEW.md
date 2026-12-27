@@ -11,12 +11,10 @@ at the top.
 
 ---
 
-## Next release: 1.1.4 (on `test`, not released yet)
+## Next release: 1.1.5 (on `test`, not released yet)
 
 ### For players
 
-- Hints now cost 5 coins instead of 10. An ad still pays 10 coins, so a free hint leaves you 5
-  coins to spare.
 - Ranked: when the time runs out, the board shows how it could have been solved, one move at a
   time.
 - A clearer tutorial on hiding and showing hints, and the goal whose hints are shown now stands
@@ -37,12 +35,6 @@ at the top.
       a locked level still gray; change the style in the shop, back to the grid: the boards follow
 - [ ] Shop, shapes: Leaf is a symmetric maple leaf in one color (no veins), on a level and in
       a ranked game, both colors; it turns over and fills in when solved as before
-
-- [ ] A level: Hint · 5; buying one takes 5 coins
-- [ ] Under 5 coins: ▶ Free hint; after the ad (a goal picked) the hint shows and the notice says
-      "A hint, and 5 coins!" (the first ad of the day: 15, the very first ever: 25); with no goal
-      picked: "+10 coins!" and the popup asks which hint
-- [ ] The shop's ad and other coin rewards unchanged (10, 20 the first of the day)
 - [ ] Ranked, time's up (dev console: ft.timeUp()): the board stays as you left it, then the
       moves still needed play one by one, left to right, top to bottom (your wrong moves undone),
       until it is one color, without Solved!; then the result with "Time's up"
@@ -121,6 +113,23 @@ at the top.
       cream ring), no longer navy
 - [ ] A tester's underline equally thick on every row of a leaderboard (scroll, other pages), and
       a tester's row no taller than the others; a player with no medals: "No medals right now" readable
+
+---
+
+## 1.1.4 (released)
+
+### For players
+
+- Hints now cost 5 coins instead of 10. An ad still pays 10 coins, so a free hint leaves you 5
+  coins to spare.
+
+### To test
+
+- [ ] A level: Hint · 5; buying one takes 5 coins
+- [ ] Under 5 coins: ▶ Free hint; after the ad (a goal picked) the hint shows and the notice says
+      "A hint, and 5 coins!" (the first ad of the day: 15, the very first ever: 25); with no goal
+      picked: "+10 coins!" and the popup asks which hint
+- [ ] The shop's ad and other coin rewards unchanged (10, 20 the first of the day)
 
 ---
 
