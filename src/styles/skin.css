@@ -26,7 +26,8 @@
    page shows there). It turns over with the tile: the "gold" side mirrored, as a card's back is,
    changing when the tile is edge-on, with its color. */
 .board .tile,
-.skin-preview span {
+.skin-preview span,
+.mini-board span {
   -webkit-mask-image: var(--skin-shape);
   mask-image: var(--skin-shape);
   -webkit-mask-size: 100% 100%;
@@ -38,7 +39,8 @@
 }
 
 .board .tile.one,
-.skin-preview span.one {
+.skin-preview span.one,
+.mini-board span.one {
   -webkit-mask-image: var(--skin-shape-one);
   mask-image: var(--skin-shape-one);
 }
@@ -51,7 +53,8 @@
 .board .tile,
 .board .tile:hover,
 .board .tile:active,
-.skin-preview span {
+.skin-preview span,
+.mini-board span {
   background-image: var(--skin-detail-zero);
   background-size: 100% 100%;
   background-repeat: no-repeat;
@@ -60,7 +63,8 @@
 .board .tile.one,
 .board .tile.one:hover,
 .board .tile.one:active,
-.skin-preview span.one {
+.skin-preview span.one,
+.mini-board span.one {
   background-image: var(--skin-detail-one);
 }
 

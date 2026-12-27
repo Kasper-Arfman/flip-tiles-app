@@ -75,13 +75,12 @@ export const difficultyMarks = (n: number) =>
   Array.from({ length: n }, () => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_PATH}" /></svg>`).join("") +
   `</span>`;
 
-// A small picture of a board, for the level grid
+// A small picture of a board, for the level grid: its tiles in the player's colors and style (the
+// shape and its detail, styles/skin.css, as on the shop's previews)
 export function miniBoard(board: string) {
   const bits = board.replace(/\s/g, "");
-  const cells = [...bits].map((bit, k) =>
-    `<rect x="${(k % 5) * 1.1}" y="${Math.floor(k / 5) * 1.1}" width="1" height="1" rx="0.15" class="${bit === "1" ? "one" : "zero"}" />`,
-  ).join("");
-  return `<svg class="mini-board" viewBox="0 0 5.4 5.4" aria-hidden="true">${cells}</svg>`;
+  const cells = [...bits].map((bit) => `<span class="${bit === "1" ? "one" : "zero"}"></span>`).join("");
+  return `<span class="mini-board" aria-hidden="true">${cells}</span>`;
 }
 
 const CHEVRON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>`;

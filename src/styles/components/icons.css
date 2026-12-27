@@ -49,18 +49,22 @@
   fill: var(--ink);
 }
 
+/* (5 x 5 tiles, the gaps a tenth of a tile; each tile in the style's shape: styles/skin.css) */
 .mini-board {
-  display: block;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2%;
   width: 100%;
-  border-radius: 4px;
 }
 
-.mini-board .one {
-  fill: var(--skin-one);
+.mini-board span {
+  aspect-ratio: 1;
+  border-radius: 15%;
+  background-color: var(--skin-zero); /* (only the color: the image is the shape's detail) */
 }
 
-.mini-board .zero {
-  fill: var(--skin-zero);
+.mini-board span.one {
+  background-color: var(--skin-one);
 }
 
 .coin {

@@ -29,8 +29,12 @@ at the top.
 - The shop's colors in a new section, Monochrome: Graphite, Sakura, Nebula, Ice, Plum and
   Moss, and two new colors: Honey and Marigold. Plum is now Coral, a red, Lilac is now Twilight, and it and Lagoon have new colors. Commando is now Cobalt, a blue; the dark colors sorted by color too. "Light & bright" and "Rich & sweet" are now one section, "Light".
 - The Leaf shape is now a maple leaf.
+- The level previews show the boards in your style too, not only your colors.
 
 ### To test
+- [ ] A stage's level grid: each little board in your colors and your style (a heart, a smiley,
+      ...; a style with a detail shows it in the other color); Square: plain square tiles as before;
+      a locked level still gray; change the style in the shop, back to the grid: the boards follow
 - [ ] Shop, shapes: Leaf is a symmetric maple leaf in one color (no veins), on a level and in
       a ranked game, both colors; it turns over and fills in when solved as before
 
