@@ -259,6 +259,12 @@ html:not(.light-mode) .difficulty-picker button[aria-checked="true"]:not(:disabl
   font-size: 1.1rem;
 }
 
+/* (no rim round Play: transparent, so it keeps its size; the trophy and list buttons keep theirs) */
+.play-ranked.dark-mode-button,
+.play-ranked.dark-mode-button:not(:disabled):is(:hover, :active) {
+  border-color: transparent;
+}
+
 html.light-mode .play-ranked,
 html.light-mode .play-ranked:not(:disabled):is(:hover, :active) {
   border-color: var(--ink);
@@ -668,6 +674,13 @@ html:has(.tip-low) .lesson-tip {
 /* The game is over: the board takes no more moves */
 .ranked-play.ranked-over .flip-tiles .tile {
   pointer-events: none;
+}
+
+/* (and no going back a move, nor Reset: those buttons inert, ranked.ts finish, and grayed as a
+   disabled button is, flip-tiles.css) */
+.ranked-play.ranked-over .flip-tiles :is(.back, .reset) {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* The leaderboards */
@@ -1509,10 +1522,28 @@ html:not(.light-mode) .welcome strong.tester:not(.hero, .master) {
   color: #f1ead6;
 }
 
-/* (Loading…, No medals: a faint lighter panel, not the pale gold notice of the light screens) */
+/* (Loading…, No medals: plain text, not a notice in a box) */
 .hiscore-dialog .ranked-label {
-  background: rgba(255, 255, 255, 0.06);
+  padding: 0.2rem 0;
+  border-radius: 0;
+  background: none;
   color: rgba(241, 234, 214, 0.8);
+}
+
+/* (the how-to popups in dark mode, ranked.ts rulesClass: your time's formula on a faint gold panel
+   with light gold text, not the pale gold of the light page; the points table's lines faint) */
+.hiscore-dialog.ranked-rules .time-formula {
+  border: 1px solid rgba(255, 210, 74, 0.3);
+  background: rgba(255, 210, 74, 0.1);
+  color: #ffe9a6;
+}
+
+.hiscore-dialog.ranked-rules .points-table :is(th, td) {
+  border-top-color: rgba(255, 255, 255, 0.14);
+}
+
+.hiscore-dialog.ranked-rules .points-table thead th {
+  color: rgba(241, 234, 214, 0.6);
 }
 
 .hiscore-dialog .dialog-head .close {

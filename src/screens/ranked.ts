@@ -29,6 +29,7 @@ import { isDifficultyOpen, unlockStage } from "../ranked/unlock";
 import { openCodex, pointAt, popup } from "./codex";
 import { codexOpen, coins, finishRankedLesson, hasMastered, isHero, rankedLessonDue, spend, starsToUnlock } from "../progress";
 import { BULB, LOCK, coin, plural, screen, stageTitle, star, topbar } from "./ui";
+import { darkMode } from "../theme";
 import { cardArt } from "./homeArt";
 
 const MODE_NAMES: Record<RankedMode, string> = { moves: "Fewest moves", flips: "Flips only" };
@@ -90,6 +91,10 @@ let difficulty: number | undefined;
 const look = (player: { tester?: boolean; master?: boolean; hero?: boolean }) =>
   [player.master ? "master" : player.hero ? "hero" : "", player.tester ? "tester" : ""].join(" ").trim();
 
+// The how-to popups (How ranked works, your time, your points): in dark mode (theme.ts) dark, as the
+// player popups (hiscore-dialog, ranked.css)
+const rulesClass = () => `ranked-rules${darkMode() ? " hiscore-dialog" : ""}`;
+
 export function rankedLobby(rerender: () => void) {
   mode ??= lastChoice().mode;
   difficulty ??= lastChoice().difficulty;
@@ -143,7 +148,7 @@ export function rankedLobby(rerender: () => void) {
   element.querySelector(".reset-ranked")!.addEventListener("click", () => confirmReset(rerender));
   // How ranked works: a popup, from the ? in the top bar
   element.querySelector(".rules-button")!.addEventListener("click", () => {
-    popup("ranked-rules", `<h2>How ranked works</h2>`, `<ul>
+    popup(rulesClass(), `<h2>How ranked works</h2>`, `<ul>
       <li>Solve puzzles quickly on a timer.</li>
       <li>Your <b>time score</b> estimates your average completion time. Your <b>best</b> time score determines your leaderboard position.</li>
       <li>Each <b>game mode</b> has a separate leaderboard.</li>
@@ -156,7 +161,7 @@ export function rankedLobby(rerender: () => void) {
   // Your time: why a 3-second solve doesn't make it 0:03 (beginners wonder). A popup from the ?
   // next to it, with the formula (the rate it ends at; the first games count for more: scoreRate).
   element.querySelector(".time-help")!.addEventListener("click", () => {
-    popup("ranked-rules", `<h2>How your time works</h2>`, `
+    popup(rulesClass(), `<h2>How your time works</h2>`, `
     <ul>
       <li>Your time score measures how fast you solve puzzles.</li>
       <li>It starts at ${formatTime(TIME_LIMIT)}. Each game nudges it a little bit in the right direction (your most recent time).</li>
@@ -184,7 +189,7 @@ export function rankedLobby(rerender: () => void) {
       ["Top 90%", 0.9], ["Last place", 1],
     ];
     const players = 1001; // (so each share is a whole place)
-    popup("ranked-rules", `<h2>How your points work</h2>`, `
+    popup(rulesClass(), `<h2>How your points work</h2>`, `
       <ul>
         <li>Points show how impressive your position on a leaderboard is.</li>
         <li>Each leaderboard gives you 0 to 100:</li>
@@ -542,6 +547,9 @@ export function rankedPlay(rerender: () => void) {
     clearInterval(timer);
     element.classList.add("ranked-over");
     element.classList.remove("too-many");
+    // (no going back a move, nor Reset, on a finished game: inert, which the board's redraws leave
+    // alone, unlike disabled; ranked.css grays them out)
+    for (const button of element.querySelectorAll<HTMLButtonElement>(".flip-tiles :is(.back, .reset)")) button.inert = true;
     const done = lastGame()!;
     // (a win: only the buttons; a loss also says so)
     result.querySelector<HTMLElement>(".result-title")!.hidden = won;

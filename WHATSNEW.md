@@ -86,6 +86,11 @@ at the top.
       never late
 - [ ] Solving a board (phone, built app): the light wave starts as the last tile has turned over,
       and Solved! comes partway through it, not at once
+- [ ] A finished ranked game (won, or time's up while the solution plays and after): the board's <
+      and Reset grayed out and doing nothing
+- [ ] Dark mode: Ranked's how-to popups (the ? in the top bar, and Time's and Points' ?) dark, as the
+      player popups; the time formula readable on a faint gold panel. Light mode: light, as before
+- [ ] A player's popup without medals: "No medals right now." as plain text, no box (also Loading…)
 - [ ] Ranked title as a stage's: the gold stopwatch · Play Ranked; its ? the home screen's (dark,
       cream ring), no longer navy
 - [ ] A tester's underline equally thick on every row of a leaderboard (scroll, other pages), and
