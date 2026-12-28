@@ -248,6 +248,15 @@
   white-space: nowrap;
 }
 
+/* (the color to aim for, in the skin's own: practice.ts, PRACTICE_GOALS) */
+.practice-text .tile-zero {
+  color: var(--skin-zero, var(--green));
+}
+
+.practice-text .tile-one {
+  color: var(--skin-one, var(--gold));
+}
+
 /* (its digits equally wide: the line stays still as it counts) */
 .practice-text .count {
   font-variant-numeric: tabular-nums;

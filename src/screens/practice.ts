@@ -36,7 +36,10 @@ export const HAND = `<svg class="touch-finger" viewBox="0 0 448 512" aria-hidden
 </svg>`;
 
 // What to do, over the board, per level (one short line)
-export const PRACTICE_GOALS = ["green", "yellow", "one color", "one color"].map((c) => `Flip the whole board ${c}.`);
+// (the colors' names bold, in the tiles' own colors: the skin's)
+const GREEN = `<strong class="tile-zero">green</strong>`;
+const YELLOW = `<strong class="tile-one">yellow</strong>`;
+export const PRACTICE_GOALS = [GREEN, YELLOW, "one color", "one color"].map((c) => `Flip the whole board ${c}.`);
 
 // Guide the player on this level's board; returns whether a press is allowed now (not while a wrong
 // flip is being taken back)

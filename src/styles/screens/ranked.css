@@ -385,6 +385,12 @@ html:has(.tip-low) .lesson-tip {
 }
 
 /* (its 1st place lit: the list clips its rows, and would cut off the gray-out) */
+/* (the trophy lit, in the mode card: the card is a layer of its own (isolation), so the card itself
+   is lifted, or the record card under it paints over the gray-out) */
+.mode-card:has(> .codex-spotlight) {
+  z-index: 1;
+}
+
 .ranked-screen .leaderboard-list:has(> .codex-spotlight) {
   overflow: visible;
 }

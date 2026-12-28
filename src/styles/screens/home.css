@@ -496,6 +496,13 @@ a.tier-card:active {
   transition: opacity 0.9s ease;
 }
 
+/* (a lesson's gray-out, codex.css .codex-spotlight, is on that same layer, 1, and the cards after
+   the lit one would draw their trim over it: meanwhile under it, the lit one's own excepted) */
+html.revealing .home-screen .tiers li.trimmed:not(:has(.codex-spotlight))::before,
+html.revealing .home-screen .tiers li.trimmed:not(:has(.codex-spotlight)) > .rim-lights {
+  z-index: 0;
+}
+
 .home-screen .tiers li.trimmed:has(> .m-blue)::before,
 .home-screen .tiers li.trimmed:has(> .m-blue) > .rim-lights {
   opacity: 0;

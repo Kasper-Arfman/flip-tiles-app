@@ -1,7 +1,7 @@
 // The game's sounds, made on the spot with the Web Audio API (no sound files to download): short
 // tones and clicks, shaped by a volume envelope. The player can turn them off (Settings, the gear
 // on the home screen); that choice is saved on the device, apart from the progress (Reset
-// progress keeps it).
+// progress sets it back to on: home.ts).
 //
 //   flip, force     a tile pressed: a light tock, a deeper thunk
 //   solved          four soft bells up a chord, as Solved! appears

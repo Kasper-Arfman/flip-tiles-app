@@ -15,6 +15,7 @@ const SPEED = 110; // px a second along the rim
 export function runRimLights(span: HTMLElement, speed = SPEED) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const lights = [...span.querySelectorAll<HTMLElement>("i")];
+  let onScreen = true;
   new ResizeObserver(() => {
     const w = span.offsetWidth;
     const h = span.offsetHeight;
@@ -24,9 +25,16 @@ export function runRimLights(span: HTMLElement, speed = SPEED) {
     const loop = [at(0, 0, 0), at(0, h, h), at(w, h, h + w), at(w, 0, 2 * h + w), at(0, 0, rim)];
     lights.forEach((light, i) => {
       light.getAnimations().forEach((a) => a.cancel());
-      light.animate(loop, { duration: (rim / speed) * 1000, iterations: Infinity, iterationStart: i / lights.length });
+      const run = light.animate(loop, { duration: (rim / speed) * 1000, iterations: Infinity, iterationStart: i / lights.length });
+      if (!onScreen) run.pause();
     });
   }).observe(span);
+  // (paused while off the screen: many masked lights running at once, also out of sight, made the
+  // phone's web view skip drawing parts of the home screen while scrolling)
+  new IntersectionObserver(([entry]) => {
+    onScreen = entry.isIntersecting;
+    lights.forEach((light) => light.getAnimations().forEach((a) => (onScreen ? a.play() : a.pause())));
+  }, { rootMargin: "100px" }).observe(span);
 }
 
 // Every span of lights in `root`

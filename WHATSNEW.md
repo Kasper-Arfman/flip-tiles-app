@@ -27,9 +27,23 @@ at the top.
 - The shop's colors in a new section, Monochrome: Graphite, Sakura, Nebula, Ice, Plum and
   Moss, and two new colors: Honey and Marigold. Plum is now Coral, a red, Lilac is now Twilight, and it and Lagoon have new colors. Commando is now Cobalt, a blue; the dark colors sorted by color too. "Light & bright" and "Rich & sweet" are now one section, "Light".
 - The Leaf shape is now a maple leaf.
+- Tutorial: "green" and "yellow" in the goal above the board are bold, in the tiles' colors.
+- Reset progress also sets the settings back to their defaults (sound on, light mode).
+- The Daisy, Strawberry and Crown styles are retired: if you had one, you get 25 coins back for it.
 - The level previews show the boards in your style too, not only your colors.
 
 ### To test
+- [ ] Tutorial, Beta 1 and 2: "green" and "yellow" above the board bold, in the tiles' two colors
+- [ ] Settings: sound off, dark mode on; Reset progress: the warning mentions the settings; after
+      it, sound on and light mode, also after restarting the app
+- [ ] Phone, home screen with several completed stages (gold trim): scroll up and down fast; every
+      card and the bonus offer stay drawn, and the trim's lights run again when scrolled back
+- [ ] Home screen with a completed stage, during a lesson's gray-out (e.g. the shop's or ranked's
+      first tip): the gold trims and their lights grayed out too, not shining over it
+- [ ] Ranked lesson, "One global leaderboard": everything but the trophy grayed out (Your record too)
+- [ ] A phone with 1.1.4 that owns Daisy, Strawberry or Crown (one of them on): update; 25 coins
+      more per one owned, Square on, those styles gone from the shop; restart: no second refund.
+      Put 1.1.4 back on: the styles are still owned there
 - [ ] PC browser: Leaderboards, a name tapped, Compare: no scrollbar beside the popup (nor beside
       the medals popup); a long table still scrolls with the mouse wheel
 - [ ] A stage's level grid: each little board in your colors and your style (a heart, a smiley,

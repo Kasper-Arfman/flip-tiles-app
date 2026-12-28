@@ -96,7 +96,20 @@ const NEW_WALLET = () => ({
   purchases: [] as string[], // the store transactions whose coins were added (see creditPurchase)
   boughtCoins: 0, // all coins ever bought with real money (Reset progress gives them back)
   gifts: {} as Record<string, number>, // reward of a promo code -> the coins that came with it (see creditGift)
+  refunded: [] as string[], // removed styles whose coins were given back (see refundRemoved)
 });
+
+// Released styles taken out of the game: an owner gets a mystery box's price back, once. Their ids
+// stay in the saved wallet (an older version, put back in the stores, still finds them)
+const REMOVED_SHAPES = ["daisy", "strawberry", "crown"];
+function refundRemoved() {
+  const due = REMOVED_SHAPES.filter((id) => wallet.shapes.includes(id) && !wallet.refunded.includes(id));
+  if (due.length === 0) return;
+  wallet.coins += SKIN_COST * due.length;
+  wallet.refunded.push(...due);
+  log("info", `Refunded removed styles: ${due.join(", ")}`);
+  write(KEYS.wallet, wallet);
+}
 let wallet = NEW_WALLET();
 // level key -> hints bought per goal (also the final challenge's, whose goals include "solve")
 let hints: Record<string, Partial<Record<string, number>>> = {};
@@ -185,16 +198,16 @@ export async function loadProgress() {
   // (stopped halfway in an older version, which then skipped the rest, and found a shape since: done)
   if (shopLesson === 1 && wallet.shapes.length > 1) shopLesson = 2;
   bonusIntroduced = bonusSaved ?? wallet.unlocked.some((id) => BONUS_TIERS.some((b) => b.id === id));
-  // Skins and shapes taken out of the game since: gone from the wallet, and one that was on is
-  // swapped for the start's (Classic, the square)
-  wallet.skins = wallet.skins.filter((id) => SKINS.some((s) => s.id === id));
-  wallet.shapes = wallet.shapes.filter((id) => SHAPES.some((s) => s.id === id));
+  // Skins and shapes taken out of the game since: their ids stay saved (an older version, put back
+  // in the stores, still finds them) but count for nothing here (never in SKINS or SHAPES); one
+  // that was on is swapped for the start's (Classic, the square)
+  refundRemoved();
   // (prizes won before they existed: given now)
   if (isFinalOpen()) giveSpecials("complete");
   if (hasFinalStar("solve")) giveSpecials("digamma");
   if (hasMastered()) giveSpecials("master");
-  if (!wallet.skins.includes(wallet.skin)) wallet.skin = DEFAULT_SKIN;
-  if (!wallet.shapes.includes(wallet.shape)) wallet.shape = SQUARE;
+  if (!wallet.skins.includes(wallet.skin) || !SKINS.some((s) => s.id === wallet.skin)) wallet.skin = DEFAULT_SKIN;
+  if (!wallet.shapes.includes(wallet.shape) || !SHAPES.some((s) => s.id === wallet.shape)) wallet.shape = SQUARE;
   migrate();
   copyStars();
   enforceForceLimits();
@@ -676,9 +689,9 @@ export function buyUnlockAll(): boolean {
   if (ownsAll() || !spend(UNLOCK_ALL_COST)) return false;
   wallet.unlocked = TIERS.map((t) => t.id);
   wallet.grades = TIERS.flatMap((t) => t.grades.map((_, g) => gradeKey(t, g)).slice(1));
-  // (all for sale; the special ones only if already won)
-  wallet.skins = SKINS.filter((s) => !s.special || ownsSkin(s.id)).map((s) => s.id);
-  wallet.shapes = SHAPES.filter((s) => !s.special || ownsShape(s.id)).map((s) => s.id);
+  // (all for sale; the special ones only if already won; removed ones kept, see refundRemoved)
+  wallet.skins = [...new Set([...wallet.skins, ...SKINS.filter((s) => !s.special || ownsSkin(s.id)).map((s) => s.id)])];
+  wallet.shapes = [...new Set([...wallet.shapes, ...SHAPES.filter((s) => !s.special || ownsShape(s.id)).map((s) => s.id)])];
   write(KEYS.wallet, wallet);
   return true;
 }
