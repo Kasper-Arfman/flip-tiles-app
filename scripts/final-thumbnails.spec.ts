@@ -1,10 +1,10 @@
 // Makes Digamma's won-level pictures (public/final/<goal>.png): each board as the play screen
 // draws it before any move, its tiles only, as public/final/board.png (Solve it's) was made.
-// Run: copy it into e2e/ (Playwright tests only there), npx playwright test e2e/final-thumbnails.spec.ts,
+// Run: copy it into tests/e2e/ (Playwright tests only there), npx playwright test tests/e2e/final-thumbnails.spec.ts,
 // then delete the copy (not one of the tests: it writes the pictures)
 import { test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { standardForm } from "./standardForm" // (e2e/standardForm.ts, once copied);
+import { standardForm } from "./standardForm" // (tests/e2e/standardForm.ts, once copied);
 
 test("thumbnails", async ({ browser }) => {
   const data = JSON.parse(readFileSync("src/levels/levels.json", "utf8"));

@@ -17,7 +17,7 @@
 //     Transparency). Either answer still gets ads (non-personalised when "no")
 // Both questions come only when the player first chooses to watch an ad, never at the start.
 import { Capacitor } from "@capacitor/core";
-import { DEV_MODE, TEST_BUILD } from "./dev";
+import { DEV_MODE, TEST_BUILD } from "./buildFlags";
 import { log } from "./log";
 import { ADMOB, ADMOB_TEST } from "./monetization";
 import { adOffer, recordAdWatched } from "./adRewards";

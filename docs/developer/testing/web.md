@@ -56,16 +56,16 @@ connection. That is on purpose, so testing never writes to the live leaderboards
 Three layers, from fast to real. Run the first two before every commit you hand out; they need
 nothing but this computer.
 
-1. **`npm test`**: the unit tests (`tests/`, with [Vitest](https://vitest.dev)), under a
+1. **`npm test`**: the unit tests (`tests/unit/`, with [Vitest](https://vitest.dev)), under a
    second. They check the puzzle logic and solvers (`game.test.ts`), that every level is solved
    by its stored solutions in the right number of moves (`levels.test.ts`), and what the player
    keeps (`progress.test.ts`): stars, unlocking (Beta at 5 stars, then 80%), coins and stage
    rewards, purchases credited once and given back by *Reset progress*, saves from older versions
    converted, the moves star taken back when a solve used too many forces, the Codex, replays,
    and copying a save. Each test starts the app on a save of its choosing, with the phone's
-   storage replaced by one in memory (`tests/setup.ts`). `npm run test:watch` reruns them on
+   storage replaced by one in memory (`tests/unit/setup.ts`). `npm run test:watch` reruns them on
    every change.
-2. **`npm run test:e2e`**: the smoke tests (`e2e/`, with [Playwright](https://playwright.dev)):
+2. **`npm run test:e2e`**: the smoke tests (`tests/e2e/`, with [Playwright](https://playwright.dev)):
    the built game in Microsoft Edge at phone size, played as a player would. A new player plays
    the tutorial and keeps the stars after a reload; every screen opens; forces run out; the
    coin pack works (test builds); the debug screen's checks pass; and the web version plays

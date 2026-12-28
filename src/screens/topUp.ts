@@ -2,7 +2,7 @@
 // packs for real money (in the apps: purchases.ts). Opened from the shop's Top up button. The home
 // screen has its own small video button (playAdFor); the numbers are in monetization.ts.
 import { Capacitor } from "@capacitor/core";
-import { TEST_BUILD } from "../dev";
+import { TEST_BUILD } from "../buildFlags";
 import { adsAvailable, watchAd } from "../ads";
 import { adOffer, type AdOffer } from "../adRewards";
 import {

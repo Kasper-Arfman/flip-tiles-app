@@ -123,8 +123,10 @@ button.goal {
    the same angle per second on any card (so faster along a long side), not the round lights run at
    one speed of gold-trim.css. The span's mask keeps them to the rim; the cone a square twice the
    card's width, so it covers the card at any turn) */
-.goal .rim-lights i {
-  display: none;
+.goal .rim-lights {
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0) border-box;
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) border-box;
 }
 
 .goal .rim-lights::before {

@@ -11,7 +11,7 @@ version on Netlify has neither.
 
 **The road to a release, in order.**
 
-1. **Test build**: `TEST_BUILD = true` in `src/dev.ts`. The packs are free and shown everywhere,
+1. **Test build**: `TEST_BUILD = true` in `src/buildFlags.ts`. The packs are free and shown everywhere,
    and a pretend 5-second ad stands in for real ads in the browser, so everything around them
    can be tested without a store or an ad account: the coins arrive, they stay after a restart,
    *Reset progress* gives bought coins back. On a phone, a test build shows Google's *test ads*.
@@ -98,7 +98,7 @@ TestFlight on a cloud Mac; the setup is in [iOS](ios.md). On your own Mac: `npm 
 Xcode, *Signing & Capabilities*: pick your team; then *Product → Archive* and upload.
 
 **App icon and splash screen.** Made from `public/icon.svg` by `npm run icons`
-(`scripts/make-icons.mjs`): it draws the pictures into `assets/`, then `@capacitor/assets` makes
+(`scripts/make-icons.mjs`): it draws the pictures into `store-assets/icons/`, then `@capacitor/assets` makes
 every size both platforms need. On Android the icon is *adaptive*: the phone cuts it to its own
 shape (circle, squircle), so the tiles sit in the middle with room around them. Run it again
 after changing the icon.
@@ -117,7 +117,7 @@ no longer "nothing":
   Advertising Data*, *Diagnostics*, collected by the AdMob SDK, mainly for **Third-Party
   Advertising**; not linked to the user, and the first three count as *tracking*. The
   leaderboard name and games only for *App Functionality*. Every tick is in
-  `assets/store/listing/app-store.md`. Apple's guide: [App privacy details](https://developer.apple.com/app-store/app-privacy-details/).
+  `store-assets/listing/app-store.md`. Apple's guide: [App privacy details](https://developer.apple.com/app-store/app-privacy-details/).
 - Target audience / age (Google Play): 9-12 and older; Google required 9-12, so its *Families*
   policy applies. Every ad request is marked child-directed ([Monetization](../monetization.md)).
 

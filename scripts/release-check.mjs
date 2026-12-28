@@ -1,6 +1,6 @@
 // Before a version goes to the stores (run by `npm run release`, or alone: `npm run release-check`):
 // stops with a list of what is wrong, so a test version can't reach players by accident.
-//   - TEST_BUILD and DEV_MODE (src/dev.ts) are off: no free coins, no hidden skins on show
+//   - TEST_BUILD and DEV_MODE (src/buildFlags.ts) are off: no free coins, no hidden skins on show
 //   - the privacy policy (public/privacy.html) has its contact filled in
 //   - the ads use your own AdMob ids (not Google's test samples or the placeholders)
 //   - everything is committed: the build then says exactly which commit the players have
@@ -14,9 +14,9 @@ const only = ["android", "ios"].find((p) => process.argv.includes(`--${p}`));
 const checks = (platform) => !only || only === platform;
 
 const problems = [];
-const dev = readFileSync("src/dev.ts", "utf8");
-if (!/export const TEST_BUILD = false;/.test(dev)) problems.push("src/dev.ts: TEST_BUILD must be false (the coin pack is free in a test build)");
-if (!/export const DEV_MODE = false;/.test(dev)) problems.push("src/dev.ts: DEV_MODE must be false");
+const dev = readFileSync("src/buildFlags.ts", "utf8");
+if (!/export const TEST_BUILD = false;/.test(dev)) problems.push("src/buildFlags.ts: TEST_BUILD must be false (the coin pack is free in a test build)");
+if (!/export const DEV_MODE = false;/.test(dev)) problems.push("src/buildFlags.ts: DEV_MODE must be false");
 // (on only in a test deploy's build, set by the website workflow: committed on, the live server
 // would refuse every request)
 if (!/export const TEST_DEPLOY = false;/.test(readFileSync("netlify/deploy.ts", "utf8"))) {

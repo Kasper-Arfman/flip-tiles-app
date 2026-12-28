@@ -1,5 +1,5 @@
 // 5x5 tile-flip puzzle for the flip tiles widget: board encoding, moves, and following the
-// solution tables made by the Python solver (main.py in the flip-tiles project).
+// solution tables made by scripts/solve/5x5.py.
 //
 // A board is one number: tile (r, c) is bit r * 5 + c, 1 = white (yellow), 0 = black (green).
 // Solved is all black (0) or all white (ALL_WHITE). Flipping tile k inverts its cross:
@@ -11,6 +11,9 @@
 //   25         already solved
 // The table is symmetric: board s and its inverse ~s = ALL_WHITE - s get the same move. So the
 // website only stores the first half (boards 0 .. 2^24 - 1), gzipped: 16 MiB, ~5 MB to download.
+// Only the board's solver panel (the `solver` option) downloads them, on the website's blog post.
+// The app turns that panel off everywhere and doesn't ship the tables: its levels carry their
+// own solutions (levels.json), and ranked solves its boards on the spot (ranked/puzzles.ts).
 
 export const R = 5;
 export const C = 5;

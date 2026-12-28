@@ -10,7 +10,7 @@ import { activeLook, codexOpen, nextLesson, isRankedOpen, isFinalGoalOpen, isFin
 import { initPurchases } from "./purchases";
 import { initAds } from "./ads";
 import { loadAdRewards } from "./adRewards";
-import { TEST_BUILD } from "./dev";
+import { TEST_BUILD } from "./buildFlags";
 import { startSending } from "./ranked/online";
 import { activeGame, loadRanked, loseGame } from "./ranked/ranked";
 import { codexScreen } from "./screens/codex";

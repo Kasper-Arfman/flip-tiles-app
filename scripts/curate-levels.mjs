@@ -43,12 +43,12 @@
 //   solutionMoves   { flips, forces } of a solution with minMoves moves, with the fewest forces
 //                   of all such solutions: its number of forces is the level's limit
 //
-// Where the numbers come from: the two solution tables in public/flip-tiles/ (see CLAUDE.md).
-// Following fewest_moves from a board gives a solution with the fewest moves. Following
-// fewest_forces gives one with the fewest forces, and among those the fewest moves; when that
+// Where the numbers come from: the two solution tables made by scripts/solve/5x5.py (see CLAUDE.md).
+// Following 5x5_moves from a board gives a solution with the fewest moves. Following
+// 5x5_flips gives one with the fewest forces, and among those the fewest moves; when that
 // solution has no forces at all, the board is solvable by flips and its length is minFlips.
 
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -85,7 +85,9 @@ const half = (s) => (s < HALF ? s : ALL ^ s);
 
 // --- reading the tables -------------------------------------------------------------------
 function readTable(name) {
-  let bytes = readFileSync(join(ROOT, "public", "flip-tiles", name));
+  const path = join(ROOT, "scripts", "solve", "out", name);
+  if (!existsSync(path)) throw new Error(`${path} is missing: make the tables first, python scripts/solve/5x5.py`);
+  let bytes = readFileSync(path);
   if (bytes[0] === 0x1f && bytes[1] === 0x8b) bytes = gunzipSync(bytes);
   if (bytes.length !== HALF) throw new Error(`${name} has ${bytes.length} entries, not ${HALF}`);
   return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.length);
@@ -244,8 +246,8 @@ if (!FRESH) {
 // --- the curation ---------------------------------------------------------------------------
 const started = Date.now();
 console.log("Reading the tables and following every board's solutions...");
-const fewestMovesTable = readTable("fewest_moves.bin.gz");
-const fewestForcesTable = readTable("fewest_forces.bin.gz");
+const fewestMovesTable = readTable("5x5_moves.bin.gz");
+const fewestForcesTable = readTable("5x5_flips.bin.gz");
 const best = solutionLengths(fewestMovesTable);
 const flipFirst = solutionLengths(fewestForcesTable);
 

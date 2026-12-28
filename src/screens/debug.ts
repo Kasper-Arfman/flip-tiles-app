@@ -11,7 +11,7 @@
 //   Test tools   (test builds, and while developing) +100 coins, every star, load a save
 import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
-import { DEV_MODE, TEST_BUILD } from "../dev";
+import { DEV_MODE, TEST_BUILD } from "../buildFlags";
 import { clearLog, log, logText } from "../log";
 import { REWARD_COINS } from "../monetization";
 import { activeLook, creditGift, exportSave, forgetGifts, giveAllStars, giveMastery, giveTestCoins, importSave, saveSummary } from "../progress";

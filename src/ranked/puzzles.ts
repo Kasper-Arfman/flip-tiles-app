@@ -4,7 +4,7 @@
 //   moves  its fewest moves (flips and forces) is exactly d, and every solution in d moves needs at
 //          least one force (else it would be a flips puzzle too)
 // Made by playing d random moves on a solved board, then checking with the solvers that it
-// can't be done in fewer (a few tries are thrown away; see tests/ranked.test.ts for the speed).
+// can't be done in fewer (a few tries are thrown away; see tests/unit/ranked.test.ts for the speed).
 import { ALL_WHITE, MASKS, N, isSolved, solveFlips, solveMoves, type Move } from "../game/flipTiles";
 import { seeded, shuffle } from "../random";
 

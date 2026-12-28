@@ -249,7 +249,7 @@ long-press its icon → *Uninstall*), and then once more as an *update* over the
 - [ ] Turn the phone, change the text size (*Settings → Display*), try dark mode: nothing breaks.
 - [ ] Try a small phone or the emulator with a small screen, and a large one.
 
-**Coins** (with `TEST_BUILD = true` in `src/dev.ts`, the test build)
+**Coins** (with `TEST_BUILD = true` in `src/buildFlags.ts`, the test build)
 - [ ] The shop shows *100 coins · Free (test)*; buying adds 100 coins at once.
 - [ ] They are still there after closing and reopening the app.
 - [ ] *Reset progress* gives the bought coins back.

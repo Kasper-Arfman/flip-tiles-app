@@ -517,7 +517,7 @@ export function payStageRewards(): Tier[] {
 
 export const coins = () => wallet.coins;
 
-// (also for things outside this file: a new name on the leaderboards, screens/ranked.ts)
+// (also for things outside this file: a new name on the leaderboards, screens/ranked/dialogs.ts)
 export function spend(amount: number): boolean {
   if (wallet.coins < amount) return false;
   wallet.coins -= amount;
@@ -839,7 +839,7 @@ export function discover(tier: Tier, board: number): boolean {
 
 // Ranked opens with stage Delta (its first difficulty, 4, opens with Delta too: ranked/unlock.ts);
 // until then its card on the home screen is locked. Once open, the ranked lesson, once: a popup says so
-// (home.ts), then the lobby and the leaderboards are explained (screens/ranked.ts, lobbyLesson). Closed
+// (home.ts), then the lobby and the leaderboards are explained (screens/ranked/lesson.ts, lobbyLesson). Closed
 // halfway, it starts again. (The saved name is older: a player who saw the popup alone is done too.)
 export const rankedStage = () => TIERS[3];
 export const isRankedOpen = () => isTierOpen(rankedStage());

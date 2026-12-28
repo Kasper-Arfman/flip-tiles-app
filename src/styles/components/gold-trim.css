@@ -27,31 +27,19 @@
 }
 
 /* The lights' span: placed over the rim (its place and radius set where it is used), its border
-   the rim; the lights shown on that alone, by a mask */
+   the rim; the lights an outline drawn along that border (rimLights.ts), from the span's outer
+   corner. --light: a light's length along the rim */
 .rim-lights {
   position: absolute;
   border: var(--rim-width) solid transparent;
-  /* (no overflow: hidden: that would cut the lights off at the inside of the border, the rim;
-     the mask alone keeps them to it) */
-  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0) border-box;
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) border-box;
   pointer-events: none;
 }
 
-/* (a light: round, bright in the middle, fading out; its middle on the point it is moved to,
-   from the span's outer corner. --light: its width) */
-.rim-lights i {
+.rim-lights > svg {
   position: absolute;
   left: calc(-1 * var(--rim-width));
   top: calc(-1 * var(--rim-width));
-  width: var(--light, 200px);
-  height: var(--light, 200px);
-  margin: calc(var(--light, 200px) / -2) 0 0 calc(var(--light, 200px) / -2);
-  border-radius: 50%;
-  background: radial-gradient(closest-side,
-    rgba(255, 248, 220, 0.85), rgba(255, 248, 220, 0.55) 22%, rgba(255, 248, 220, 0.2) 50%,
-    rgba(255, 248, 220, 0.05) 75%, transparent);
+  overflow: visible;
 }
 
 @media (prefers-reduced-motion: reduce) {

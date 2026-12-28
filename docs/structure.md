@@ -40,10 +40,21 @@ an HTML element. Capacitor wraps the built web app (`dist/`) in the Android and 
 | `sound.ts` | the sounds, made in code (Web Audio), and the sound on/off setting |
 | `log.ts` | a small log on the device (errors, purchases), shown on the debug screen |
 | `selfCheck.ts` | checks every level against its stored solutions (unit tests, and the debug screen on a phone) |
-| `dev.ts` | the two build switches: `DEV_MODE` and `TEST_BUILD` (both `false` for a release) |
+| `buildFlags.ts` | the two build switches: `DEV_MODE` and `TEST_BUILD` (both `false` for a release) |
 | `sw.js` | the service worker: the web version plays offline |
 | `styles/` | the look of every screen. `index.css` says what is where: `tokens.css` (the colors, shadows and fonts used everywhere), `base.css`, `skin.css`, `components/` (buttons, icons, top bar, popups, forces, the result) and `screens/` (one file per screen, named as in `src/screens/`). A color used by one screen only is at the top of that screen's file |
 | `globals.d.ts` | types for the build's constants (`__APP_VERSION__`, `__BUILD__`) |
+
+## Developer tools: `src/dev/`
+
+Pages for designing, only on the dev server (the build leaves them out; see
+[setup](developer/setup.md) and `src/dev/README.md`). Each folder holds a page and the script
+behind it.
+
+| Folder | What |
+| --- | --- |
+| `animations/` | the animation pages (`npm run animations`): one per kind (`solved.html`, ...), the game's animations on their own, again and again; `harness.ts` is what they share |
+| `colors/` | the color lab (`npm run colors`): two color pickers, a skin's colors shown where players see them |
 
 ## Money: `src/`
 
@@ -69,7 +80,7 @@ an HTML element. Capacitor wraps the built web app (`dist/`) in the Android and 
 | `shop.ts` | the shop: your look, colors and shapes, mystery boxes |
 | `topUp.ts` | getting coins: the Top up popup (video, packs) and *Watch an ad?* |
 | `howToPlay.ts` | the rules |
-| `ranked.ts` | ranked mode's screens: the lobby, a game, the leaderboards |
+| `ranked/` | ranked mode's screens, a file each: `lobby.ts`, `play.ts` (a game), `leaderboard.ts`; and `players.ts` (medals, Compare, reporting), `dialogs.ts` (name, leave, reset), `lesson.ts` (the first visit), `shared.ts`; `index.ts` lists what the rest of the app uses |
 | `debug.ts` | the debug screen (tap the version 5 times): build info, store, ads, log, test tools |
 
 ## Ranked mode: `src/ranked/` and `netlify/`
@@ -90,7 +101,9 @@ an HTML element. Capacitor wraps the built web app (`dist/`) in the Android and 
 
 | File | Command | What |
 | --- | --- | --- |
-| `curate-levels.mjs` | `curate` | picks the levels from all boards |
+| `solve/5x5.py` | `python scripts/solve/5x5.py` (needs numpy) | the two solution tables, `5x5_moves` and `5x5_flips`, in `scripts/solve/out/` (not in git: run it once after cloning): for every board, the first move of an optimal solution; `--check` confirms they are byte for byte the tables the levels were made with |
+| `solve/6x6.py` | `python scripts/solve/6x6.py` (needs numpy and numba) | `6x6_moves.bin` (32 GiB) in `scripts/solve/out/`: the first move of a fewest-moves solution for every 6x6 board, for finding 6x6 puzzles; an hour or more, and it can be stopped and continued at any moment. `--board` looks up one board, `--test` checks the code on 4x4 and 5x5 |
+| `curate-levels.mjs` | `curate` | picks the levels from all boards (reads the tables above) |
 | `make-icons.mjs` | `icons` | the app icons and splash screens from `public/icon.svg` |
 | `sync-version.mjs` | (in `sync`) | the version from `package.json` into both native projects |
 | `release-check.mjs` | `release-check` | refuses a release with test settings or placeholders left |
@@ -102,16 +115,15 @@ an HTML element. Capacitor wraps the built web app (`dist/`) in the Android and 
 
 | Folder | What |
 | --- | --- |
-| `tests/` | unit tests (Vitest): the game, levels, progress, purchases, ads, ranked, the leaderboard server; `helpers.ts` and `setup.ts` start a fresh app for each |
-| `e2e/` | smoke tests (Playwright): the built game played in a browser, as a player would |
+| `tests/unit/` | unit tests (Vitest): the game, levels, progress, purchases, ads, ranked, the leaderboard server; `helpers.ts` and `setup.ts` start a fresh app for each |
+| `tests/e2e/` | end-to-end tests (Playwright): the built game played in a browser, as a player would; `saves/` holds the levels of old releases, to test that their saves still load |
 
 ## Everything else
 
 | Path | What |
 | --- | --- |
-| `public/` | copied into the build as is: the solution tables (`flip-tiles/*.bin.gz`), icons, the web manifest, `privacy.html`, `app-ads.txt` |
-| `assets/` | the source pictures for the native icons and splash screens |
-| `assets/store/` | the store listings: in `android/` Google Play's feature graphic and phone screenshots, in `ios/` the App Store's iPhone and iPad screenshots (`scripts/make-store-images.mjs`); the coin pack pictures (`make-pack-images.mjs`); and in `listing/` the texts pasted by hand into the stores: Google Play's title and descriptions, and `app-store.md` for App Store Connect (lengths checked by `scripts/check-listing.mjs`) |
+| `public/` | Vite's folder of files the website serves as they are, at a fixed address (not "public" as in not secret: all of git is as visible): the web icons and manifest, `privacy.html` and `support.html` (the stores link to them), `app-ads.txt` (the ad network looks for it there), the final challenge's pictures. Pictures the code imports instead live in `src/`, where the build gives them new names so phones always get the latest |
+| `store-assets/` | not part of the game: what goes to the app stores and into the native apps (see its README): the icon and splash sources (`icons/`), screenshots and graphics (`android/`, `ios/`), the coin pack pictures (`coin-packs/`), the store texts (`listing/`) |
 | `android/`, `ios/` | the native projects (made by Capacitor, kept in git: permissions, ad ids, signing) |
 | `capacitor.config.ts` | the app id and name |
 | `vite.config.ts`, `tsconfig.json`, `playwright.config.ts` | build, TypeScript and smoke test settings |

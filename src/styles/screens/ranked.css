@@ -1,4 +1,4 @@
-/* Ranked mode (screens/ranked.ts): the lobby, a game and its end, the leaderboards, and the
+/* Ranked mode (screens/ranked/): the lobby, a game and its end, the leaderboards, and the
    popup of a locked difficulty. */
 
 /* This screen's own colors (the shared ones: tokens.css) */
@@ -456,7 +456,7 @@ html:has(.tip-low) .lesson-tip {
   line-height: 1;
 }
 
-/* (the lesson's copy of it, over the gray-out: ranked.ts, lobbyLesson) */
+/* (the lesson's copy of it, over the gray-out: ranked/lesson.ts, lobbyLesson) */
 .rules-button.lit-copy {
   position: fixed;
   z-index: 2;
@@ -682,7 +682,7 @@ html:has(.tip-low) .lesson-tip {
   pointer-events: none;
 }
 
-/* (and no going back a move, nor Reset: those buttons inert, ranked.ts finish, and grayed as a
+/* (and no going back a move, nor Reset: those buttons inert, ranked/play.ts finish, and grayed as a
    disabled button is, flip-tiles.css) */
 .ranked-play.ranked-over .flip-tiles :is(.back, .reset) {
   opacity: 0.5;
@@ -867,7 +867,7 @@ html:has(.tip-low) .lesson-tip {
   animation: master-shine 6s ease-in-out infinite;
 }
 
-/* A Flip Hero's name (Digamma beaten; a master's blue overrules it: ranked.ts, look): the same
+/* A Flip Hero's name (Digamma beaten; a master's blue overrules it: ranked/shared.ts, look): the same
    shine in gold, deep on the white; the medals popup's "Flip Hero" too */
 :is(.leaderboard-list .name, .welcome strong, .medals-dialog span).hero {
   background: linear-gradient(90deg, #a86f00, #d99a12 33.3%, #d99a12 44%, #ffe38a 50%, #a86f00 56%, #a86f00 66.7%, #d99a12) 100% 0 / 300% 100%;
@@ -1506,7 +1506,7 @@ html:not(.light-mode) .welcome strong.tester:not(.hero, .master) {
 
 /* --- a player's popups: the leaderboard's panel, continued ----------------------------------
    A name tapped on a leaderboard opens their medals, and from there Compare: both in the
-   leaderboard's colors (.hiscore-dialog, ranked.ts), a dark navy with a fine light edge, cream
+   leaderboard's colors (.hiscore-dialog, ranked/), a dark navy with a fine light edge, cream
    text, so the names stay in exactly their leaderboard colors (cream; a tester's light
    silver line; a Flip Hero's light golds; a master's light blues). The title on a gold hairline
    fading out at its ends; the main button gold, the other a cream outline. (Report, Leave and the
@@ -1546,7 +1546,7 @@ html:not(.light-mode) .welcome strong.tester:not(.hero, .master) {
   color: rgba(241, 234, 214, 0.8);
 }
 
-/* (the how-to popups in dark mode, ranked.ts rulesClass: your time's formula on a faint gold panel
+/* (the how-to popups in dark mode, ranked/shared.ts rulesClass: your time's formula on a faint gold panel
    with light gold text, not the pale gold of the light page; the points table's lines faint) */
 .hiscore-dialog.ranked-rules .time-formula {
   border: 1px solid rgba(255, 210, 74, 0.3);
@@ -1721,34 +1721,23 @@ html:not(.light-mode) .welcome strong.tester:not(.hero, .master) {
   }
 }
 
-/* (the glimmers: two soft round lights, bright in the middle and fading out like the glimmers on a
-   finished level's tile, running clockwise round the row at one speed (runRimGlint in ranked.ts);
-   the span around them shows them on its 2px rim alone, by a mask: its border's ring, which bends
-   with the row's rounded corners on both its sides) */
+/* (the glimmers: two soft lights, bright in the middle and fading out like the glimmers on a
+   finished level's tile, running counterclockwise round the row at one speed, drawn along the
+   span's 2px border, its rim (runRimGlint in ranked/leaderboard.ts; their colors there) */
 .leaderboard-list li.first .rim-glint {
   position: absolute;
   inset: 0;
   border: 2px solid transparent;
   border-radius: inherit;
-  overflow: hidden;
-  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0) border-box;
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) border-box;
   pointer-events: none;
+  --light: 360px;
 }
 
-.leaderboard-list li.first .rim-glint i {
+.leaderboard-list li.first .rim-glint > svg {
   position: absolute;
   left: -2px; /* (from the span's outer edge: inside its border) */
   top: -2px;
-  width: 360px;
-  height: 360px;
-  margin: -180px 0 0 -180px; /* (its middle on the point it is moved to) */
-  border-radius: 50%;
-  /* (light yellow in the middle, warming to orange gold as it fades: never white) */
-  background: radial-gradient(closest-side,
-    rgba(255, 226, 122, 0.8), rgba(255, 207, 90, 0.55) 25%, rgba(240, 168, 48, 0.25) 55%,
-    rgba(228, 140, 30, 0.06) 80%, transparent);
+  overflow: visible;
 }
 
 @media (prefers-reduced-motion: reduce) {

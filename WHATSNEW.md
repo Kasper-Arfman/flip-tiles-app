@@ -37,7 +37,9 @@ at the top.
 - [ ] Settings: sound off, dark mode on; Reset progress: the warning mentions the settings; after
       it, sound on and light mode, also after restarting the app
 - [ ] Phone, home screen with several completed stages (gold trim): scroll up and down fast; every
-      card and the bonus offer stay drawn, and the trim's lights run again when scrolled back
+      card, the bonus offer and the stage unlock visuals stay drawn, and the trim's lights (now
+      drawn along the rim, no mask) run round it as before, also when scrolled back; the same
+      lights on a leaderboard's #1 row
 - [ ] Home screen with a completed stage, during a lesson's gray-out (e.g. the shop's or ranked's
       first tip): the gold trims and their lights grayed out too, not shining over it
 - [ ] Ranked lesson, "One global leaderboard": everything but the trophy grayed out (Your record too)

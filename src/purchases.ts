@@ -18,11 +18,11 @@
 //
 // The very first purchase gives FIRST_PURCHASE_MULTIPLIER times the coins (monetization.ts).
 //
-// A test build (TEST_BUILD in dev.ts): the packs are free and shown everywhere, also in the
+// A test build (TEST_BUILD in buildFlags.ts): the packs are free and shown everywhere, also in the
 // browser, and give their coins at once without the store (as purchases with a "test-" id). The
 // store is still started in the apps, so the debug screen can show whether it answers.
 import { Capacitor } from "@capacitor/core";
-import { TEST_BUILD } from "./dev";
+import { TEST_BUILD } from "./buildFlags";
 import { log } from "./log";
 import { COIN_PACKS, FIRST_PURCHASE_MULTIPLIER, type CoinPack } from "./monetization";
 import { creditPurchase, hasPurchased } from "./progress";

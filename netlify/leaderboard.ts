@@ -1,6 +1,6 @@
 // The online leaderboards of ranked mode: what the server does, apart from where it keeps its
 // data (any key-value store: Netlify Blobs on the site, see blobStore.ts; a Map in the tests,
-// see tests/leaderboard.test.ts). Backups: backup.ts.
+// see tests/unit/leaderboard.test.ts). Backups: backup.ts.
 //
 // A player is a device: the game makes a random id once (deviceId) and sends it with the
 // player's name and games. Names are unique (capitals don't count): see takeName. The deviceId is never
@@ -322,7 +322,7 @@ async function setName(store: KeyValueStore, hash: string, player: Player, name:
 // Promo codes, entered on the app's debug screen, each worth a reward. Made by
 // scripts/promo-codes.mjs (the admin). The rewards there are:
 //   tester   the player's name is underlined on every leaderboard
-// For another one: add it here, do what it gives (as `testers` below, or in the app: ranked.ts,
+// For another one: add it here, do what it gives (as `testers` below, or in the app: screens/ranked/,
 // hasReward), and give it a line in the app's answers (src/screens/debug.ts).
 export const REWARDS = ["tester"] as const;
 export type Reward = (typeof REWARDS)[number];

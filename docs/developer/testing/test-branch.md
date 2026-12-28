@@ -20,7 +20,7 @@ the players:
   store, never written there) plus the games played on the test server.
 
 Locked in three more ways, so nothing on a test deploy can reach the live data, also by mistake
-(`tests/deploySafety.test.ts`):
+(`tests/unit/deploySafety.test.ts`):
 
 - The live store the test server reads is **read-only** (`readOnly` in `netlify/blobStore.ts`):
   a write from test code throws instead of changing the real leaderboards.

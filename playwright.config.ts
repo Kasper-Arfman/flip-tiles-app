@@ -1,10 +1,10 @@
 // The smoke tests (npm run test:e2e): the built game in a real browser, played as a player
 // would. Uses the Microsoft Edge that is installed on Windows (no browser download), on a phone-
-// sized screen. The tests are in e2e/.
+// sized screen. The tests are in tests/e2e/.
 import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
-  testDir: "e2e",
+  testDir: "tests/e2e",
   // (a test that gets stuck fails soon, and the whole run always ends)
   timeout: 45_000,
   globalTimeout: 8 * 60_000,

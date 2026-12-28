@@ -22,10 +22,18 @@ website, and the other way round.
 
 ## Solution tables
 
-`public/flip-tiles/fewest_moves.bin.gz` and `fewest_forces.bin.gz` hold, for every board, the
+`scripts/solve/out/5x5_moves.bin.gz` and `5x5_flips.bin.gz` hold, for every board, the
 first move of an optimal solution (one byte: bits 0-4 the tile index 5r + c, bit 5 = force,
 25 = solved). Only the first half (2^24 boards) is stored: a board and its color inverse share
-their move. They were made by the original Python solver in `../flip-tiles/main.py`.
+their move. They are not in git: `python scripts/solve/5x5.py` makes them (under a minute; with
+`--check` it confirms they are byte for byte the tables the levels were made with). Only
+`scripts/curate-levels.mjs` reads them; the app doesn't ship them.
+
+`scripts/solve/out/6x6_moves.bin` (32 GiB, uncompressed) is the same for 6x6: one byte per board
+below 2^35 (tile 35 green), bits 0-5 the tile index 6r + c, bit 6 = force, 36 = solved.
+`python scripts/solve/6x6.py` builds it (numpy + numba, an hour or more, stoppable and resumable
+at any moment); `--board` looks up one board, `--test` checks the code on 4x4 and 5x5. It's for
+finding 6x6 puzzles (Digamma, a possible 6x6 campaign), not used by the app.
 
 Bit order: in this code and in the tables, tile k (row by row from the top left) is **bit k**
 (the top-left tile is the lowest bit). A `start` option such as `0b01000_11100_...` is read

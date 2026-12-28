@@ -16,7 +16,7 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   for `html:not(.light-mode)`). The tiles don't know about sounds: the board tells the page
   that a tile was pressed (the event `flip-tiles-press`) and `main.ts` plays the sound. On an
   iPhone the sounds follow the silent switch (`audioSession.type = "ambient"`).
-- **Ranked mode** (`src/ranked/`, screens in `src/screens/ranked.ts`, `#/ranked`). The player
+- **Ranked mode** (`src/ranked/`, screens in `src/screens/ranked/`, `#/ranked`). The player
   picks a mode (*Flips only*, the default, or *Fewest moves*) and a difficulty (the number of
   moves of the solution: 4 to 12 flips, or 4 to 8 moves), and gets a random puzzle made on the spot
   (`puzzles.ts`: random moves on a solved board, kept only when the solvers confirm it can't be
@@ -26,7 +26,7 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   (`announceRanked` in `home.ts`). Then tips explain the lobby (*Play Ranked*) one part at a
   time: your time, the game modes, the leaderboard of the mode chosen (which must be opened),
   Across the Board and its score, and last the question marks that explain the time and the
-  points (`lobbyLesson` and `boardLesson` in `ranked.ts`).
+  points (`lobbyLesson` and `boardLesson` in `screens/ranked/lesson.ts`).
   Each difficulty opens with a stage, as soon as that stage is open: its stars don't matter
   (`unlock.ts`):
   - *Flips only* n: stage n (4 Delta, 5 Epsilon, ..., 12 Mu);
@@ -103,7 +103,7 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
     all 5000 bonus stars is blue, and so on every leaderboard (a popup on the home screen tells
     them, once). A blue name's medals popup says why, for the leaderboard it was tapped on:
     "Name · Master of Zeta", or "Name · Flip God" (every bonus star) (`showMedals` in
-    `screens/ranked.ts`); a tester who entered their promo code (debug screen) gets 500 coins, once, and has a line in the
+    `screens/ranked/players.ts`); a tester who entered their promo code (debug screen) gets 500 coins, once, and has a line in the
     same blue under it (and who is both, both);
   - one more leaderboard, *Bonus stars*, isn't ranked games: the stars a player earned on the
     bonus levels, the most first (equal: who got there first, by the server's clock), for every player who joined and has at least one (also without
@@ -112,7 +112,7 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
     ranked games is there too), has no Peter, and can't be checked by the server (the bonus levels
     are played offline), like the scores the app reports.
 
-  **No cheating by leaving** (`ranked.ts`): the game is saved as *active* before the puzzle is
+  **No cheating by leaving** (`src/ranked/ranked.ts`): the game is saved as *active* before the puzzle is
   shown. Leaving its screen (back arrow, Android's back button) asks first and then counts as a
   loss; an active game found when the app starts (it was closed, crashed or reloaded) is a loss,
   and the lobby says so. The clock is the wall clock, so it runs on in the background, and within
@@ -248,7 +248,7 @@ Every part of the game, one by one. Back to [the documentation](../index.md).
   one by one that would cost over 2,000. It is gone once there is nothing left to get.
 - **Taking a skin or shape out of the game** is safe: when progress loads, ones that no longer
   exist leave the wallet, and if one was on, Classic (or the square) goes on instead.
-- **While building the game**, `DEV_MODE` in `src/dev.ts` shows the skins and shapes you haven't
+- **While building the game**, `DEV_MODE` in `src/buildFlags.ts` shows the skins and shapes you haven't
   found yet in the shop, in their look and with their names. Set it to `false` before handing out a
   version: players see gray cards with a "?".
   A skin sets the CSS variables `--skin-zero` and `--skin-one` on the page; the board, the mini

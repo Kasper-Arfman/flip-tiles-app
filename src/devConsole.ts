@@ -1,6 +1,6 @@
 // Commands for the browser's console, to test the game quickly: open stages and bonus levels,
 // earn stars, change the coins. Only while developing (npm run dev / npm run serve) and in test
-// builds (TEST_BUILD in dev.ts): main.ts leaves this file out of a release build.
+// builds (TEST_BUILD in buildFlags.ts): main.ts leaves this file out of a release build.
 //
 // In the console (F12, Console tab), type for example:
 //   ft.help()               this list

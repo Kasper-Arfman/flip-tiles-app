@@ -71,23 +71,27 @@ npm run dev       # start the dev server
 Leave it running while you work. Saving a file updates the page right away. Stop it with
 `Ctrl+C`.
 
-### The animation playground
+### The animation pages
 
-`npm run playground` (or `/playground.html` on the running dev server) plays the game's
-animations on their own, again and again, so you can work on them without playing a level. Save a
-CSS file and the next loop shows the change. Pick a scene, slow motion (½× to ⅒×) and a skin; the
-choice stays in the address, so a refresh plays the same. **Frames** counts the frames that came
-late while it played: 0 is smooth, red means it stuttered. Open the Network address on your phone
-to measure there, where it matters. Add scenes in `src/playground.ts` (`SCENES`). Developers call
-this a *sandbox* or *component playground* (Storybook is the big tool for it); for one board, a page
-of our own is enough. The page is left out of the build, so players never see it.
+`npm run animations` (or `/src/dev/animations/` on the running dev server) lists a page per kind of
+animation (Solved, ...). Each plays its animations on their own, again and again, so you can work
+on them without playing a level. Save a CSS file and the next loop shows the change. Pick a scene,
+slow motion (½× to ⅒×) and a skin; the choice stays in the address, so a refresh plays the same.
+**Frames** counts the frames that came late while it played: 0 is smooth, red means it stuttered.
+Open the Network address on your phone to measure there, where it matters. Developers call this a
+*sandbox* or *component playground* (Storybook is the big tool for it); for our few animations,
+pages of our own are enough. They are left out of the build, so players never see them.
+
+A new page: `src/dev/animations/<kind>.html` (a copy of `solved.html`), its script beside it,
+`src/dev/animations/<kind>.ts` with its scenes, given to `animationPage` (`harness.ts`: the bar,
+slow motion, the frame count), and a link in that folder's `index.html`.
 
 ### The color lab
 
-`npm run colors` (or `/colors.html` on the running dev server) is for designing a skin's colors.
+`npm run colors` (or `/src/dev/colors/` on the running dev server) is for designing a skin's colors.
 Pick a skin to start from, then change its two colors with the pickers (or type a hex value): a
 5x5 board in light mode, one in dark mode, the shop's 3x3 preview and the home screen all follow at
-once. The numbers next to the pickers are the contrast rules of `tests/skins.test.ts` (red: below the
+once. The numbers next to the pickers are the contrast rules of `tests/unit/skins.test.ts` (red: below the
 rule). When you like it, copy the two hex values into `src/skins.ts`. Also left out of the build.
 
 ## Commands
@@ -96,12 +100,12 @@ rule). When you like it, copy the two hex values into `src/skins.ts`. Also left 
 |---|---|
 | `npm install` | download the dependencies into `node_modules/` |
 | `npm run dev` | dev server with live reload, also reachable from your phone |
-| `npm run playground` | the dev server, opened on the animation playground (below) |
+| `npm run animations` | the dev server, opened on the animation pages (below) |
 | `npm run colors` | the dev server, opened on the color lab (below) |
 | `npm run build` | type check, then build into `dist/` |
 | `npm run preview` | serve the built `dist/` |
-| `npm test` | the unit tests (`tests/`), once; `npm run test:watch` keeps rerunning them |
-| `npm run test:e2e` | the smoke tests (`e2e/`): the built game in Edge |
+| `npm test` | the unit tests (`tests/unit/`), once; `npm run test:watch` keeps rerunning them |
+| `npm run test:e2e` | the smoke tests (`tests/e2e/`): the built game in Edge |
 | `npm run check` | type check, unit tests and smoke tests: run before handing out a version |
 | `npm run sync` | write the version into the native projects, build, then copy `dist/` and plugins into `android/` and `ios/` |
 | `npm run android` | sync, then open Android Studio |

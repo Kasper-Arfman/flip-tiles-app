@@ -5,7 +5,7 @@
 //
 // Drawn on a <canvas>, frame by frame. They used to be SVG lines with an animated dash, but a
 // phone repaints the whole SVG on the main thread for every frame of that, and the animation
-// stuttered (about 40 late frames in the playground, for the wires alone and for the glow alone).
+// stuttered (about 40 late frames on the Solved animation page, for the wires alone and for the glow alone).
 // A canvas costs a few dozen line strokes per frame: nothing.
 
 // The pattern that emerges in a solved board: plus signs, the shape of a flip, tiling the plane.
@@ -75,7 +75,7 @@ const WIRE_GLOW = { color: "255, 170, 60", alpha: 0.45, width: 0.16 };
 const PULSE_LINE = { color: "255, 255, 255", width: 0.09 };
 const PULSE_GLOW = { color: "255, 170, 60", alpha: 0.6, width: 0.22 };
 
-// Slow motion for the animation playground (playground.ts): the wires at this speed
+// Slow motion for the animation pages (src/dev/animations/harness.ts): the wires at this speed
 export const wireClock = { speed: 1 };
 
 export interface WireTiming {

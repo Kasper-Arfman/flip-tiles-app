@@ -1,26 +1,26 @@
 // The store listing's pictures, made from the game itself:
 //   node scripts/make-store-images.mjs
 // Google Play (uploaded by hand: Play Console → Store presence → Main store listing):
-//   assets/store/android/feature-graphic.png  1024x500, Google Play's banner: the title and a board
-//   assets/store/android/phone-N.png          1080x1920 (9:16) screenshots for Play's "Phone"
+//   store-assets/android/feature-graphic.png  1024x500, Google Play's banner: the title and a board
+//   store-assets/android/phone-N.png          1080x1920 (9:16) screenshots for Play's "Phone"
 //                                             slot (0: the tutorial, 1-7: a player some way in),
 //                                             taken in a phone-sized browser (Playwright, as the
 //                                             smoke tests). Phones' own screenshots are often
 //                                             20:9, which Google Play refuses (no side may be
 //                                             more than twice the other).
-//   assets/store/android/tablet-7in-N.png     1200x1920, the same for the "7-inch tablet" slot
-//   assets/store/android/tablet-10in-N.png    1600x2560, and for the "10-inch tablet" slot
+//   store-assets/android/tablet-7in-N.png     1200x1920, the same for the "7-inch tablet" slot
+//   store-assets/android/tablet-10in-N.png    1600x2560, and for the "10-inch tablet" slot
 // The App Store (uploaded by hand: App Store Connect → the app → the version):
-//   assets/store/ios/iphone-N.png             1206x2622, the same shots for the iPhone 6.1"/6.3" slot
-//   assets/store/ios/ipad-N.png               2064x2752, and for the iPad 13" slot
+//   store-assets/ios/iphone-N.png             1206x2622, the same shots for the iPhone 6.1"/6.3" slot
+//   store-assets/ios/ipad-N.png               2064x2752, and for the iPad 13" slot
 // (The coin packs' pictures: scripts/make-pack-images.mjs.)
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 import sharp from "sharp";
 import { createServer } from "vite";
 
-mkdirSync("assets/store/android", { recursive: true });
-mkdirSync("assets/store/ios", { recursive: true });
+mkdirSync("store-assets/android", { recursive: true });
+mkdirSync("store-assets/ios", { recursive: true });
 
 // --- the feature graphic ------------------------------------------------------------------------
 const icon = readFileSync("public/icon.svg", "utf8");
@@ -45,8 +45,8 @@ const feature =
   `<text x="70" y="235" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-weight="800" font-size="92" fill="#fff4dc">Flip Tiles</text>` +
   `<text x="74" y="300" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-weight="600" font-size="34" fill="#ffd24a">Make every tile one color</text>` +
   `</svg>`;
-await sharp(Buffer.from(feature)).png().toFile("assets/store/android/feature-graphic.png");
-console.log("assets/store/android/feature-graphic.png");
+await sharp(Buffer.from(feature)).png().toFile("store-assets/android/feature-graphic.png");
+console.log("store-assets/android/feature-graphic.png");
 
 // --- the App Store's creative assets (iOS 27 and later; optional) -------------------------------
 // Two pictures for the product page (App Store Connect: the version's Product Page Information),
@@ -87,8 +87,8 @@ const boardSize = (s) => s * 1.19 * 4 + s; // (5 tiles, 4 gaps)
 {
   const s = 96, side = boardSize(s);
   const svg = creative(3840, 1646, s, (3840 - side) / 2, (1646 - side) / 2 - s * 0.04);
-  await sharp(Buffer.from(svg)).removeAlpha().png().toFile("assets/store/ios/header.png");
-  console.log("assets/store/ios/header.png");
+  await sharp(Buffer.from(svg)).removeAlpha().png().toFile("store-assets/ios/header.png");
+  console.log("store-assets/ios/header.png");
 }
 // Search results: the feature graphic's layout, in the safe area (2168x1030, from x 836, y 765)
 {
@@ -99,8 +99,8 @@ const boardSize = (s) => s * 1.19 * 4 + s; // (5 tiles, 4 gaps)
     `<text x="${safe.x + 20}" y="${safe.y + 500}" font-family="${FONT}" font-weight="800" font-size="230" fill="#fff4dc">Flip Tiles</text>` +
     `<text x="${safe.x + 30}" y="${safe.y + 650}" font-family="${FONT}" font-weight="600" font-size="88" fill="#ffd24a">Make every tile one color</text>`;
   const svg = creative(3840, 2560, s, left, top, words);
-  await sharp(Buffer.from(svg)).removeAlpha().png().toFile("assets/store/ios/search-results.png");
-  console.log("assets/store/ios/search-results.png");
+  await sharp(Buffer.from(svg)).removeAlpha().png().toFile("store-assets/ios/search-results.png");
+  console.log("store-assets/ios/search-results.png");
 }
 
 // --- the screenshots ----------------------------------------------------------------------------
@@ -119,18 +119,18 @@ const SHOTS = [
 // The same shots for each store's screen sizes, on a touch screen (so the game says "tap", not "click"):
 const DEVICES = [
   // Google Play: 360x640 at 3x = 1080x1920
-  { file: "assets/store/android/phone", width: 360, height: 640, scale: 3 },
+  { file: "store-assets/android/phone", width: 360, height: 640, scale: 3 },
   // Google Play's tablet slots, at common tablet shapes (10:16, 2x): 7-inch (600x960 dp, 1200x1920)
   // and 10-inch (800x1280 dp, 1600x2560). On a tablet the app zooms the page in (MainActivity.java):
   // as far as leaves a page of at least 440x780, so at this shape 488x780 (10:16) for both.
-  { file: "assets/store/android/tablet-7in", width: 488, height: 780, scale: 1200 / 488 },
-  { file: "assets/store/android/tablet-10in", width: 488, height: 780, scale: 1600 / 488 },
+  { file: "store-assets/android/tablet-7in", width: 488, height: 780, scale: 1200 / 488 },
+  { file: "store-assets/android/tablet-10in", width: 488, height: 780, scale: 1600 / 488 },
   // App Store Connect: the iPhone 6.1"/6.3" slot (1206x2622, a 402x874 screen at 3x) and the
   // largest iPad (13", 2064x2752); it scales these for the other sizes. The iPad ones are needed because the app runs on iPads too.
   // On an iPad the app zooms the page in (the viewport script in index.html),
   // by the same rule: the 13" iPad (1032x1376 points) gets a 585x780 page (3:4).
-  { file: "assets/store/ios/iphone", width: 402, height: 874, scale: 3 },
-  { file: "assets/store/ios/ipad", width: 585, height: 780, scale: 2064 / 585 },
+  { file: "store-assets/ios/iphone", width: 402, height: 874, scale: 3 },
+  { file: "store-assets/ios/ipad", width: 585, height: 780, scale: 2064 / 585 },
 ];
 const server = await createServer({ server: { port: 4179, strictPort: true }, logLevel: "error" });
 await server.listen();

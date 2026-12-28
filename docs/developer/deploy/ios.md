@@ -39,7 +39,7 @@ All of it is done in a web browser, so Windows is fine. In this order:
 5. **The coin packs**: your app → *Monetization → In-App Purchases → +* → **Consumable**, four
    times, with the ids and prices in [Releasing to the stores](stores.md) (`coins_pack_1` to
    `_4`). Each needs a display name, a description and a review screenshot (the shop:
-   `assets/store/ios/iphone-5.png`). Submit them together with the first version of the app.
+   `store-assets/ios/iphone-5.png`). Submit them together with the first version of the app.
 6. **Ads**: in [AdMob](https://apps.admob.com), add the iOS app and a **Rewarded** ad unit, and put the
    ids in `ios/App/App/Info.plist` and `src/monetization.ts` (see [Monetization](../monetization.md)).
    Also make the **IDFA explainer** message under *Privacy & messaging*.
@@ -79,21 +79,21 @@ made, and the old one revoked).
 
 App Store Connect → your app → the version (*1.0 Prepare for Submission*). Everything to paste
 (name, subtitle, keywords, description, review notes, the coin packs' texts, the App Privacy
-answers) is ready in `assets/store/listing/app-store.md`; `node scripts/check-listing.mjs`
+answers) is ready in `store-assets/listing/app-store.md`; `node scripts/check-listing.mjs`
 checks the lengths against Apple's limits after a change.
 
-- **Screenshots**: `node scripts/make-store-images.mjs` makes them in `assets/store/ios/`:
+- **Screenshots**: `node scripts/make-store-images.mjs` makes them in `store-assets/ios/`:
   `iphone-*.png` (1206x2622) go under *iPhone 6.1"/6.3" Display*, `ipad-*.png` (2064x2752) under
   *iPad 13" Display*. Apple makes the smaller sizes from these. Up to 10 each; the first three
   are what people see in search results.
 - **Text**: name, subtitle (30 characters), description and keywords (100 characters, comma
-  separated). `assets/store/listing/` has the Google Play texts to start from.
+  separated). `store-assets/listing/` has the Google Play texts to start from.
 - **Support URL** (`https://fliptilespuzzle.netlify.app/support.html`, from `public/support.html`)
   and **Privacy Policy URL** (`.../privacy.html`). Both are online once the site is deployed
   with them.
 - **App Privacy** (the "nutrition label"): what to answer is in [Releasing to the stores](stores.md).
 - **Age rating**: a questionnaire; *Yes* to advertising and in-app purchases, *None* or *No* to
-  the rest (the answers are in `assets/store/listing/app-store.md`), which gives 4+ (the ads
+  the rest (the answers are in `store-assets/listing/app-store.md`), which gives 4+ (the ads
   are Google's to keep suitable).
 - **Build**: pick the build that came through TestFlight; under *In-App Purchases* add the four
   coin packs; then **Add for Review**.

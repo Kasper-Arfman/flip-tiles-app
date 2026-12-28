@@ -6,7 +6,7 @@ import {
   isRankedOpen, shopLessonStep, tutorialScreen, tutorialStep, openTutorialStage, hintLessonDue, bonusIntroDue, markBonusIntroduced, bonusLessonTier, coverLessonCost, buyBonus, nextLesson, rankedStage, finalRevealDue, markMasteredShown, newlyMastered,
   rewardOf, stageStars, starsToUnlock, tierSolved, tierStars, totalStars, curseActive, PICK_COST,
 } from "../progress";
-import { TEST_BUILD } from "../dev";
+import { TEST_BUILD } from "../buildFlags";
 import { adsAvailable, privacyOptionsRequired, showPrivacyOptions } from "../ads";
 import { adOffer } from "../adRewards";
 import { CLAPPER, canTopUp, openAdOffer, openTopUp } from "./topUp";
@@ -473,7 +473,7 @@ function askForReview() {
 }
 
 // The start of the ranked lesson (progress.ts, rankedLessonDue): a popup that ranked is open, then
-// its card is the only thing to tap. The rest is in the lobby (ranked.ts, lobbyLesson).
+// its card is the only thing to tap. The rest is in the lobby (ranked/lesson.ts, lobbyLesson).
 function announceRanked(home: HTMLElement) {
   window.scrollTo(0, 0); // (the Ranked card is at the top: all of it in view)
   openLessonPopup(".ranked-entry", "Ranked is open!", `

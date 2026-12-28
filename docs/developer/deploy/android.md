@@ -82,7 +82,7 @@ these, in order (the release check names whatever is still missing:
    purchases cost nothing.
 3. **The privacy policy**: your contact address in `public/privacy.html`, pushed, so it is online
    on the Netlify site (its URL goes in the store listing).
-4. **`TEST_BUILD = false`** in `src/dev.ts`, commit, push.
+4. **`TEST_BUILD = false`** in `src/buildFlags.ts`, commit, push.
 5. **A normal release** (not a pre-release), e.g. `v1.1.0`: the release check now runs, and the
    build goes to internal testing like before. On your phone, check everything with real ads (watch
    them, but never tap them: Google closes accounts for clicking your own ads; or add your phone as
@@ -96,8 +96,8 @@ shows what is still missing):
    least 12 people (friends, family; each needs a Google account), and send them the join link.
    Then on *Internal testing*, the release → **Promote release → Closed testing**.
 2. Meanwhile, the console's *Dashboard → Set up your app*: store listing (icon:
-   `assets/store-icon-512.png`; the 1024x500 feature graphic and at least 2 phone screenshots,
-   and the 7-inch and 10-inch tablet ones: `assets/store/android/` (`phone-N`, `tablet-7in-N`,
+   `store-assets/android/store-icon-512.png`; the 1024x500 feature graphic and at least 2 phone screenshots,
+   and the 7-inch and 10-inch tablet ones: `store-assets/android/` (`phone-N`, `tablet-7in-N`,
    `tablet-10in-N`), made by `node scripts/make-store-images.mjs`. (On a tablet the app zooms
    the page in so the game fills the screen: `MainActivity.java`, the same as on an iPad);
    descriptions), content rating, data safety, ads (*yes*), target audience (13+), privacy policy

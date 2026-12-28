@@ -1,11 +1,11 @@
-// Counts the App Store listing's texts (assets/store/listing/app-store.md) against Apple's limits:
+// Counts the App Store listing's texts (store-assets/listing/app-store.md) against Apple's limits:
 //   node scripts/check-listing.mjs
 // Each text is the code block after a "**Name** (30):" line, or the file that line links to
 // ("**Name** (30): [title.txt](title.txt)"); the number is the limit. The coin
 // packs' table is checked too (display name 30, description 45).
 import { readFileSync } from "node:fs";
 
-const DIR = new URL("../assets/store/listing/", import.meta.url);
+const DIR = new URL("../store-assets/listing/", import.meta.url);
 const text = readFileSync(new URL("app-store.md", DIR), "utf8");
 let problems = 0;
 // Symbols and emoji (★, ✓, arrows, ...): App Store Connect refuses them ("invalid characters").

@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host",
-    "playground": "vite --host --open /playground.html",
-    "colors": "vite --host --open /colors.html",
+    "animations": "vite --host --open /src/dev/animations/",
+    "colors": "vite --host --open /src/dev/colors/",
     "serve": "npx --yes netlify-cli dev",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",

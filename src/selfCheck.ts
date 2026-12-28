@@ -1,5 +1,5 @@
 // Checks that the game's data is right: every level can be solved by its stored solutions, in
-// exactly the moves its stars ask for. Run by the unit tests (tests/levels.test.ts) on the
+// exactly the moves its stars ask for. Run by the unit tests (tests/unit/levels.test.ts) on the
 // computer, and by the debug screen's "Check the levels" on a phone (the same code, in the
 // phone's own browser engine).
 //

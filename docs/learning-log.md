@@ -177,7 +177,7 @@ Notes added as the project goes along: what was learned, problems hit, and how t
   And Android tablets the same way: Android's web view has no `pageZoom`, but
   `setInitialScale` starts the page zoomed in (counted in screen pixels, so times the screen's
   density), in `MainActivity.java`. The store pictures are now sorted per store
-  (`assets/store/android/`, `assets/store/ios/`), named after the store's slot (phone, 7-inch
+  (`store-assets/android/`, `store-assets/ios/`), named after the store's slot (phone, 7-inch
   and 10-inch tablet, iPhone, iPad). Also: the level screen centers the board in the room under
   the stars on tall phones (auto margins in a flex column), and the ranked lobby fits a small
   phone (360x640) without scrolling: a `max-height` media query tightens it only where needed.
@@ -215,7 +215,7 @@ Notes added as the project goes along: what was learned, problems hit, and how t
 - **2026-11-27**: App Review answered the first iOS submission with *Guideline 2.1 - Information
   Needed*: not a bug, but questions (a screen recording from launch on a real iPhone, the app's
   purpose, how to use it, the external services, regional differences). The answers are in the
-  *Notes* of *App Review Information* (the text is in `assets/store/listing/app-store.md`).
+  *Notes* of *App Review Information* (the text is in `store-assets/listing/app-store.md`).
   Learned: Apple counts leaderboard nicknames as user-generated content, so the app needs a
   filter on names, a way to report one and to block it (the leaderboards' Report), and, because
   joining stores a player on the server, a way to delete it from inside the app (Guideline

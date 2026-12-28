@@ -1,6 +1,6 @@
 // The coin packs' pictures for the Play Console (and App Store Connect): one 512x512 PNG per pack,
 // the game's coin (src/screens/ui.ts) on the icon's green, more coins for a bigger pack.
-//   node scripts/make-pack-images.mjs      -> assets/store/coins_pack_1.png ... coins_pack_4.png
+//   node scripts/make-pack-images.mjs      -> store-assets/coin-packs/coins_pack_1.png ... coins_pack_4.png
 // Uploaded by hand, with each product (docs/developer/deploy/stores.md).
 import { mkdirSync, readFileSync } from "node:fs";
 import sharp from "sharp";
@@ -24,13 +24,13 @@ const PACKS = [
   [[256, 140, 78], [196, 250, 78], [316, 250, 78], [136, 362, 78], [256, 362, 78], [376, 362, 78]],
 ];
 
-mkdirSync("assets/store", { recursive: true });
+mkdirSync("store-assets/coin-packs", { recursive: true });
 await Promise.all(
   PACKS.map((coins, i) => {
     const svg =
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${defs}` +
       `<rect width="512" height="512" fill="url(#bg)" />${coins.map(([x, y, r]) => coin(x, y, r)).join("")}</svg>`;
-    return sharp(Buffer.from(svg)).png().toFile(`assets/store/coins_pack_${i + 1}.png`);
+    return sharp(Buffer.from(svg)).png().toFile(`store-assets/coin-packs/coins_pack_${i + 1}.png`);
   }),
 );
-console.log("assets/store/: coins_pack_1.png ... coins_pack_4.png");
+console.log("store-assets/coin-packs/: coins_pack_1.png ... coins_pack_4.png");

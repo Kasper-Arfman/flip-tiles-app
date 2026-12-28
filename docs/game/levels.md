@@ -137,7 +137,7 @@ In the game:
   Completing them pays nothing back: their stars, and the stage's card turning *Mastered*, are
   the reward. The stages' own rewards (50 each, `STAGE_REWARD`: 600 in all) pay for about half of
   them (1,235 in all), so a perfect player (no hints, nothing from the shop) watches 64 videos to
-  play every bonus level (a test checks this: `tests/progress.test.ts`, "the whole game takes 64
+  play every bonus level (a test checks this: `tests/unit/progress.test.ts`, "the whole game takes 64
   videos without hints"); the stages themselves stay free. As soon as a player wants hints, or
   the shop, it takes more videos, or coin packs. *Unlock all* in the shop doesn't include them.
   The purchase is saved per stage (by the bonus levels' id), not per level: bonus levels added in

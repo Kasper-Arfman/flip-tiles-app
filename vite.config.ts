@@ -10,7 +10,6 @@ import { defineConfig, type Plugin } from "vite";
 // dist/sw.js), which saves them on the device on the first visit and serves them from there, also
 // without a connection. The list's version is a hash of the files, so every build that changes
 // anything gives a new service worker, which replaces the old files on the next visit online.
-// Left out: the solution tables in flip-tiles/ (megabytes, and the app doesn't use them).
 function offline(): Plugin {
   let outDir = "dist";
   return {
@@ -29,7 +28,7 @@ function offline(): Plugin {
         }
       };
       walk(outDir);
-      const kept = files.filter((f) => !f.startsWith("flip-tiles/") && f !== "sw.js").sort();
+      const kept = files.filter((f) => f !== "sw.js").sort();
       const hash = createHash("sha256");
       for (const f of kept) hash.update(f).update(readFileSync(join(outDir, f)));
       const worker = readFileSync("src/sw.js", "utf8")
@@ -67,9 +66,9 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(version),
     __BUILD__: JSON.stringify(`${commit}, ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`),
   },
-  // Unit tests (npm test): the files in tests/, without a browser
+  // Unit tests (npm test): the files in tests/unit/, without a browser
   test: {
-    include: ["tests/**/*.test.ts"],
-    setupFiles: ["tests/setup.ts"],
+    include: ["tests/unit/**/*.test.ts"],
+    setupFiles: ["tests/unit/setup.ts"],
   },
 });
